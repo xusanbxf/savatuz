@@ -23,6 +23,12 @@
     },
     "api/tag-products.js": {
       "maxDuration": 60
+    },
+    "api/global-search.js": {
+      "maxDuration": 60
+    },
+    "api/global-request.js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [

@@ -1491,6 +1491,8 @@ function pqFiltered() {
     if(sort === "new") return String(b.created_at).localeCompare(String(a.created_at));
     return (b.sold || 0) - (a.sold || 0);
   });
+  // Mijoz so'ragan mahsulotlar doim tepada
+  out.sort(function(a, b){ return (/^🙋/.test(b.keyword || "") ? 1 : 0) - (/^🙋/.test(a.keyword || "") ? 1 : 0); });
   return out;
 }
 
@@ -1509,6 +1511,7 @@ function pqRender() {
     return '<div data-id="' + r.id + '" class="pq-card" style="border:2px solid ' + (on ? "#12a150" : "var(--line)") + ';border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;position:relative">' +
       '<div style="position:absolute;top:6px;left:6px;background:' + (on ? "#12a150" : "rgba(255,255,255,.9)") + ';color:' + (on ? "#fff" : "#999") + ';border-radius:6px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (on ? "✓" : "") + '</div>' +
       '<div style="position:absolute;top:6px;right:6px;background:' + (r.source === "pdd" ? "#e02e24" : "#ff5000") + ';color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">' + (r.source === "pdd" ? "PDD" : "淘宝") + '</div>' +
+      (/^🙋/.test(r.keyword || "") ? '<div title="' + h(r.keyword) + '" style="position:absolute;top:32px;left:6px;background:#facc15;color:#1b1430;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">🙋 Mijoz so\'radi</div>' : '') +
       (img ? '<img src="' + h(img) + '" loading="lazy" referrerpolicy="no-referrer" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f3f3f3"/>' : '<div style="aspect-ratio:1;background:#f3f3f3"></div>') +
       '<div style="padding:8px">' +
         '<div style="font-size:12px;font-weight:700;line-height:1.3;height:31px;overflow:hidden">' + h(r.name_uz || r.name_cn) + '</div>' +

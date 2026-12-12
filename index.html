@@ -299,6 +299,14 @@
   .ps-item div { padding: 6px 8px; font-size: 12px; font-weight: 600; line-height: 1.25; height: 32px; overflow: hidden; color: var(--ink); }
   .ps-item b { display: block; padding: 0 8px 8px; font-size: 13px; color: var(--brand); }
   .ps-msg { font-size: 13px; color: var(--ink-3); padding: 6px 2px; }
+  .gl-btn { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2);
+    font-family: inherit; font-weight: 700; font-size: 14px; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 10px; text-align: left; }
+  .gl-btn:hover { border-color: var(--brand); }
+  .gl-btn small { display: block; font-weight: 500; font-size: 12px; color: var(--ink-3); }
+  .gl-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #b45309; background: #fef3c7; border-radius: 999px; padding: 2px 8px; margin-bottom: 8px; }
+  .gl-item button { margin: 0 8px 8px; width: calc(100% - 16px); padding: 7px; border-radius: 8px; border: none; background: var(--brand); color: #fff; font-family: inherit; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .gl-item button:disabled { background: #12a150; cursor: default; }
+  .gl-item .gl-sold { display: block; padding: 0 8px 6px; font-size: 11px; color: var(--ink-3); }
   @media (max-width: 640px) { .photo-search .ps-go { display: none; } }
 
   /* Search dropdown */
@@ -1560,6 +1568,73 @@ function rankByKeywords(products, uz, ru, cat) {
   }).filter(x => x.score >= 4).sort((a, b) => b.score - a.score).slice(0, 12).map(x => x.p);
 }
 
+/* ---- 🌏 Global qidiruv (Taobao) — saytda topilmasa. Faqat kirgan mijoz, kuniga 3 marta, natijalar 24 soat keshda ---- */
+function GlobalSearch({ words, lang }) {
+  const fmt = window.SAVAT.fmt;
+  const bd = window.SAVAT.breakdown;
+  const [st, setSt] = React.useState(null);   // null | {loading} | {items, cached, left} | {error}
+  const [sent, setSent] = React.useState({});
+  const ru = lang === "ru";
+  const L = ru
+    ? { btn: "Глобальный поиск (Taobao)", sub: "Не нашли? Поищем в Китае — 20–40 сек.", load: "🌏 Ищем на Taobao... 20–40 секунд", tag: "Под заказ · 15–20 дней", order: "Заказать это", sentT: "✓ Запрос отправлен", login: "Войдите в аккаунт, чтобы искать в Китае", lim: "Лимит глобального поиска на сегодня исчерпан (3 раза)", none: "На Taobao тоже не нашли", err: "Ошибка поиска", unit: "сум", done: "Ответ придёт в чат (раздел «Помощь»)" }
+    : { btn: "Global qidiruv (Taobao)", sub: "Topilmadimi? Xitoydan qidiramiz — 20–40 soniya", load: "🌏 Taobao'dan qidirilmoqda... 20–40 soniya", tag: "Buyurtma asosida · 15–20 kun", order: "Shuni buyurtma qilish", sentT: "✓ So'rov yuborildi", login: "Xitoydan qidirish uchun akkauntga kiring", lim: "Bugungi global qidiruv limiti tugadi (3 marta)", none: "Taobao'da ham topilmadi", err: "Qidiruvda xato", unit: "so'm", done: "Javob chatga keladi (Yordam bo'limi)" };
+  const me = () => { try { return JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) { return null; } };
+  const DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.4, home: 0.6 };
+
+  const run = async () => {
+    const u = me();
+    if (!u || !u.token) { setSt({ error: L.login, login: true }); return; }
+    setSt({ loading: true });
+    try {
+      const r = await fetch("/api/global-search", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + u.token }, body: JSON.stringify({ words }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { setSt({ error: L.login, login: true }); return; }
+      if (r.status === 429) { setSt({ error: L.lim }); return; }
+      if (!r.ok) { setSt({ error: L.err + (j.error ? " (" + j.error + ")" : "") }); return; }
+      setSt({ items: j.items || [], cached: j.cached, left: j.left });
+    } catch (e) { setSt({ error: L.err }); }
+  };
+  const order = async (it) => {
+    const u = me();
+    if (!u || !u.token) { setSt({ error: L.login, login: true }); return; }
+    setSent(prev => Object.assign({}, prev, { [it.id]: "…" }));
+    const r = await fetch("/api/global-request", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + u.token }, body: JSON.stringify({ item: it }) }).catch(() => null);
+    setSent(prev => Object.assign({}, prev, { [it.id]: r && r.ok ? "ok" : "err" }));
+  };
+
+  if (!words || !words.length) return null;
+  if (!st) return (
+    <button className="gl-btn" onClick={run}>
+      <span style={{ fontSize: 22 }}>🌏</span>
+      <span>{L.btn}<small>{L.sub}</small></span>
+    </button>
+  );
+  return (
+    <div style={{ marginTop: 10 }}>
+      {st.loading && <div className="ps-msg">{L.load}</div>}
+      {st.error && <div className="ps-msg">⚠️ {st.error}{st.login && <> · <a href="#" onClick={(e) => { e.preventDefault(); const b = document.querySelector(".acct-btn"); if (b) b.click(); }}>{ru ? "Войти" : "Kirish"}</a></>}</div>}
+      {st.items && (st.items.length === 0 ? <div className="ps-msg">{L.none}</div> : <>
+        <span className="gl-tag">🌏 {L.tag}</span>
+        {Object.values(sent).includes("ok") && <div className="ps-msg">✅ {L.done}</div>}
+        <div className="ps-grid">
+          {st.items.map(it => {
+            const p = { china: it.china, weight: DEF_W.home, market: Math.round(it.china * 4.5 / 1000) * 1000 };
+            return (
+              <div className="ps-item gl-item" key={it.id}>
+                <img src={it.img} alt="" referrerPolicy="no-referrer" />
+                <div>{ru ? it.name_ru : it.name_uz}</div>
+                <b>≈ {fmt(bd(p).total)} {L.unit}</b>
+                {it.sold_label && <span className="gl-sold">🇨🇳 {it.sold_label}</span>}
+                <button disabled={sent[it.id] === "ok" || sent[it.id] === "…"} onClick={() => order(it)}>{sent[it.id] === "ok" ? L.sentT : sent[it.id] === "…" ? "…" : L.order}</button>
+              </div>
+            );
+          })}
+        </div>
+      </>)}
+    </div>
+  );
+}
+
 /* ---- Rasm orqali qidirish (alohida blok) ---- */
 function PhotoSearch({ products, onSelect, lang }) {
   const I = window.Icons;
@@ -1582,7 +1657,7 @@ function PhotoSearch({ products, onSelect, lang }) {
       const r = await fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setRes({ error: r.status === 429 ? L.lim : L.err, why: j.error || r.status, preview }); return; }
-      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], preview });
+      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], preview });
     } catch (err) {
       setRes({ error: L.err, why: err.message, preview });
     }
@@ -1608,6 +1683,7 @@ function PhotoSearch({ products, onSelect, lang }) {
             </div>
             <button className="ps-close" onClick={() => setRes(null)} aria-label="×">×</button>
           </div>
+          {res.items && res.items.length <= 2 && <GlobalSearch key={(res.words || []).join(",")} words={(lang === "ru" ? res.ru : res.uz) || res.words} lang={lang} />}
           {res.items && res.items.length > 0 && (
             <div className="ps-grid">
               {res.items.map(p => {
@@ -1665,7 +1741,9 @@ function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
       {open && query.trim().length > 0 && (
         <div className="search-dropdown">
           {suggestions.length === 0 ? (
-            <div className="sd-empty">🔍 {t.not_found}</div>
+            <div className="sd-empty" onMouseDown={(e) => e.preventDefault()}>🔍 {t.not_found}
+              {query.trim().length >= 3 && <div style={{ textAlign: "left" }}><GlobalSearch key={query.trim()} words={query.trim().split(/\s+/).slice(0, 4)} lang={lang} /></div>}
+            </div>
           ) : suggestions.map(p => {
             const b = bd(p);
             const imgUrl = (p.image_urls && p.image_urls[0]) || p.image_url;
