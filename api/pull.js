@@ -161,7 +161,14 @@ async function guessWeights(titles) {
   return titles.map((_, i) => arr[i] || {});
 }
 
+const discoverHandler = require("../lib/discover");
+
 async function handler(req, res) {
+  // Old "O'zi topsin" search lives here too (Vercel Hobby allows only 12 functions)
+  let pre = req.body;
+  if (typeof pre === "string") { try { pre = JSON.parse(pre); } catch (e) { pre = {}; } }
+  if (req.method === "POST" && pre && pre.action === "discover") return discoverHandler(req, res);
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");

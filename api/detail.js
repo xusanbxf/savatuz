@@ -150,7 +150,18 @@ async function shape(row) {
   };
 }
 
+const rateHandler = require("../lib/rate");
+const tagHandler = require("../lib/tag-products");
+
 async function handler(req, res) {
+  // Merged endpoints (Vercel Hobby allows only 12 functions):
+  //   GET  /api/detail?rate=1           -> today's yuan rate (public)
+  //   POST /api/detail {action:"tag"}   -> AI tags from product photos (admin)
+  if (req.method === "GET" && req.query && req.query.rate) return rateHandler(req, res);
+  let pre = req.body;
+  if (typeof pre === "string") { try { pre = JSON.parse(pre); } catch (e) { pre = {}; } }
+  if (req.method === "POST" && pre && pre.action === "tag") return tagHandler(req, res);
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");

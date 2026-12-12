@@ -17,7 +17,10 @@ const ACTOR = (process.env.APIFY_TAOBAO_ACTOR || "laptime~taobao-scraper").repla
 
 function clean(v) { return String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); }
 function https(u) { u = String(u || ""); return u.startsWith("//") ? "https:" + u : u; }
-const svc = () => ({ apikey: SERVICE, Authorization: "Bearer " + SERVICE, "Content-Type": "application/json" });
+// New Supabase secret keys (sb_secret_...) go only in the "apikey" header; legacy JWT keys (eyJ...) also as Bearer.
+const svc = () => (/^sb_/.test(SERVICE)
+  ? { apikey: SERVICE, "Content-Type": "application/json" }
+  : { apikey: SERVICE, Authorization: "Bearer " + SERVICE, "Content-Type": "application/json" });
 
 async function translate(text, to, from) {
   try {
@@ -52,7 +55,14 @@ async function rate() {
   return parseFloat(st.cny_rate) || 1780;
 }
 
+const requestHandler = require("../lib/global-request");
+
 async function handler(req, res) {
+  // "Shuni buyurtma qilish" — same endpoint (Vercel Hobby allows only 12 functions)
+  let pre = req.body;
+  if (typeof pre === "string") { try { pre = JSON.parse(pre); } catch (e) { pre = {}; } }
+  if (req.method === "POST" && pre && pre.action === "request") return requestHandler(req, res);
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
