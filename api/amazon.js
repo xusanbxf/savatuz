@@ -112,6 +112,18 @@ module.exports = async function handler(req, res) {
     if (!r.ok) return res.status(502).json({ error: 'ScraperAPI xato: ' + r.status });
     var d = await r.json();
 
+    // VAQTINCHA: ?debug=1 — variant (rang/o'lcham) ma'lumotlari qanday kelishini ko'rish uchun
+    if (req.query && req.query.debug) {
+      var out = { keys: Object.keys(d || {}) };
+      Object.keys(d || {}).forEach(function (k) {
+        if (/variant|customiz|option|color|colour|size|style|twister|dimension|asin|pricing|price/i.test(k)) {
+          var js = JSON.stringify(d[k]);
+          out[k] = (js && js.length > 2500) ? js.slice(0, 2500) + '…' : d[k];
+        }
+      });
+      return res.status(200).json(out);
+    }
+
     var name = d && d.name ? String(d.name).trim() : '';
     if (!name) return res.status(404).json({ error: 'Nom topilmadi (mahsulot yo\'q yoki Amazon blokladi)' });
 
