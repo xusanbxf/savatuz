@@ -605,7 +605,10 @@ function openProductModal(p) {
 
     // Section 1: Asosiy ma'lumot
     '<div style="background:var(--bg);border-radius:12px;padding:16px;margin-bottom:16px">'+
-      '<div style="font-size:11px;font-weight:800;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">📝 Asosiy ma\'lumot</div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'+
+        '<div style="font-size:11px;font-weight:800;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em">📝 Asosiy ma\'lumot</div>'+
+        '<button type="button" id="aiFillBtn" onclick="aiFillProduct()" title="Nomini yozing — AI ruscha nom, tavsif, vazn va kategoriyani to\'ldiradi" style="font-size:12px;font-weight:700;color:#fff;background:#6c2bd9;border:none;border-radius:8px;padding:6px 12px;cursor:pointer">🤖 AI bilan to\'ldirish</button>'+
+      '</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
         '<div style="grid-column:1/-1"><label style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:4px;display:block">Nomi (uz) <span style="color:#e11d48">*</span></label>'+
           '<input id="f_name_uz" value="'+h(p?p.name_uz:"")+ '" placeholder="Sport krossovka" style="margin-bottom:0" oninput="scheduleAutoTranslate()"/></div>'+
@@ -1013,6 +1016,53 @@ function openProductModal(p) {
 
   document.getElementById("modalBg").onclick = function(e){ if(e.target===this) closeModal(); };
   document.getElementById("saveBtn").onclick = function(){ saveProduct(p?p.id:null); };
+}
+
+// ===== AI BILAN TO'LDIRISH (qo'lda qo'shiladigan mahsulot uchun) =====
+// /api/ai-enrich ni chaqiradi. Faqat BO'SH maydonlarni to'ldiradi — admin yozgan narsaga tegmaydi.
+// Hech narsa saqlanmaydi: admin tekshirib, "Saqlash"ni bosadi.
+function aiFillProduct() {
+  var btn = document.getElementById("aiFillBtn");
+  var err = document.getElementById("modalErr");
+  var nameUz = ((document.getElementById("f_name_uz") || {}).value || "").trim();
+  var subUz  = ((document.getElementById("f_sub_uz")  || {}).value || "").trim();
+  if(err) err.textContent = "";
+  if(nameUz.length < 3) { if(err) err.textContent = "Avval mahsulot nomini yozing (uz, ru yoki xitoycha)"; return; }
+  if(!token) { if(err) err.textContent = "AI uchun qaytadan login qiling"; return; }
+  if(btn) { btn.disabled = true; btn.textContent = "⏳ AI ishlamoqda..."; }
+
+  function fillIfEmpty(id, val) {
+    var el = document.getElementById(id);
+    if(el && val && !String(el.value).trim()) el.value = val;
+  }
+
+  fetch("/api/ai-enrich", {
+    method: "POST",
+    headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body: JSON.stringify({ name: nameUz + (subUz ? " — " + subUz : ""), price: "" })
+  }).then(function(r){
+    return r.json().then(function(j){ return {ok:r.ok, j:j}; });
+  }).then(function(x){
+    if(!x.ok || x.j.error) throw new Error(x.j.error || "xato");
+    var j = x.j;
+    fillIfEmpty("f_name_ru", j.name_ru);
+    fillIfEmpty("f_sub_uz",  j.sub_uz);
+    fillIfEmpty("f_sub_ru",  j.sub_ru);
+    fillIfEmpty("f_weight",  j.weight);
+    // Kategoriya faqat yangi mahsulotda va hali vazn/variant kiritilmagan bo'lsa o'zgaradi
+    var cat = document.getElementById("f_cat");
+    var isNew = document.getElementById("saveBtn") && /Qo/.test(document.getElementById("saveBtn").textContent);
+    if(cat && j.cat && isNew && cat.value !== j.cat) {
+      cat.value = j.cat;
+      if(window.onCatChange) window.onCatChange();
+    }
+    if(window.updateCalc) window.updateCalc();
+    if(btn) btn.textContent = "✅ Tayyor — tekshiring";
+    setTimeout(function(){ if(btn){ btn.disabled = false; btn.textContent = "🤖 AI bilan to'ldirish"; } }, 2500);
+  }).catch(function(e){
+    if(err) err.textContent = "AI: " + (e.message || "ishlamadi");
+    if(btn) { btn.disabled = false; btn.textContent = "🤖 AI bilan to'ldirish"; }
+  });
 }
 
 // ===== AUTO TRANSLATE =====
