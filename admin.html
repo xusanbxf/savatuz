@@ -569,10 +569,18 @@ function deleteProduct(id, name) {
     okText: "O'chirish",
     onOk: function(){
       var authToken = token || SERVICE_KEY;
-      fetch(SB+"/rest/v1/products?id=eq."+id,{
-        method:"DELETE",
-        headers:{"apikey":KEY,"Authorization":"Bearer "+authToken,"Prefer":"return=minimal"}
-      }).then(function(){ loadProducts(); }).catch(function(e){ console.error("Delete xato:", e); });
+      var hdr = {"apikey":KEY,"Authorization":"Bearer "+authToken,"Prefer":"return=representation"};
+      // Avval variantlari (rang/o'lcham), keyin mahsulotning o'zi — aks holda baza o'chirishga ruxsat bermaydi
+      fetch(SB+"/rest/v1/product_variants?product_id=eq."+id,{ method:"DELETE", headers:hdr })
+      .then(function(){
+        return fetch(SB+"/rest/v1/products?id=eq."+id,{ method:"DELETE", headers:hdr });
+      }).then(function(r){
+        if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 200)); });
+        return r.json().then(function(rows){
+          if(!rows || !rows.length) throw new Error("O'chirilmadi — ruxsat yo'q (qayta login qiling)");
+        });
+      }).then(function(){ loadProducts(); })
+      .catch(function(e){ alert("O'chirib bo'lmadi: " + e.message); console.error("Delete xato:", e); });
     }
   });
 }
