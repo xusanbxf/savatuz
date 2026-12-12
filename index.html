@@ -149,15 +149,13 @@
   .search input {
     width: 100%; height: 42px; border-radius: var(--r-pill);
     border: 1px solid var(--line); background: var(--surface-2);
-    padding: 0 76px 0 42px; font-size: 14px; font-family: inherit; color: var(--ink) !important;
+    padding: 0 40px 0 42px; font-size: 14px; font-family: inherit; color: var(--ink) !important;
     -webkit-text-fill-color: var(--ink) !important;
     caret-color: var(--ink); transition: .18s; outline: none;
   }
   .search input::placeholder { color: var(--ink-3); }
   .search input:focus { border-color: var(--brand); background: var(--surface-3); box-shadow: 0 0 0 3px var(--brand-soft); }
   .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--ink-3); }
-  .search .search-cam { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 8px; border: none; background: transparent; cursor: pointer; font-size: 17px; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--ink-3); }
-  .search .search-cam:hover { background: var(--brand-soft); }
   .search .search-clear { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 50%; background: var(--ink-3); color: #fff; border: none; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
   .hdr-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .acct-btn {
@@ -262,7 +260,7 @@
     border: 1px solid rgba(123,79,255,.35) !important;
     background: var(--surface-2) !important;
     box-shadow: 0 0 0 0 var(--brand-soft) !important;
-    padding: 0 88px 0 52px !important;
+    padding: 0 22px 0 52px !important;
     transition: border-color .18s, box-shadow .18s !important;
     color: var(--ink) !important;
   }
@@ -276,7 +274,32 @@
   .big-search-inner .search svg { color: var(--brand) !important; width: 19px !important; height: 19px !important; left: 18px !important; }
   .big-search-inner .search-dropdown { border-radius: 16px !important; margin-top: 8px; }
   .big-search-inner .search-clear { right: 18px !important; }
-  .big-search-inner .search-cam { right: 46px !important; }
+
+  /* Photo search — Savat fishkasi */
+  .photo-search { max-width: 640px; margin: 14px auto 0; display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; border-radius: 18px; cursor: pointer; text-align: left; width: 100%; font-family: inherit;
+    border: 1.5px dashed color-mix(in srgb, var(--brand) 45%, transparent);
+    background: linear-gradient(120deg, var(--brand-soft), color-mix(in srgb, var(--brand-soft) 40%, var(--surface-2)));
+    transition: .18s; }
+  .photo-search:hover { border-style: solid; transform: translateY(-1px); box-shadow: 0 8px 24px -12px var(--brand); }
+  .photo-search .ps-ico { width: 46px; height: 46px; border-radius: 14px; flex: none; display: flex; align-items: center; justify-content: center;
+    background: var(--brand); color: #fff; box-shadow: 0 6px 16px -6px var(--brand); }
+  .photo-search .ps-ico svg { width: 24px; height: 24px; }
+  .photo-search .ps-t { font-weight: 800; font-size: 15px; color: var(--ink); }
+  .photo-search .ps-s { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .photo-search .ps-go { margin-left: auto; flex: none; font-weight: 700; font-size: 13px; color: var(--brand);
+    background: var(--surface); border-radius: 999px; padding: 8px 14px; }
+  .ps-panel { max-width: 640px; margin: 10px auto 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 12px; }
+  .ps-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .ps-head img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+  .ps-head .ps-close { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .ps-item { cursor: pointer; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
+  .ps-item img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .ps-item div { padding: 6px 8px; font-size: 12px; font-weight: 600; line-height: 1.25; height: 32px; overflow: hidden; color: var(--ink); }
+  .ps-item b { display: block; padding: 0 8px 8px; font-size: 13px; color: var(--brand); }
+  .ps-msg { font-size: 13px; color: var(--ink-3); padding: 6px 2px; }
+  @media (max-width: 640px) { .photo-search .ps-go { display: none; } }
 
   /* Search dropdown */
   .search-wrap { position: relative; flex: 1; max-width: 420px; }
@@ -312,7 +335,7 @@
     .mobile-search .search input {
       width: 100%; height: 40px; border-radius: var(--r-pill);
       border: 1px solid var(--line); background: var(--surface-2);
-      padding: 0 74px 0 40px; font-size: 14px; font-family: inherit;
+      padding: 0 38px 0 40px; font-size: 14px; font-family: inherit;
       color: var(--ink) !important; -webkit-text-fill-color: var(--ink) !important;
       caret-color: var(--ink); outline: none; transition: .18s;
     }
@@ -1365,6 +1388,7 @@ const S = (p) => React.createElement("svg", Object.assign({
 }, p));
 
 const Icons = {
+  camera: (p) => <S {...p}><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.4-2h6.8l1.4 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.6"/></S>,
   basket: (p) => <svg viewBox="0 0 24 24" fill="none" {...p}>
     <path d="M7.6 8.4 V6.8 A4.4 4.4 0 0 1 16.4 6.8 V8.4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/>
     <path d="M4.6 7.8h14.8q.7 0 .62.82l-1.5 10.1a1.9 1.9 0 0 1-1.88 1.68H7.34a1.9 1.9 0 0 1-1.88-1.68L3.98 8.62Q3.9 7.8 4.6 7.8Z" fill="#fff"/>
@@ -1504,7 +1528,9 @@ function shrinkImage(file) {
       const s = Math.min(1, 512 / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);   // shaffof PNG qora bo'lib qolmasin
+      ctx.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(img.src);
       resolve(c.toDataURL("image/jpeg", 0.8));
     };
@@ -1530,27 +1556,78 @@ function rankByKeywords(products, uz, ru, cat) {
   }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 8).map(x => x.p);
 }
 
-function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
-  const [open, setOpen] = React.useState(false);
-  const ref = React.useRef(null);
+/* ---- Rasm orqali qidirish (alohida blok) ---- */
+function PhotoSearch({ products, onSelect, lang }) {
+  const I = window.Icons;
+  const fmt = window.SAVAT.fmt;
+  const bd = window.SAVAT.breakdown;
   const fileRef = React.useRef(null);
-  const [imgRes, setImgRes] = React.useState(null);   // null | "loading" | {items, words} | {error}
+  const [res, setRes] = React.useState(null);   // null | {loading, preview} | {items, words, preview} | {error, preview}
+  const L = lang === "ru"
+    ? { t: "Поиск по фото", s: "Загрузите фото товара — найдём похожие", go: "Загрузить фото", load: "Ищем похожие товары...", none: "Похожих товаров не нашли", err: "Не удалось распознать фото", lim: "Лимит поиска на сегодня исчерпан", unit: "сум" }
+    : { t: "Rasm orqali qidirish", s: "Mahsulot suratini yuklang — o'xshashlarini topamiz", go: "Rasm yuklash", load: "O'xshash mahsulotlar qidirilmoqda...", none: "O'xshash mahsulot topilmadi", err: "Rasmni aniqlab bo'lmadi", lim: "Bugungi qidiruv limiti tugadi", unit: "so'm" };
 
   const onPhoto = async (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    setOpen(true); setImgRes("loading");
+    let preview = null;
     try {
-      const image = await shrinkImage(file);
-      const r = await fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image }) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(r.status === 429 ? (lang === "ru" ? "Лимит на сегодня исчерпан" : "Bugungi limit tugadi") : "x");
-      setImgRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [] });
+      preview = await shrinkImage(file);
+      setRes({ loading: true, preview });
+      const r = await fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setRes({ error: r.status === 429 ? L.lim : L.err, why: j.error || r.status, preview }); return; }
+      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], preview });
     } catch (err) {
-      setImgRes({ error: err.message && err.message !== "x" ? err.message : (lang === "ru" ? "Не удалось распознать фото" : "Rasmni aniqlab bo'lmadi") });
+      setRes({ error: L.err, why: err.message, preview });
     }
   };
+
+  return (
+    <>
+      <button className="photo-search" onClick={() => fileRef.current && fileRef.current.click()}>
+        <span className="ps-ico"><I.camera /></span>
+        <span><div className="ps-t">{L.t}</div><div className="ps-s">{L.s}</div></span>
+        <span className="ps-go">{L.go}</span>
+      </button>
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPhoto} />
+      {res && (
+        <div className="ps-panel">
+          <div className="ps-head">
+            {res.preview && <img src={res.preview} alt="" />}
+            <div className="ps-msg">
+              {res.loading ? L.load
+                : res.error ? <>⚠️ {res.error}{res.why ? <span style={{ opacity: .6 }}> ({String(res.why)})</span> : null}</>
+                : res.items.length ? (res.words || []).slice(0, 4).join(" · ")
+                : L.none + (res.words && res.words.length ? " (" + res.words.slice(0, 3).join(", ") + ")" : "")}
+            </div>
+            <button className="ps-close" onClick={() => setRes(null)} aria-label="×">×</button>
+          </div>
+          {res.items && res.items.length > 0 && (
+            <div className="ps-grid">
+              {res.items.map(p => {
+                const img = (p.image_urls && p.image_urls[0]) || p.image_url;
+                return (
+                  <div className="ps-item" key={p.id} onClick={() => { onSelect(p); setRes(null); }}>
+                    {img ? <img src={img} alt="" /> : <span style={{ display: "block", aspectRatio: 1, background: p.tile || "#ede9ff" }} />}
+                    <div>{p.name[lang || "uz"]}</div>
+                    <b>{fmt(bd(p).total)} {L.unit}</b>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+
   const fmt = window.SAVAT.fmt;
   const bd = window.SAVAT.breakdown;
 
@@ -1575,35 +1652,13 @@ function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
         <input
           placeholder={t.search}
           value={query}
-          onChange={(e) => { onSearch(e.target.value); setImgRes(null); setOpen(true); }}
+          onChange={(e) => { onSearch(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => { if(e.key === "Escape") { onSearch(""); setOpen(false); } }}
         />
-        <button className="search-cam" title={lang === "ru" ? "Поиск по фото" : "Rasm orqali qidirish"} onClick={() => fileRef.current && fileRef.current.click()}>📷</button>
-        <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPhoto} />
-        {(query || imgRes) && <button className="search-clear" onClick={() => { onSearch(""); setImgRes(null); setOpen(false); }}>×</button>}
+        {query && <button className="search-clear" onClick={() => { onSearch(""); setOpen(false); }}>×</button>}
       </div>
-      {open && imgRes && (
-        <div className="search-dropdown">
-          {imgRes === "loading" ? (
-            <div className="sd-empty">📷 {lang === "ru" ? "Ищем похожие товары..." : "O'xshash mahsulotlar qidirilmoqda..."}</div>
-          ) : imgRes.error ? (
-            <div className="sd-empty">⚠️ {imgRes.error}</div>
-          ) : imgRes.items.length === 0 ? (
-            <div className="sd-empty">🔍 {t.not_found}{imgRes.words.length ? " (" + imgRes.words.slice(0, 3).join(", ") + ")" : ""}</div>
-          ) : imgRes.items.map(p => {
-            const b = bd(p);
-            const imgUrl = (p.image_urls && p.image_urls[0]) || p.image_url;
-            return (
-              <div className="sd-item" key={p.id} onMouseDown={(e) => { e.preventDefault(); onSelect(p); setImgRes(null); setOpen(false); }}>
-                <div className="sd-img">{imgUrl ? <img src={imgUrl} alt={p.name[lang||"uz"]} onError={(e)=>{e.target.style.display="none";}} /> : <div style={{width:"100%",height:"100%",background:p.tile||"#ede9ff",borderRadius:10}} />}</div>
-                <div className="sd-info"><div className="sd-name">{p.name[lang||"uz"]}</div><div className="sd-price">{fmt(b.total)} {t.unit}</div></div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {open && !imgRes && query.trim().length > 0 && (
+      {open && query.trim().length > 0 && (
         <div className="search-dropdown">
           {suggestions.length === 0 ? (
             <div className="sd-empty">🔍 {t.not_found}</div>
@@ -1732,6 +1787,7 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
       <div className="big-search-wrap">
         <div className="big-search-inner">
           <SearchBox t={t} query={query} onSearch={onSearch} products={allProducts} onSelect={onSelect} lang={lang} bigMode={true} />
+          <PhotoSearch products={allProducts} onSelect={onSelect} lang={lang} />
         </div>
       </div>
       <div className="sec-head">
