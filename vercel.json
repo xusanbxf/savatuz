@@ -11,6 +11,9 @@
     },
     "api/pull.js": {
       "maxDuration": 60
+    },
+    "api/detail.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

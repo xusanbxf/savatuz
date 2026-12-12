@@ -1469,40 +1469,104 @@ function pqReject() {
   }).catch(function(e){ pqStatus("err", "Rad etilmadi (" + e.message + ")"); });
 }
 
+// Taobao'dan to'liq ma'lumot (barcha rasmlar, ranglar, o'lchamlar). Apify fonda ishlaydi, biz har 5 soniyada so'raymiz.
+function pqDetails(ids, onTick) {
+  if(!ids.length) return Promise.resolve({});
+  return fetch("/api/detail", {
+    method: "POST",
+    headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body: JSON.stringify({ ids: ids })
+  }).then(function(r){ return r.json().then(function(j){ if(!r.ok || j.error) throw new Error(j.error || r.status); return j.runId; }); })
+  .then(function(runId){
+    var started = Date.now();
+    return new Promise(function(resolve, reject){
+      (function poll(){
+        var sec = Math.round((Date.now() - started) / 1000);
+        if(onTick) onTick(sec);
+        if(sec > 600) { reject(new Error("10 daqiqadan oshdi")); return; }
+        fetch("/api/detail?run=" + encodeURIComponent(runId), { headers: {"Authorization":"Bearer "+token} })
+          .then(function(r){ return r.json(); })
+          .then(function(j){
+            if(j.status === "RUNNING") { setTimeout(poll, 5000); return; }
+            if(j.status === "SUCCEEDED") { resolve(j.products || {}); return; }
+            reject(new Error(j.error || j.status || "xato"));
+          }).catch(function(){ setTimeout(poll, 5000); });
+      })();
+    });
+  });
+}
+
 function pqPublish() {
-  var ids = Object.keys(PQ.sel);
   var rows = PQ.rows.filter(function(r){ return PQ.sel[r.id]; });
   if(!rows.length) { pqStatus("err", "Avval mahsulotlarni belgilang"); return; }
+  if(rows.length > 20) { pqStatus("err", "Bir martada 20 tagacha chiqaring (hozir " + rows.length + " ta belgilangan)"); return; }
   var noPrice = rows.filter(function(r){ return !pqChina(r); });
   if(noPrice.length) { pqStatus("err", noPrice.length + " tasida narx yo'q — ularni belgidan oling"); return; }
   var btn = document.getElementById("pqPub");
   btn.disabled = true;
-  pqStatus("ok", "⏳ Saytga chiqarilmoqda...");
-  var products = rows.map(function(r){
-    var china = pqChina(r);
-    var imgs = r.images || [];
-    return {
-      name_uz: r.name_uz || r.name_cn, name_ru: r.name_ru || r.name_cn,
-      sub_uz: "", sub_ru: "",
-      china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
-      weight: parseFloat(r.weight) || PQ_DEF_W[r.cat] || 0.5, cat: r.cat || "home",
-      image_url: imgs[0] || null, image_urls: imgs.length ? imgs : null,
-      tile: "#ede4ff", accent: "#6c2bd9", rating: 4.5, sold: 0, days: 12, hit: false,
-      china_sold: parseInt(r.sold) || 0   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
-    };
-  });
-  fetch(SB + "/rest/v1/products", {
-    method: "POST",
-    headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
-    body: JSON.stringify(products)
-  }).then(function(r){
-    if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 120)); });
-    return pqSetStatus(ids, "published");
-  }).then(function(){
-    btn.disabled = false;
-    PQ.sel = {};
-    pqStatus("ok", "✅ " + products.length + " ta mahsulot saytga chiqdi. Mahsulotlar bo'limida tahrirlashingiz mumkin.");
-    pqLoad();
+
+  var tbIds = rows.filter(function(r){ return r.source === "taobao"; }).map(function(r){ return r.ext_id; });
+  var detailNote = "";
+  pqDetails(tbIds, function(sec){
+    pqStatus("ok", "⏳ Ranglar, o'lchamlar va rasmlar olinmoqda... " + sec + " s (bir mahsulotga ~10 s)");
+  }).catch(function(e){
+    detailNote = " ⚠️ To'liq ma'lumot olinmadi (" + e.message + ") — asosiy rasm bilan chiqarildi.";
+    return {};
+  }).then(function(det){
+    pqStatus("ok", "⏳ Saytga chiqarilmoqda...");
+    var plans = rows.map(function(r){
+      var d = det[r.ext_id] || null;
+      // Narx: variantlar ichida eng qimmati — mijoz qaysi rangni tanlasa ham zarar qilmaysiz
+      var yuan = d && d.price_max ? d.price_max : parseFloat(r.price_cny);
+      var china = Math.round(yuan * PQ_RATE / 100) * 100;
+      var imgs = (d && d.images && d.images.length) ? d.images : (r.images || []);
+      return {
+        row: r,
+        variants: d ? d.variants : [],
+        product: {
+          name_uz: r.name_uz || r.name_cn, name_ru: r.name_ru || r.name_cn,
+          sub_uz: "", sub_ru: "",
+          china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
+          weight: parseFloat(r.weight) || PQ_DEF_W[r.cat] || 0.5, cat: r.cat || "home",
+          image_url: imgs[0] || null, image_urls: imgs.length ? imgs : null,
+          tile: "#ede4ff", accent: "#6c2bd9", rating: 4.5, sold: 0, days: 12, hit: false,
+          china_sold: parseInt(r.sold) || 0   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
+        }
+      };
+    });
+    return fetch(SB + "/rest/v1/products", {
+      method: "POST",
+      headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=representation"},
+      body: JSON.stringify(plans.map(function(p){ return p.product; }))
+    }).then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 160)); });
+      return r.json();
+    }).then(function(saved){
+      // PostgREST qatorlarni yuborilgan tartibda qaytaradi
+      var vRows = [];
+      (saved || []).forEach(function(p, i){
+        var plan = plans[i];
+        if(!plan || !p || !p.id) return;
+        plan.variants.forEach(function(v){
+          vRows.push({ product_id: p.id, type: v.type, value: v.value, color_hex: v.color_hex || null });
+        });
+      });
+      var nVar = vRows.length;
+      var vPromise = nVar ? fetch(SB + "/rest/v1/product_variants", {
+        method: "POST",
+        headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
+        body: JSON.stringify(vRows)
+      }).then(function(r){ if(!r.ok) detailNote += " ⚠️ Variantlar saqlanmadi (" + r.status + ")"; }) : Promise.resolve();
+      return vPromise.then(function(){
+        return pqSetStatus(rows.map(function(r){ return r.id; }), "published");
+      }).then(function(){
+        var withVar = plans.filter(function(p){ return p.variants.length; }).length;
+        btn.disabled = false;
+        PQ.sel = {};
+        pqStatus(detailNote ? "err" : "ok", "✅ " + plans.length + " ta mahsulot saytga chiqdi" + (withVar ? " (" + withVar + " tasida rang/o'lcham bor)" : "") + "." + detailNote);
+        pqLoad();
+      });
+    });
   }).catch(function(e){ btn.disabled = false; pqStatus("err", "Saytga chiqmadi: " + e.message); });
 }
 
