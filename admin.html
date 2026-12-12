@@ -2642,6 +2642,7 @@ function loadUsers() {
   .then(function(data){
     var users = data.users || [];
     var cont = document.getElementById("content");
+    if(data.error) { cont.innerHTML = '<div class="empty" style="color:#e11d48">⚠️ Foydalanuvchilar yuklanmadi: ' + h(data.error) + '</div>'; return; }
     if(!users.length){ cont.innerHTML='<div class="empty">Hozircha foydalanuvchilar yo\'q</div>'; return; }
     cont.innerHTML =
       '<div class="add-btn-row"><span>Jami: <b>'+users.length+'</b> ta foydalanuvchi</span></div>'+
