@@ -2772,7 +2772,9 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const varLabel = Object.values(selVars).map(v => v.value).join(", ");
   const qty = qtyFor(p.id, varLabel);
   const pdImgs = (p.image_urls && p.image_urls.length > 0) ? p.image_urls : (p.image_url ? [p.image_url] : []);
-  const imgRequired = pdImgs.length > 1;
+  // Rang tanlansa, rasm alohida so'ralmaydi — rangning o'z rasmi buyurtmaga yoziladi
+  const imgRequired = pdImgs.length > 1 && !types.includes("color");
+  const colorImg = selVars.color && selVars.color.image_url ? selVars.color.image_url : null;
   const canOrder = allSelected && (!imgRequired || selImg !== null);
   const under = p.weight < 1;
 
@@ -2878,7 +2880,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
             </div>
           )}
           <div className="pd-cta">
-            <button className="order" onClick={() => { if(!canOrder) return; onOrder(p, varLabel, selImg || pdImgs[0] || null); }} style={!canOrder ? {opacity:.5} : {}}>{t.detail_order} <Ico.arrow style={{ width: 18, height: 18 }} /></button>
+            <button className="order" onClick={() => { if(!canOrder) return; onOrder(p, varLabel, selImg || colorImg || pdImgs[0] || null); }} style={!canOrder ? {opacity:.5} : {}}>{t.detail_order} <Ico.arrow style={{ width: 18, height: 18 }} /></button>
             {qty > 0 ? (
               <div className="stepper stepper-lg">
                 <button onClick={() => onDec(p.id, varLabel)} aria-label="-"><Ico.minus /></button>
@@ -2886,7 +2888,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
                 <button onClick={() => onInc(p, varLabel)} aria-label="+"><Ico.plus /></button>
               </div>
             ) : (
-              <button className="addc" onClick={(e) => { if(!canOrder) return; onAdd(p, e, varLabel, selImg || pdImgs[0] || null); }} style={!canOrder ? {opacity:.5} : {}}><Ico.cart style={{ width: 19, height: 19 }} />{t.detail_add}</button>
+              <button className="addc" onClick={(e) => { if(!canOrder) return; onAdd(p, e, varLabel, selImg || colorImg || pdImgs[0] || null); }} style={!canOrder ? {opacity:.5} : {}}><Ico.cart style={{ width: 19, height: 19 }} />{t.detail_add}</button>
             )}
           </div>
         </div>

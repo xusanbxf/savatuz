@@ -1681,7 +1681,7 @@ function pqSave(plans) {
     var vRows = [];
     (saved || []).forEach(function(p, i){
       if(!p || !p.id || !plans[i]) return;
-      plans[i].variants.forEach(function(v){ vRows.push({ product_id: p.id, type: v.type, value: v.value, color_hex: v.color_hex || null }); });
+      plans[i].variants.forEach(function(v){ vRows.push({ product_id: p.id, type: v.type, value: v.value, color_hex: v.color_hex || null, image_url: v.image || null }); });
     });
     var vp = vRows.length ? fetch(SB + "/rest/v1/product_variants", {
       method: "POST",
