@@ -1657,7 +1657,7 @@ function PhotoSearch({ products, onSelect, lang }) {
       const r = await fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setRes({ error: r.status === 429 ? L.lim : L.err, why: j.error || r.status, preview }); return; }
-      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], preview });
+      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], zh: j.zh || "", preview });
     } catch (err) {
       setRes({ error: L.err, why: err.message, preview });
     }
@@ -1683,7 +1683,6 @@ function PhotoSearch({ products, onSelect, lang }) {
             </div>
             <button className="ps-close" onClick={() => setRes(null)} aria-label="×">×</button>
           </div>
-          {res.items && res.items.length <= 2 && <GlobalSearch key={(res.words || []).join(",")} words={(lang === "ru" ? res.ru : res.uz) || res.words} lang={lang} />}
           {res.items && res.items.length > 0 && (
             <div className="ps-grid">
               {res.items.map(p => {
@@ -1698,6 +1697,7 @@ function PhotoSearch({ products, onSelect, lang }) {
               })}
             </div>
           )}
+          {res.items && res.items.length <= 2 && <GlobalSearch key={res.zh || (res.words || []).join(",")} words={res.zh ? [res.zh] : ((lang === "ru" ? res.ru : res.uz) || res.words)} lang={lang} />}
         </div>
       )}
     </>
