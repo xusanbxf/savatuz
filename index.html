@@ -948,6 +948,7 @@
           rating: r.rating,
           sold: r.sold,
           china_sold: r.china_sold || 0,
+          img_tags: r.img_tags || "",
           days: r.days,
           hit: r.hit,
           image_url: r.image_url || null,
@@ -1525,7 +1526,7 @@ function shrinkImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      const s = Math.min(1, 512 / Math.max(img.width, img.height));
+      const s = Math.min(1, 448 / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       const ctx = c.getContext("2d");
@@ -1539,21 +1540,24 @@ function shrinkImage(file) {
   });
 }
 
-// So'zlar bo'yicha mos mahsulotlar. Birinchi so'z — mahsulot turi (krossovka / кроссовки), u albatta mos kelishi kerak.
-// So'z boshi (5 harf) mos kelsa ham hisoblanadi: "krossovka" ~ "krossovkalar".
+// Rasm bo'yicha moslik: mijoz rasmidan olingan so'zlar mahsulotning O'Z RASMLARIDAN olingan so'zlar (img_tags) bilan solishtiriladi.
+// Teglari hali yozilmagan mahsulotlar uchun nomi ishlatiladi (kamroq ball).
+// Birinchi so'z — mahsulot turi (krossovka / кроссовки), u albatta mos kelishi kerak. So'z boshi (5 harf) yetarli.
 function rankByKeywords(products, uz, ru, cat) {
   const stem = (w) => w.toLowerCase().trim().slice(0, 5);
   const typeStems = [uz[0], ru[0]].filter(Boolean).map(stem).filter(w => w.length >= 3);
   const other = [...new Set([...uz.slice(1), ...ru.slice(1)].flatMap(w => w.split(/\s+/)).filter(w => w.length >= 3).map(stem))];
   if (!typeStems.length) return [];
   return products.map(p => {
-    const text = (p.name.uz + " " + p.name.ru + " " + (p.sub ? p.sub.uz + " " + p.sub.ru : "")).toLowerCase();
-    let score = typeStems.some(st => text.includes(st)) ? 3 : 0;
+    const tags = (p.img_tags || "").toLowerCase();
+    const text = tags || (p.name.uz + " " + p.name.ru).toLowerCase();
+    let score = typeStems.some(st => text.includes(st)) ? 4 : 0;
     if (!score) return { p, score: 0 };
     other.forEach(st => { if (text.includes(st)) score += 1; });
-    if (cat && p.cat === cat) score += 1;
+    if (cat && (p.cat === cat || tags.includes("#" + cat))) score += 1;
+    if (tags) score += 1;                                    // rasmi bo'yicha tekshirilgan — ishonchliroq
     return { p, score };
-  }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 8).map(x => x.p);
+  }).filter(x => x.score >= 4).sort((a, b) => b.score - a.score).slice(0, 12).map(x => x.p);
 }
 
 /* ---- Rasm orqali qidirish (alohida blok) ---- */

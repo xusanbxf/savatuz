@@ -20,6 +20,9 @@
     },
     "api/rate.js": {
       "maxDuration": 15
+    },
+    "api/tag-products.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

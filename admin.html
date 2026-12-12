@@ -507,6 +507,27 @@ function loadOrders() {
   }).catch(function(){});
 }
 
+// "Rasm orqali qidirish" uchun: AI har mahsulotning 4 tagacha rasmiga qarab so'zlar yozadi (products.img_tags).
+var TAG_COST = 0.0015;   // $ bir mahsulot uchun (taxminan, Haiku 4.5, 4 rasm)
+function tagProducts(ids, onProgress) {
+  var done = 0, failed = [], k = 0;
+  function next() {
+    if(k >= ids.length) return Promise.resolve({ done: done, failed: failed });
+    var chunk = ids.slice(k, k + 6); k += 6;
+    return fetch("/api/tag-products", {
+      method: "POST",
+      headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+      body: JSON.stringify({ ids: chunk })
+    }).then(function(r){ return r.json(); }).then(function(j){
+      done += (j.done || []).length;
+      failed = failed.concat(j.failed || (j.error ? chunk.map(function(id){ return { id: id, error: j.error }; }) : []));
+      if(onProgress) onProgress(done, ids.length);
+      return next();
+    }).catch(function(e){ failed = failed.concat(chunk.map(function(id){ return { id: id, error: e.message }; })); return next(); });
+  }
+  return next();
+}
+
 function loadProducts(highlightName) {
   var authToken = token || SERVICE_KEY;
   fetch(SB+"/rest/v1/products?select=*&order=id",{
@@ -517,7 +538,11 @@ function loadProducts(highlightName) {
     cont.innerHTML =
       '<div class="add-btn-row">'+
         '<span>Jami: <b>'+products.length+'</b> ta mahsulot</span>'+
-        '<button class="btn btn-sm" id="addBtn">+ Yangi mahsulot</button>'+
+        '<span style="display:flex;gap:8px;flex-wrap:wrap">'+
+          (function(){ var n = products.filter(function(p){ return !p.img_tags && (p.image_url || (p.image_urls && p.image_urls.length)); }).length;
+            return n ? '<button class="btn btn-sm btn-ghost" id="tagBtn" title="Rasm orqali qidirish uchun">📷 Rasmlarni tahlil qilish ('+n+')</button>' : ''; })()+
+          '<button class="btn btn-sm" id="addBtn">+ Yangi mahsulot</button>'+
+        '</span>'+
       '</div>'+
       '<div class="prod-grid">'+
         products.map(function(p){
@@ -541,6 +566,23 @@ function loadProducts(highlightName) {
         }).join("")+
       '</div>';
     document.getElementById("addBtn").onclick = function(){ openProductModal(null); };
+    var tagBtn = document.getElementById("tagBtn");
+    if(tagBtn) tagBtn.onclick = function(){
+      var ids = products.filter(function(p){ return !p.img_tags && (p.image_url || (p.image_urls && p.image_urls.length)); }).map(function(p){ return p.id; });
+      showConfirm({
+        icon: "📷",
+        title: "Rasmlarni tahlil qilish",
+        text: ids.length + " ta mahsulot · har biridan 4 tagacha rasm<br>Taxminan: <b>$" + (ids.length * TAG_COST).toFixed(3) + "</b> (AnyModel balansidan)<br><span style='font-size:12px;color:#888'>Bir marta qilinadi. Shundan keyin mijoz rasm orqali qidirganda shu mahsulotlar topiladi.</span>",
+        okText: "Ha, boshlash",
+        onOk: function(){
+          tagBtn.disabled = true;
+          tagProducts(ids, function(d, n){ tagBtn.textContent = "⏳ " + d + " / " + n; }).then(function(res){
+            alert("Tayyor: " + res.done + " ta" + (res.failed.length ? "\nXato: " + res.failed.length + " ta (" + res.failed[0].error + ")" : ""));
+            loadProducts();
+          });
+        }
+      });
+    };
     if(highlightName) {
       setTimeout(function(){
         var cards = document.querySelectorAll(".prod-card");
@@ -1741,6 +1783,7 @@ function pqSave(plans) {
     return r.json();
   }).then(function(saved){
     // PostgREST qatorlarni yuborilgan tartibda qaytaradi
+    PQ._savedIds = (saved || []).map(function(p){ return p && p.id; }).filter(Boolean);
     var vRows = [];
     (saved || []).forEach(function(p, i){
       if(!p || !p.id || !plans[i]) return;
@@ -1755,6 +1798,8 @@ function pqSave(plans) {
   }).then(function(){
     return pqSetStatus(plans.map(function(p){ return p.row.id; }), "published");
   }).then(function(){
+    // Rasm orqali qidirish uchun yangi mahsulotlarni fonda tahlil qilamiz (natijani kutmaymiz)
+    if(PQ._savedIds && PQ._savedIds.length) tagProducts(PQ._savedIds);
     PQ.sel = {};
     var withVar = plans.filter(function(p){ return p.variants.length; }).length;
     return "✅ " + plans.length + " ta mahsulot saytga chiqdi" + (withVar ? " (" + withVar + " tasida rang/o'lcham bor)" : "") + "." + warn;
