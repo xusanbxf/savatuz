@@ -26,7 +26,7 @@ const SB_PUBLISHABLE = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
 const CATS = ["tech", "shoes", "fashion", "home"];
 
 const SYSTEM = `You prepare product cards for Savat.uz, an online store selling Chinese goods to customers in Uzbekistan.
-You get a Chinese product title and the price in yuan. Reply with ONE JSON object and nothing else (no markdown, no backticks):
+You get a product title (usually Chinese, sometimes Uzbek or Russian typed by the admin) and the price in yuan (may be unknown). Reply with ONE JSON object and nothing else (no markdown, no backticks):
 {
   "name_uz": short natural product name in Uzbek, LATIN script, max 60 chars, no spam keywords,
   "name_ru": short natural product name in Russian, max 60 chars,
