@@ -130,7 +130,7 @@ async function handler(req, res) {
 
     const w = parseFloat(j.weight);
     const yuan = parseFloat(price);
-    const rate = parseFloat(process.env.CNY_RATE) || 1300;
+    const rate = (parseFloat(body && body.rate) > 100 && parseFloat(body && body.rate) < 10000 ? parseFloat(body.rate) : 0) || parseFloat(process.env.CNY_RATE) || 1780;
     let china = null, market = null;
     if (yuan > 0) {
       china = Math.round((yuan * rate) / 100) * 100;
