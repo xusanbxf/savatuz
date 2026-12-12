@@ -1301,6 +1301,14 @@ function renderPullBox(cont) {
       '<input id="pqCount" type="number" min="1" max="30" value="20" style="margin:0" title="Nechta (30 tagacha)"/>' +
     '</div>' +
     '<input id="pqKw" placeholder="Kalit so\'z (ixtiyoriy, istalgan tilda): masalan simsiz quloqchin" style="width:100%;box-sizing:border-box;margin-bottom:8px"/>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
+      '<input id="pqMax" type="number" step="1000" min="0" value="65000" placeholder="Maks. Xitoy narxi (so\'m)" title="Xitoydagi narx, so\'mda (kargosiz). Bo\'sh = istalgan" style="margin:0"/>' +
+      '<select id="pqBrand" style="margin:0">' +
+        '<option value="">Brend: farqi yo\'q</option>' +
+        '<option value="nobrand">Brendsiz (arzonroq)</option>' +
+        '<option value="brand">Faqat brend (Tmall)</option>' +
+      '</select>' +
+    '</div>' +
     '<button class="btn" id="pqGo" style="width:100%">📥 Tortib olish</button>' +
     '<div class="import-status" id="pqStatus"></div>' +
 
@@ -1421,7 +1429,9 @@ function pqPull() {
       source: document.getElementById("pqSrc").value,
       cat: document.getElementById("pqCat").value,
       count: parseInt(document.getElementById("pqCount").value) || 20,
-      keyword: document.getElementById("pqKw").value
+      keyword: document.getElementById("pqKw").value,
+      maxPrice: (parseFloat(document.getElementById("pqMax").value) || 0) / PQ_RATE,
+      brand: document.getElementById("pqBrand").value
     })
   }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
   .then(function(x){
