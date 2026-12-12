@@ -1449,6 +1449,31 @@ const { useState, useEffect, useRef } = React;
 const I = window.Icons;
 const { breakdown, fmt } = window.SAVAT;
 
+// Mijozning amaldagi tokeni. Supabase tokeni 1 soatda eskiradi — refresh_token bilan yangilaymiz.
+// Buyurtmalar va chat faqat shu token bilan o'qiladi (baza har kimga faqat o'zinikini beradi).
+window.savatToken = async function () {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) {}
+  if (!u || !u.token) return null;
+  let exp = u.exp;
+  if (!exp) { try { exp = JSON.parse(atob(u.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp; } catch (e) {} }
+  if (exp && Date.now() / 1000 < exp - 60) return u.token;
+  if (!u.refresh) return null;   // eski kirish — qayta kirish kerak
+  try {
+    const r = await fetch("/api/sb/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg", "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: u.refresh })
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    u.token = d.access_token; u.refresh = d.refresh_token || u.refresh;
+    u.exp = Math.floor(Date.now() / 1000) + (d.expires_in || 3600);
+    localStorage.setItem("savat_user", JSON.stringify(u));
+    return u.token;
+  } catch (e) { return null; }
+};
+
 /* ---- placeholder media tile ---- */
 function Media({ p, label }) {
   if (p.image_url) {
@@ -1585,8 +1610,9 @@ function GlobalSearch({ words, lang, cat }) {
   const w = DEF_W[cat] || 0.5;
 
   const run = async () => {
-    const u = me();
-    if (!u || !u.token) { setSt({ error: L.login, login: true }); return; }
+    const tk = await window.savatToken();
+    const u = tk ? Object.assign({}, me(), { token: tk }) : null;
+    if (!u) { setSt({ error: L.login, login: true }); return; }
     setSt({ loading: true });
     try {
       const r = await fetch("/api/global-search", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + u.token }, body: JSON.stringify({ words }) });
@@ -1598,8 +1624,9 @@ function GlobalSearch({ words, lang, cat }) {
     } catch (e) { setSt({ error: L.err }); }
   };
   const order = async (it) => {
-    const u = me();
-    if (!u || !u.token) { setSt({ error: L.login, login: true }); return; }
+    const tk = await window.savatToken();
+    const u = tk ? { token: tk } : null;
+    if (!u) { setSt({ error: L.login, login: true }); return; }
     setSent(prev => Object.assign({}, prev, { [it.id]: "…" }));
     const r = await fetch("/api/global-search", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + u.token }, body: JSON.stringify({ action: "request", item: it }) }).catch(() => null);
     setSent(prev => Object.assign({}, prev, { [it.id]: r && r.ok ? "ok" : "err" }));
@@ -2055,7 +2082,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
       return;
     }
     const finalName = d.user?.user_metadata?.name || email.split("@")[0];
-    onAuth({ name: finalName, email, token: d.access_token });
+    onAuth({ name: finalName, email, token: d.access_token, refresh: d.refresh_token, exp: Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
     setName(""); setEmail(""); setPassword("");
   };
 
@@ -2103,7 +2130,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
       return; 
     }
     const finalName = d.user?.user_metadata?.name || name || email.split("@")[0];
-    onAuth({ name: finalName, email, token: d.access_token });
+    onAuth({ name: finalName, email, token: d.access_token, refresh: d.refresh_token, exp: Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
     setName(""); setEmail(""); setPassword(""); setOtp("");
   };
 
@@ -2530,10 +2557,12 @@ function MyOrders({ user, t, lang, onHome }) {
 
   useEffect(() => {
     if (!user || !user.email) { setLoading(false); return; }
-    fetch(SB_URL + "/rest/v1/orders?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.desc", {
-      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-    }).then(r => r.json()).then(data => { setOrders(data || []); setLoading(false); })
-    .catch(() => setLoading(false));
+    window.savatToken().then(tk => {
+      if (!tk) { setOrders([]); setLoading(false); return; }
+      return fetch(SB_URL + "/rest/v1/orders?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.desc", {
+        headers: { "apikey": SB_KEY, "Authorization": "Bearer " + tk }
+      }).then(r => r.json()).then(data => { setOrders(Array.isArray(data) ? data : []); setLoading(false); });
+    }).catch(() => setLoading(false));
   }, [user]);
 
   return (
@@ -2579,10 +2608,10 @@ function HelpPage({ t, onHome, user, onLogin }) {
 
   const fetchMessages = React.useCallback(() => {
     if (!user) return;
-    fetch(SB_URL + "/rest/v1/chats?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.asc", {
-      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY }
-    }).then(r => r.json()).then(data => {
-      const msgs = data || [];
+    window.savatToken().then(tk => tk && fetch(SB_URL + "/rest/v1/chats?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.asc", {
+      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + tk }
+    })).then(r => r ? r.json() : []).then(data => {
+      const msgs = Array.isArray(data) ? data : [];
       if (!msgs.length) return;
       const maxId = msgs[msgs.length - 1].id;
       if (maxId > lastIdRef.current) {
@@ -2618,9 +2647,10 @@ function HelpPage({ t, onHome, user, onLogin }) {
     setSending(true);
     const text = msg.trim();
     setMsg("");
+    const tk = await window.savatToken();
     await fetch(SB_URL + "/rest/v1/chats", {
       method: "POST",
-      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + (tk || SB_KEY), "Content-Type": "application/json", "Prefer": "return=minimal" },
       body: JSON.stringify({ user_email: user.email, sender: "user", message: text })
     });
     setSending(false);
