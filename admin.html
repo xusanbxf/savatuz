@@ -1283,6 +1283,22 @@ var PQ = { rows: [], sel: {} };
 var PQ_RATE = 1300;            // so'm / yuan (import bilan bir xil)
 var PQ_MARKET_MULT = 4.5;      // bozor narxi = Xitoy narxi * 4.5 (import bilan bir xil)
 var PQ_DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.4, home: 0.6 };
+// Apify narxlari ($). memo23 27-dekabrdan variantlar uchun +$0.007 oladi.
+var PQ_COST = {
+  tbPull: 0.00029,                 // laptime/taobao-scraper, 1 mahsulot
+  pddPull: 0.00198, pddStart: 0.01, // automation-lab/pinduoduo, 1 mahsulot + har ishga tushirish
+  detail: (Date.now() >= Date.UTC(2026, 11, 27) ? 0.011 : 0.004), detailStart: 0.005  // memo23, rang/o'lcham/rasmlar
+};
+var USD_SOM = 12700;
+function pqUsd(x) { return "$" + x.toFixed(3) + " (≈ " + pqFmt(Math.round(x * USD_SOM / 10) * 10) + ")"; }
+function pqUsage() {
+  var el = document.getElementById("pqUsage"); if(!el) return;
+  fetch("/api/detail?usage=1", { headers: {"Authorization":"Bearer "+token} }).then(function(r){ return r.json(); }).then(function(j){
+    if(j.usedUsd == null) { el.textContent = ""; return; }
+    var lim = j.limitUsd || 5;
+    el.innerHTML = "💳 Apify bu oy: <b>$" + Number(j.usedUsd).toFixed(2) + "</b> / $" + Number(lim).toFixed(2) + " ishlatildi · qoldi ≈ <b>$" + Math.max(0, lim - j.usedUsd).toFixed(2) + "</b>";
+  }).catch(function(){});
+}
 
 function pqChina(r) { var y = parseFloat(r.price_cny); return y > 0 ? Math.round(y * PQ_RATE / 100) * 100 : 0; }
 function pqFmt(n) { return n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm" : "—"; }
@@ -1296,9 +1312,9 @@ function renderPullBox(cont) {
     "<h3>📥 Ommaviy tortish</h3>" +
     "<p>Taobao va Pinduoduo'dan eng ko'p sotilayotgan mahsulotlar yashirin ro'yxatga tushadi. Saytda ko'rinmaydi — siz filtrlab, keraklisini chiqarasiz.</p>" +
     '<div style="display:grid;grid-template-columns:1fr 1fr 80px;gap:8px;margin-bottom:8px">' +
-      '<select id="pqSrc" style="margin:0"><option value="both">Taobao + Pinduoduo</option><option value="taobao">Faqat Taobao</option><option value="pdd">Faqat Pinduoduo</option></select>' +
+      '<select id="pqSrc" style="margin:0"><option value="taobao" selected>Faqat Taobao (eng arzon)</option><option value="both">Taobao + Pinduoduo</option><option value="pdd">Faqat Pinduoduo</option></select>' +
       '<select id="pqCat" style="margin:0"><option value="">Aralash</option>' + catOpts + '</select>' +
-      '<input id="pqCount" type="number" min="1" max="30" value="20" style="margin:0" title="Nechta (30 tagacha)"/>' +
+      '<input id="pqCount" type="number" min="1" max="30" value="30" style="margin:0" title="Nechta (30 tagacha)"/>' +
     '</div>' +
     '<input id="pqKw" placeholder="Kalit so\'z (ixtiyoriy, istalgan tilda): masalan simsiz quloqchin" style="width:100%;box-sizing:border-box;margin-bottom:8px"/>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-bottom:8px">' +
@@ -1312,6 +1328,7 @@ function renderPullBox(cont) {
     '</div>' +
     '<button class="btn" id="pqGo" style="width:100%">📥 Tortib olish</button>' +
     '<div class="import-status" id="pqStatus"></div>' +
+    '<div id="pqUsage" style="font-size:12px;color:var(--ink-3);margin-top:6px"></div>' +
 
     '<div style="margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line)">' +
       '<div style="font-size:13px;font-weight:800;margin-bottom:8px">🗂 Yashirin ro\'yxat <span id="pqCount2" style="color:var(--ink-3);font-weight:600"></span></div>' +
@@ -1347,6 +1364,7 @@ function renderPullBox(cont) {
   document.getElementById("pqPub").onclick = pqPublish;
   document.getElementById("pqRej").onclick = pqReject;
   pqLoad();
+  pqUsage();
 }
 
 function pqStatus(cls, txt) { var s = document.getElementById("pqStatus"); if(s){ s.className = "import-status " + cls; s.textContent = txt; } }
@@ -1423,6 +1441,23 @@ function pqRender() {
 }
 
 function pqPull() {
+  var src = document.getElementById("pqSrc").value;
+  var n = Math.min(30, Math.max(1, parseInt(document.getElementById("pqCount").value) || 30));
+  var brand = document.getElementById("pqBrand").value;
+  var tb = src === "pdd" ? 0 : (src === "both" && brand !== "brand" ? Math.ceil(n / 2) : n);
+  var pdd = src === "taobao" || brand === "brand" ? 0 : (src === "both" ? Math.ceil(n / 2) : n);
+  var cost = tb * PQ_COST.tbPull + (pdd ? PQ_COST.pddStart + pdd * PQ_COST.pddPull : 0);
+  showConfirm({
+    icon: "💳",
+    title: "Tortishni tasdiqlang",
+    text: (tb ? "Taobao: " + tb + " ta<br>" : "") + (pdd ? "Pinduoduo: " + pdd + " ta<br>" : "") +
+      "Eng ko'pi bilan: <b>" + pqUsd(cost) + "</b><br><span style='font-size:12px;color:#888'>Topilmagan va oldin tortilganlar uchun pul olinmaydi. Saytda hali hech narsa o'zgarmaydi.</span>",
+    okText: "Ha, tortish",
+    onOk: pqPullRun
+  });
+}
+
+function pqPullRun() {
   var btn = document.getElementById("pqGo");
   btn.disabled = true;
   pqStatus("ok", "⏳ Tortilmoqda, tarjima qilinmoqda... (1 daqiqagacha)");
@@ -1447,6 +1482,7 @@ function pqPull() {
     if(j.errors && j.errors.length) msg += " ⚠️ " + j.errors.join("; ");
     pqStatus(j.added || !(j.errors && j.errors.length) ? "ok" : "err", msg);
     pqLoad();
+    pqUsage();
   }).catch(function(e){ btn.disabled = false; pqStatus("err", "Tortib bo'lmadi: " + (e.message || "xato")); });
 }
 
@@ -1502,10 +1538,27 @@ function pqPublish() {
   if(rows.length > 20) { pqStatus("err", "Bir martada 20 tagacha chiqaring (hozir " + rows.length + " ta belgilangan)"); return; }
   var noPrice = rows.filter(function(r){ return !pqChina(r); });
   if(noPrice.length) { pqStatus("err", noPrice.length + " tasida narx yo'q — ularni belgidan oling"); return; }
+  // Oldin olingan tafsilotlar bazada saqlanadi — ular uchun qayta pul to'lanmaydi
+  var need = rows.filter(function(r){ return r.source === "taobao" && !r.detail; });
+  var cost = need.length ? PQ_COST.detailStart + need.length * PQ_COST.detail : 0;
+  var cached = rows.filter(function(r){ return r.detail; }).length;
+  var pddN = rows.filter(function(r){ return r.source === "pdd"; }).length;
+  showConfirm({
+    icon: "💳",
+    title: rows.length + " ta mahsulotni tayyorlash",
+    text: (need.length ? "Rang, o'lcham va rasmlar: " + need.length + " ta → <b>" + pqUsd(cost) + "</b><br>" : "<b>Pul ketmaydi</b> — hammasi oldin olingan.<br>") +
+      (cached ? "Oldin olingan (bepul): " + cached + " ta<br>" : "") +
+      (pddN ? "Pinduoduo (variantsiz, bepul): " + pddN + " ta<br>" : "") +
+      "<span style='font-size:12px;color:#888'>Keyin rasmlarni ko'rib chiqasiz — saytga faqat siz tasdiqlagach chiqadi.</span>",
+    okText: need.length ? "Ha, davom etish" : "Davom etish",
+    onOk: function(){ pqPublishRun(rows, need); }
+  });
+}
+
+function pqPublishRun(rows, need) {
   var btn = document.getElementById("pqPub");
   btn.disabled = true;
-
-  var tbIds = rows.filter(function(r){ return r.source === "taobao"; }).map(function(r){ return r.ext_id; });
+  var tbIds = need.map(function(r){ return r.ext_id; });
   var note = "";
   pqDetails(tbIds, function(sec){
     pqStatus("ok", "⏳ Ranglar, o'lchamlar va rasmlar olinmoqda... " + sec + " s (bir mahsulotga ~10 s)");
@@ -1514,8 +1567,20 @@ function pqPublish() {
     return {};
   }).then(function(det){
     btn.disabled = false;
+    pqUsage();
+    // Yangi olinganlarini bazaga saqlab qo'yamiz (keyingi safar bepul)
+    need.forEach(function(r){
+      var d = det[r.ext_id];
+      if(!d) return;
+      r.detail = d;
+      fetch(SB + "/rest/v1/import_queue?id=eq." + r.id, {
+        method: "PATCH",
+        headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
+        body: JSON.stringify({ detail: d })
+      }).catch(function(){});
+    });
     var plans = rows.map(function(r){
-      var d = det[r.ext_id] || null;
+      var d = det[r.ext_id] || r.detail || null;
       // Narx: variantlar ichida eng qimmati — mijoz qaysi rangni tanlasa ham zarar qilmaysiz
       var yuan = d && d.price_max ? d.price_max : parseFloat(r.price_cny);
       var gallery = (d && d.images && d.images.length) ? d.images : (r.images || []);
