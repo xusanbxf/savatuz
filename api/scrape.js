@@ -4,7 +4,8 @@
 // Restored after the Vite-migration revert accidentally dropped this file
 // (see admin.html's doImport(), which calls GET /api/scrape?url=...).
 
-const SCRAPER_KEY = "49ca405dd29931f0e1faa9763c90363b";
+// Kalit Vercel -> Environment Variables ichida: SCRAPER_API_KEY
+const SCRAPER_KEY = process.env.SCRAPER_API_KEY;
 
 async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -12,6 +13,7 @@ async function handler(req, res) {
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
 
   const { url } = req.query;
+  if (!SCRAPER_KEY) { res.status(500).json({ error: "SCRAPER_API_KEY Vercel da sozlanmagan" }); return; }
   if (!url) { res.status(400).json({ error: "url kerak" }); return; }
 
   // Plain fetch first (fast); if name or images are still missing, also try
