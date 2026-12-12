@@ -1278,9 +1278,223 @@ function deleteOrder(id, num) {
   });
 }
 
+// ===== OMBOR: Taobao/Pinduoduo'dan ommaviy tortish -> yashirin ro'yxat -> filtr -> saytga =====
+var PQ = { rows: [], sel: {} };
+var PQ_RATE = 1300;            // so'm / yuan (import bilan bir xil)
+var PQ_MARKET_MULT = 4.5;      // bozor narxi = Xitoy narxi * 4.5 (import bilan bir xil)
+var PQ_DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.4, home: 0.6 };
+
+function pqChina(r) { var y = parseFloat(r.price_cny); return y > 0 ? Math.round(y * PQ_RATE / 100) * 100 : 0; }
+function pqFmt(n) { return n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm" : "—"; }
+
+function renderPullBox(cont) {
+  var box = document.createElement("div");
+  box.className = "import-box";
+  box.style.marginBottom = "16px";
+  var catOpts = CATS.map(function(c){ return '<option value="' + c.id + '">' + c.label + '</option>'; }).join("");
+  box.innerHTML =
+    "<h3>📥 Ommaviy tortish</h3>" +
+    "<p>Taobao va Pinduoduo'dan eng ko'p sotilayotgan mahsulotlar yashirin ro'yxatga tushadi. Saytda ko'rinmaydi — siz filtrlab, keraklisini chiqarasiz.</p>" +
+    '<div style="display:grid;grid-template-columns:1fr 1fr 80px;gap:8px;margin-bottom:8px">' +
+      '<select id="pqSrc" style="margin:0"><option value="both">Taobao + Pinduoduo</option><option value="taobao">Faqat Taobao</option><option value="pdd">Faqat Pinduoduo</option></select>' +
+      '<select id="pqCat" style="margin:0"><option value="">Aralash</option>' + catOpts + '</select>' +
+      '<input id="pqCount" type="number" min="1" max="30" value="20" style="margin:0" title="Nechta (30 tagacha)"/>' +
+    '</div>' +
+    '<input id="pqKw" placeholder="Kalit so\'z (ixtiyoriy, istalgan tilda): masalan simsiz quloqchin" style="width:100%;box-sizing:border-box;margin-bottom:8px"/>' +
+    '<button class="btn" id="pqGo" style="width:100%">📥 Tortib olish</button>' +
+    '<div class="import-status" id="pqStatus"></div>' +
+
+    '<div style="margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line)">' +
+      '<div style="font-size:13px;font-weight:800;margin-bottom:8px">🗂 Yashirin ro\'yxat <span id="pqCount2" style="color:var(--ink-3);font-weight:600"></span></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
+        '<input id="fq" placeholder="Qidirish (nomi)" style="margin:0"/>' +
+        '<select id="fCat" style="margin:0"><option value="">Barcha kategoriya</option>' + catOpts + '</select>' +
+        '<select id="fSrc" style="margin:0"><option value="">Barcha manba</option><option value="taobao">Taobao</option><option value="pdd">Pinduoduo</option></select>' +
+        '<select id="fSort" style="margin:0"><option value="sold">Ko\'p sotilgan</option><option value="cheap">Arzon</option><option value="new">Yangi tortilgan</option></select>' +
+        '<input id="fMax" type="number" placeholder="Maks. narx (so\'m)" style="margin:0"/>' +
+        '<input id="fMaxW" type="number" step="0.1" placeholder="Maks. vazn (kg)" style="margin:0"/>' +
+      '</div>' +
+      '<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="fBulky" checked style="width:auto;margin:0"/> Katta/og\'irlarni yashirish</label>' +
+      '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">' +
+        '<button class="btn btn-ghost" id="pqAll" style="width:auto;flex:1">☑️ Ko\'rinayotganlarni belgilash</button>' +
+        '<button class="btn" id="pqPub" style="width:auto;flex:1;background:#12a150">✅ Saytga chiqarish</button>' +
+        '<button class="btn" id="pqRej" style="width:auto;flex:1;background:#e11d48">🗑 Rad etish</button>' +
+      '</div>' +
+      '<div id="pqList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px"></div>' +
+    '</div>';
+  cont.appendChild(box);
+
+  document.getElementById("pqGo").onclick = pqPull;
+  ["fq","fCat","fSrc","fSort","fMax","fMaxW","fBulky"].forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener(el.tagName === "INPUT" && el.type !== "checkbox" ? "input" : "change", pqRender);
+  });
+  document.getElementById("pqAll").onclick = function(){
+    var vis = pqFiltered(), allOn = vis.length && vis.every(function(r){ return PQ.sel[r.id]; });
+    vis.forEach(function(r){ if(allOn) delete PQ.sel[r.id]; else PQ.sel[r.id] = true; });
+    pqRender();
+  };
+  document.getElementById("pqPub").onclick = pqPublish;
+  document.getElementById("pqRej").onclick = pqReject;
+  pqLoad();
+}
+
+function pqStatus(cls, txt) { var s = document.getElementById("pqStatus"); if(s){ s.className = "import-status " + cls; s.textContent = txt; } }
+
+function pqLoad() {
+  fetch(SB + "/rest/v1/import_queue?status=eq.new&order=created_at.desc&limit=1000", {
+    headers: {"apikey":KEY,"Authorization":"Bearer "+token}
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(r.status === 404 || /import_queue/.test(t) ? "import_queue jadvali yo'q — SQL ni Supabase'da ishga tushiring" : "Yuklanmadi (" + r.status + ")"); });
+    return r.json();
+  }).then(function(rows){
+    PQ.rows = rows || [];
+    Object.keys(PQ.sel).forEach(function(id){ if(!PQ.rows.some(function(r){ return String(r.id) === id; })) delete PQ.sel[id]; });
+    pqRender();
+  }).catch(function(e){ pqStatus("err", e.message); });
+}
+
+function pqFiltered() {
+  var q = (document.getElementById("fq").value || "").toLowerCase().trim();
+  var cat = document.getElementById("fCat").value;
+  var src = document.getElementById("fSrc").value;
+  var max = parseFloat(document.getElementById("fMax").value) || 0;
+  var maxW = parseFloat(document.getElementById("fMaxW").value) || 0;
+  var noBulky = document.getElementById("fBulky").checked;
+  var sort = document.getElementById("fSort").value;
+  var out = PQ.rows.filter(function(r){
+    if(cat && r.cat !== cat) return false;
+    if(src && r.source !== src) return false;
+    if(noBulky && r.bulky) return false;
+    if(max && pqChina(r) > max) return false;
+    if(maxW && parseFloat(r.weight) > maxW) return false;
+    if(q && ((r.name_uz || "") + " " + (r.name_ru || "") + " " + (r.name_cn || "")).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  out.sort(function(a, b){
+    if(sort === "cheap") return (parseFloat(a.price_cny) || 1e9) - (parseFloat(b.price_cny) || 1e9);
+    if(sort === "new") return String(b.created_at).localeCompare(String(a.created_at));
+    return (b.sold || 0) - (a.sold || 0);
+  });
+  return out;
+}
+
+function pqRender() {
+  var list = document.getElementById("pqList");
+  if(!list) return;
+  var rows = pqFiltered();
+  var nSel = Object.keys(PQ.sel).length;
+  document.getElementById("pqCount2").textContent = "— " + rows.length + " / " + PQ.rows.length + (nSel ? ", belgilangan: " + nSel : "");
+  document.getElementById("pqPub").textContent = "✅ Saytga chiqarish" + (nSel ? " (" + nSel + ")" : "");
+  document.getElementById("pqRej").textContent = "🗑 Rad etish" + (nSel ? " (" + nSel + ")" : "");
+  if(!rows.length) { list.innerHTML = '<div style="grid-column:1/-1;color:var(--ink-3);font-size:13px;padding:10px">' + (PQ.rows.length ? "Filtrga mos mahsulot yo'q" : "Ro'yxat bo'sh — yuqoridan tortib oling") + '</div>'; return; }
+  list.innerHTML = rows.slice(0, 300).map(function(r){
+    var img = (r.images && r.images[0]) || "";
+    var on = !!PQ.sel[r.id];
+    return '<div data-id="' + r.id + '" class="pq-card" style="border:2px solid ' + (on ? "#12a150" : "var(--line)") + ';border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;position:relative">' +
+      '<div style="position:absolute;top:6px;left:6px;background:' + (on ? "#12a150" : "rgba(255,255,255,.9)") + ';color:' + (on ? "#fff" : "#999") + ';border-radius:6px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (on ? "✓" : "") + '</div>' +
+      '<div style="position:absolute;top:6px;right:6px;background:' + (r.source === "pdd" ? "#e02e24" : "#ff5000") + ';color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">' + (r.source === "pdd" ? "PDD" : "淘宝") + '</div>' +
+      (img ? '<img src="' + h(img) + '" loading="lazy" referrerpolicy="no-referrer" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f3f3f3"/>' : '<div style="aspect-ratio:1;background:#f3f3f3"></div>') +
+      '<div style="padding:8px">' +
+        '<div style="font-size:12px;font-weight:700;line-height:1.3;height:31px;overflow:hidden">' + h(r.name_uz || r.name_cn) + '</div>' +
+        '<div style="font-size:13px;font-weight:800;color:#6c2bd9;margin-top:4px">' + pqFmt(pqChina(r)) + '</div>' +
+        '<div style="font-size:11px;color:var(--ink-3);display:flex;justify-content:space-between;gap:4px;margin-top:2px">' +
+          '<span>' + (r.sold_label ? "🔥 " + h(r.sold_label) : "") + '</span>' +
+          '<span>' + (r.weight ? r.weight + " kg" : "") + '</span>' +
+        '</div>' +
+        (r.url ? '<a href="' + h(r.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11px;color:#6c2bd9">Asl sahifa ↗</a>' : '') +
+      '</div></div>';
+  }).join("") + (rows.length > 300 ? '<div style="grid-column:1/-1;font-size:12px;color:var(--ink-3)">Birinchi 300 tasi ko\'rsatildi — filtrni toraytiring.</div>' : '');
+  Array.prototype.forEach.call(list.querySelectorAll(".pq-card"), function(c){
+    c.onclick = function(){ var id = c.getAttribute("data-id"); if(PQ.sel[id]) delete PQ.sel[id]; else PQ.sel[id] = true; pqRender(); };
+  });
+}
+
+function pqPull() {
+  var btn = document.getElementById("pqGo");
+  btn.disabled = true;
+  pqStatus("ok", "⏳ Tortilmoqda, tarjima qilinmoqda... (1 daqiqagacha)");
+  fetch("/api/pull", {
+    method: "POST",
+    headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body: JSON.stringify({
+      source: document.getElementById("pqSrc").value,
+      cat: document.getElementById("pqCat").value,
+      count: parseInt(document.getElementById("pqCount").value) || 20,
+      keyword: document.getElementById("pqKw").value
+    })
+  }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+  .then(function(x){
+    btn.disabled = false;
+    if(!x.ok || x.j.error) throw new Error(x.j.error || "xato");
+    var j = x.j;
+    var msg = "✅ Yangi: " + j.added + (j.skipped ? ", oldin bor edi: " + j.skipped : "") + " («" + j.keyword + "»)";
+    if(j.errors && j.errors.length) msg += " ⚠️ " + j.errors.join("; ");
+    pqStatus(j.added || !(j.errors && j.errors.length) ? "ok" : "err", msg);
+    pqLoad();
+  }).catch(function(e){ btn.disabled = false; pqStatus("err", "Tortib bo'lmadi: " + (e.message || "xato")); });
+}
+
+function pqSetStatus(ids, status) {
+  return fetch(SB + "/rest/v1/import_queue?id=in.(" + ids.join(",") + ")", {
+    method: "PATCH",
+    headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
+    body: JSON.stringify({ status: status })
+  });
+}
+
+function pqReject() {
+  var ids = Object.keys(PQ.sel);
+  if(!ids.length) { pqStatus("err", "Avval mahsulotlarni belgilang"); return; }
+  pqSetStatus(ids, "rejected").then(function(r){
+    if(!r.ok) throw new Error(r.status);
+    PQ.sel = {};
+    pqStatus("ok", "🗑 " + ids.length + " ta rad etildi (qayta tortilganda ham kelmaydi)");
+    pqLoad();
+  }).catch(function(e){ pqStatus("err", "Rad etilmadi (" + e.message + ")"); });
+}
+
+function pqPublish() {
+  var ids = Object.keys(PQ.sel);
+  var rows = PQ.rows.filter(function(r){ return PQ.sel[r.id]; });
+  if(!rows.length) { pqStatus("err", "Avval mahsulotlarni belgilang"); return; }
+  var noPrice = rows.filter(function(r){ return !pqChina(r); });
+  if(noPrice.length) { pqStatus("err", noPrice.length + " tasida narx yo'q — ularni belgidan oling"); return; }
+  var btn = document.getElementById("pqPub");
+  btn.disabled = true;
+  pqStatus("ok", "⏳ Saytga chiqarilmoqda...");
+  var products = rows.map(function(r){
+    var china = pqChina(r);
+    var imgs = r.images || [];
+    return {
+      name_uz: r.name_uz || r.name_cn, name_ru: r.name_ru || r.name_cn,
+      sub_uz: "", sub_ru: "",
+      china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
+      weight: parseFloat(r.weight) || PQ_DEF_W[r.cat] || 0.5, cat: r.cat || "home",
+      image_url: imgs[0] || null, image_urls: imgs.length ? imgs : null,
+      tile: "#ede4ff", accent: "#6c2bd9", rating: 4.5, sold: 0, days: 12, hit: false
+    };
+  });
+  fetch(SB + "/rest/v1/products", {
+    method: "POST",
+    headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
+    body: JSON.stringify(products)
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 120)); });
+    return pqSetStatus(ids, "published");
+  }).then(function(){
+    btn.disabled = false;
+    PQ.sel = {};
+    pqStatus("ok", "✅ " + products.length + " ta mahsulot saytga chiqdi. Mahsulotlar bo'limida tahrirlashingiz mumkin.");
+    pqLoad();
+  }).catch(function(e){ btn.disabled = false; pqStatus("err", "Saytga chiqmadi: " + e.message); });
+}
+
 function loadImport() {
   var cont = document.getElementById("content");
   cont.innerHTML = "";
+
+  renderPullBox(cont);
 
   var box = document.createElement("div");
   box.className = "import-box";
@@ -1434,12 +1648,12 @@ function renderAutoAdd(cont) {
     + '<select id="discCat" style="margin:0;width:100%;box-sizing:border-box">' + dcats + '</select>'
     + '<input id="discCount" type="number" min="1" max="12" value="8" style="margin:0;width:100%;box-sizing:border-box" />'
     + '</div>'
-    + '<input id="discHint" placeholder="Kalit so\'z (ixtiyoriy), masalan: telefon aksessuarlari" style="width:100%;box-sizing:border-box;margin-bottom:8px" />';
+    + '<input id="discHint" placeholder="Kalit so\'z (ixtiyoriy, inglizcha yoki xitoycha), masalan: phone holder" style="width:100%;box-sizing:border-box;margin-bottom:8px" />';
   var dgo = document.createElement("button");
   dgo.id = "discGo";
   dgo.className = "btn";
   dgo.style.cssText = "width:100%;background:#6c2bd9";
-  dgo.textContent = "🔎 AI o'zi topsin va tayyorlasin";
+  dgo.textContent = "🔎 O'zi topsin va tayyorlasin";
   dgo.onclick = autoDiscover;
   dis.appendChild(dgo);
   box.appendChild(dis);
@@ -1481,8 +1695,8 @@ function autoNormalizeUrl(url) {
 function autoDiscover() {
   var btn = document.getElementById("discGo");
   btn.disabled = true;
-  autoSetStatus("ok", "🔎 AI internetda kichik va yengil mahsulotlarni qidirmoqda (1 daqiqagacha)...");
-  fetch("/api/ai-discover", {
+  autoSetStatus("ok", "🔎 Taobao'dan mahsulotlar qidirilmoqda (1 daqiqagacha)...");
+  fetch("/api/discover", {
     method: "POST",
     headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
     body: JSON.stringify({
@@ -1494,12 +1708,11 @@ function autoDiscover() {
   .then(function(x){
     btn.disabled = false;
     if(!x.ok || x.j.error) throw new Error(x.j.error || "xato");
-    if(!x.j.urls || !x.j.urls.length) { autoSetStatus("err", x.j.note || "Mahsulot topilmadi."); return; }
-    document.getElementById("autoLinks").value = x.j.urls.join("\n");
-    autoRun();
+    if(!x.j.products || !x.j.products.length) { autoSetStatus("err", x.j.note || "Mahsulot topilmadi."); return; }
+    autoRunProducts(x.j.products, x.j.keyword);
   }).catch(function(e){
     btn.disabled = false;
-    autoSetStatus("err", "AI qidiruvi ishlamadi (" + (e.message || "xato") + ")");
+    autoSetStatus("err", "Qidiruv ishlamadi (" + (e.message || "xato") + ")");
   });
 }
 
@@ -1539,6 +1752,34 @@ function autoRun() {
   next();
 }
 
+// Products already found by /api/discover — skip scraping, go straight to AI.
+function autoRunProducts(products, keyword) {
+  var go = document.getElementById("autoGo");
+  var dgo = document.getElementById("discGo");
+  go.disabled = true; dgo.disabled = true;
+  window._auto = [];
+  document.getElementById("autoList").innerHTML = "";
+  document.getElementById("autoApprove").style.display = "none";
+  var i = 0;
+  function next() {
+    if(i >= products.length) {
+      go.disabled = false; dgo.disabled = false;
+      var n = window._auto.filter(function(x){ return x.ready; }).length;
+      autoSetStatus(n ? "ok" : "err", n ? "✅ " + n + " ta mahsulot tayyor" + (keyword ? " («" + keyword + "»)" : "") + ". Tekshirib, tasdiqlang." : "Hech narsa tayyorlanmadi.");
+      autoUpdateApproveBtn();
+      return;
+    }
+    var info = products[i++];
+    autoSetStatus("ok", "⏳ " + i + " / " + products.length + " — AI tayyorlamoqda...");
+    var item = { url: info.url || "", ready: false, saved: false, images: [], error: "" };
+    autoEnrichInfo(item, info)
+      .then(function(){ item.ready = true; return item; })
+      .catch(function(e){ item.error = e.message || "Xato"; return item; })
+      .then(function(it){ window._auto.push(it); autoRenderCard(it); next(); });
+  }
+  next();
+}
+
 function autoProcessOne(url) {
   var item = { url: url, ready: false, saved: false, images: [], error: "" };
   item.amazon = (detectPlatform(url) === "amazon");
@@ -1547,38 +1788,43 @@ function autoProcessOne(url) {
     .then(function(info){
       if(info.error) throw new Error(info.error);
       if(!info.name) throw new Error("Nom topilmadi");
-      item.images = info.images || [];
-      item.name_cn = info.name;
-      item.d = {
-        name_uz: info.name_uz || info.name, name_ru: info.name_ru || info.name,
-        sub_uz: "", sub_ru: "", cat: "home", weight: "", china: "", market: ""
-      };
-      var yuan = parseFloat(info.price);
-      if(yuan > 0) {
-        item.d.china = Math.round(yuan * (item.amazon ? USD_RATE : 1300));
-        item.d.market = Math.round(yuan * (item.amazon ? USD_RATE * AMAZON_MARKET_MULT : 1300 * 4.5));
-      }
-      if(info.weight) item.d.weight = info.weight;
-      return fetch("/api/ai-enrich", {
-        method: "POST",
-        headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body: JSON.stringify({name: info.name, price: info.price, desc: info.description || ""})
-      }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
-        .then(function(x){
-          if(!x.ok || x.j.error) { item.note = "AI ishlamadi (" + (x.j.error || "xato") + ") — oddiy tarjima ishlatildi"; return; }
-          var j = x.j;
-          if(j.name_uz) item.d.name_uz = j.name_uz;
-          if(j.name_ru) item.d.name_ru = j.name_ru;
-          item.d.sub_uz = j.sub_uz || ""; item.d.sub_ru = j.sub_ru || "";
-          if(j.cat) item.d.cat = j.cat;
-          if(j.weight && !item.d.weight) item.d.weight = j.weight;
-          if(j.china && !item.amazon) item.d.china = j.china;
-          if(j.market && !item.amazon) item.d.market = j.market;
-          if(j.bulky || parseFloat(j.weight) > 2) { item.skip = true; item.note = "Hajmi katta / og'ir — avtomatik tanlanmadi"; }
-        }).catch(function(){ item.note = "AI ishlamadi — oddiy tarjima ishlatildi"; });
+      return autoEnrichInfo(item, info);
     })
     .then(function(){ item.ready = true; return item; })
     .catch(function(e){ item.error = e.message || "Xato"; return item; });
+}
+
+function autoEnrichInfo(item, info) {
+  item.amazon = !!item.amazon;
+  item.images = info.images || [];
+  item.name_cn = info.name;
+  item.d = {
+    name_uz: info.name_uz || info.name, name_ru: info.name_ru || info.name,
+    sub_uz: "", sub_ru: "", cat: "home", weight: "", china: "", market: ""
+  };
+  var yuan = parseFloat(info.price);
+  if(yuan > 0) {
+    item.d.china = Math.round(yuan * (item.amazon ? USD_RATE : 1300));
+    item.d.market = Math.round(yuan * (item.amazon ? USD_RATE * AMAZON_MARKET_MULT : 1300 * 4.5));
+  }
+  if(info.weight) item.d.weight = info.weight;
+  return fetch("/api/ai-enrich", {
+    method: "POST",
+    headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body: JSON.stringify({name: info.name, price: info.price, desc: info.description || ""})
+  }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+    .then(function(x){
+      if(!x.ok || x.j.error) { item.note = "AI ishlamadi (" + (x.j.error || "xato") + ") — oddiy tarjima ishlatildi"; return; }
+      var j = x.j;
+      if(j.name_uz) item.d.name_uz = j.name_uz;
+      if(j.name_ru) item.d.name_ru = j.name_ru;
+      item.d.sub_uz = j.sub_uz || ""; item.d.sub_ru = j.sub_ru || "";
+      if(j.cat) item.d.cat = j.cat;
+      if(j.weight && !item.d.weight) item.d.weight = j.weight;
+      if(j.china && !item.amazon) item.d.china = j.china;
+      if(j.market && !item.amazon) item.d.market = j.market;
+      if(j.bulky || parseFloat(j.weight) > 2) { item.skip = true; item.note = "Hajmi katta / og'ir — avtomatik tanlanmadi"; }
+    }).catch(function(){ item.note = "AI ishlamadi — oddiy tarjima ishlatildi"; });
 }
 
 function autoRenderCard(item) {

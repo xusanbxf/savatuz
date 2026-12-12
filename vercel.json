@@ -1,9 +1,22 @@
 {
   "functions": {
-    "api/ai-discover.js": { "maxDuration": 60 },
-    "api/scrape.js": { "maxDuration": 60 }
+    "api/ai-discover.js": {
+      "maxDuration": 60
+    },
+    "api/scrape.js": {
+      "maxDuration": 60
+    },
+    "api/discover.js": {
+      "maxDuration": 60
+    },
+    "api/pull.js": {
+      "maxDuration": 60
+    }
   },
   "rewrites": [
-    { "source": "/api/sb/:path*", "destination": "/api/sb-proxy?path=:path*" }
+    {
+      "source": "/api/sb/:path*",
+      "destination": "/api/sb-proxy?path=:path*"
+    }
   ]
 }
