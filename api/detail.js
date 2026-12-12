@@ -72,17 +72,34 @@ function props(name) {
 function typeOf(key, value) {
   if (/尺码|尺寸|码数|鞋码|size/i.test(key)) return "size";
   if (/颜色|色/.test(key)) {
-    // Shops often put pack sizes / models under "颜色" (e.g. "550ml*24瓶"). Real colours are short words.
-    return /\d/.test(value) && !/色/.test(value) ? "model" : "color";
+    // Shops often put pack sizes under "颜色" (e.g. "550ml*24瓶") — those are not colours.
+    return /\d\s*(ml|毫升|l|升|g|克|kg|瓶|包|件|个|只|支|片|双|套|装|盒|箱|提)|\*\s*\d/i.test(value) ? "model" : "color";
   }
   return "model";
+}
+
+// Sellers stuff shipping promises and promo notes into option names: "S 顺丰包邮", "白色【现货速发】".
+const NOISE = /顺丰包邮|顺丰|包邮|现货速发|现货|速发|当天发货?|24小时发货?|48小时发货?|预售[^,，;；\s]*|拍下[^,，;；\s]*|赠品?[^,，;；\s]*|送[^\s,，;；]{0,8}|限时[^\s,，;；]*|特价|秒杀|热卖|爆款|推荐|官方|正品|新品/g;
+function cleanVal(v) {
+  let s = String(v || "")
+    .replace(/【[^】]*】|\[[^\]]*\]|「[^」]*」/g, " ")                       // bracketed promo text
+    .replace(/[（(]([^）)]*)[）)]/g, (m, inner) => (/斤|kg|cm|码|岁|\d/.test(inner) && !NOISE.test(inner) ? m : " ")) // keep size hints
+    .replace(NOISE, " ")
+    .replace(/[-—_/|,，;；]+\s*$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  NOISE.lastIndex = 0;
+  return (s || String(v || "").trim()).slice(0, 40);
 }
 // 斤 (0.5 kg) is meaningless to customers in Uzbekistan: "S （80斤—90斤）" -> "S (40–45 kg)"
 function jinToKg(s) {
   return String(s)
-    .replace(/[（(]\s*(\d+)\s*斤?\s*[—\-–~～到至]+\s*(\d+)\s*斤\s*[)）]/g, (_, a, b) => "(" + Math.round(a / 2) + "–" + Math.round(b / 2) + " kg)")
+    .replace(/[（]/g, "(").replace(/[）]/g, ")")
+    .replace(/(\d+)\s*斤?\s*[—\-–~～到至]+\s*(\d+)\s*斤/g, (_, a, b) => Math.round(a / 2) + "–" + Math.round(b / 2) + " kg")
     .replace(/(\d+)\s*斤/g, (_, a) => Math.round(a / 2) + " kg")
-    .replace(/[（]/g, "(").replace(/[）]/g, ")");
+    .replace(/建议|适合|推荐/g, "")
+    .replace(/\(\s+/g, "(").replace(/\s+\)/g, ")")
+    .replace(/([A-Za-z0-9])\(/g, "$1 (");
 }
 const COLOR_HEX = [
   [/白/, "#ffffff"], [/黑/, "#111111"], [/军绿|墨绿|橄榄/, "#556b2f"], [/绿/, "#22a55a"],
@@ -96,13 +113,15 @@ async function shape(row) {
   const variants = Array.isArray(row.variants) ? row.variants : [];
   const seen = { color: new Map(), size: new Map(), model: new Map() };
   for (const v of variants) {
-    for (const [k, val] of props(v.name)) {
+    for (const [k, raw] of props(v.name)) {
+      const val = cleanVal(raw);
       const t = typeOf(k, val);
       if (!seen[t].has(val) && seen[t].size < 24) seen[t].set(val, v.imageUrl ? https(v.imageUrl) : null);
     }
   }
   const list = [];
-  for (const t of ["color", "size", "model"]) for (const [val, img] of seen[t]) list.push({ type: t, cn: val, img });
+  // A group with a single option is not a choice — don't show it.
+  for (const t of ["color", "size", "model"]) if (seen[t].size > 1) for (const [val, img] of seen[t]) list.push({ type: t, cn: val, img });
   // Only text with Chinese characters needs translating ("S (40–45 kg)", "XL" stay as they are)
   const values = await mapLimit(list, 8, (x) => { const v = jinToKg(x.cn); return /[\u4e00-\u9fff]/.test(v) ? translate(v, "uz") : v; });
   const gallery = (Array.isArray(row.images) && row.images.length ? row.images : [row.imageUrl]).filter(Boolean).map(https);
@@ -160,4 +179,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { props, typeOf, jinToKg, hexOf, shape };
+module.exports._test = { props, typeOf, jinToKg, hexOf, shape, cleanVal };
