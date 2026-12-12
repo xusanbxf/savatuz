@@ -256,7 +256,7 @@
 var SB = "/api/sb";
 var KEY = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
 var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NDY5MzAsImV4cCI6MjA5NzAyMjkzMH0.zLx1yBAUdMqtTW61zibbhQts3zVk-aRQTmTjn0L1U9Y";
-var SERVICE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MTQ0NjkzMCwiZXhwIjoyMDk3MDIyOTMwfQ.U8GjwhhY5_aiLxHtXBCF3l8_PfdUMTrQRPTRtiZtJL4";
+// service_role kaliti bu yerda saqlanmaydi — serverda (Vercel: SUPABASE_SERVICE_KEY)
 // Amazon: narxlar USD da keladi. Kursni shu yerda o'zgartiring.
 var USD_RATE = 12500;          // 1 USD = so'm
 var AMAZON_MARKET_MULT = 1.6;   // "Bozor narxi" = Amazon narxi x shu koeffitsient
@@ -426,7 +426,7 @@ function goToProduct(nameUz) {
 }
 
 function loadOrders() {
-  var authToken = token || SERVICE_KEY;
+  var authToken = token;
   fetch(SB+"/rest/v1/orders?select=*&order=created_at.desc",{
     headers:{"apikey":KEY,"Authorization":"Bearer "+authToken}
   }).then(function(r){
@@ -509,6 +509,26 @@ function loadOrders() {
 
 // "Rasm orqali qidirish" uchun: AI har mahsulotning 4 tagacha rasmiga qarab so'zlar yozadi (products.img_tags).
 var TAG_COST = 0.0015;   // $ bir mahsulot uchun (taxminan, Haiku 4.5, 4 rasm)
+// AI: qisqa nom + bir qatorli tavsif (UZ/RU). 20 tadan bo'lib yuboriladi. Narxi juda kichik (AnyModel matn).
+function aiNames(texts, onProgress) {
+  var out = [], k = 0;
+  function next() {
+    if(k >= texts.length) return Promise.resolve(out);
+    var chunk = texts.slice(k, k + 20); k += 20;
+    return fetch("/api/pull", {
+      method: "POST",
+      headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+      body: JSON.stringify({ action: "names", items: chunk })
+    }).then(function(r){ return r.json(); }).then(function(j){
+      var arr = (j && j.names) || [];
+      chunk.forEach(function(_, i){ out.push(arr[i] || null); });
+      if(onProgress) onProgress(out.length, texts.length);
+      return next();
+    }).catch(function(){ chunk.forEach(function(){ out.push(null); }); return next(); });
+  }
+  return next();
+}
+
 function tagProducts(ids, onProgress) {
   var done = 0, failed = [], k = 0;
   function next() {
@@ -529,7 +549,7 @@ function tagProducts(ids, onProgress) {
 }
 
 function loadProducts(highlightName) {
-  var authToken = token || SERVICE_KEY;
+  var authToken = token;
   fetch(SB+"/rest/v1/products?select=*&order=id",{
     headers:{"apikey":KEY,"Authorization":"Bearer "+authToken}
   }).then(function(r){ return r.json(); })
@@ -541,6 +561,8 @@ function loadProducts(highlightName) {
         '<span style="display:flex;gap:8px;flex-wrap:wrap">'+
           (function(){ var n = products.filter(function(p){ return !p.img_tags && (p.image_url || (p.image_urls && p.image_urls.length)); }).length;
             return n ? '<button class="btn btn-sm btn-ghost" id="tagBtn" title="Rasm orqali qidirish uchun">📷 Rasmlarni tahlil qilish ('+n+')</button>' : ''; })()+
+          (function(){ var n = products.filter(function(p){ return (p.name_uz||"").length > 50 || !p.sub_uz; }).length;
+            return n ? '<button class="btn btn-sm btn-ghost" id="nameBtn" title="Uzun nomlarni qisqartirish va bo\'sh tavsiflarni yozish">✍️ Nomlarni tuzatish ('+n+')</button>' : ''; })()+
           '<button class="btn btn-sm" id="addBtn">+ Yangi mahsulot</button>'+
         '</span>'+
       '</div>'+
@@ -566,6 +588,37 @@ function loadProducts(highlightName) {
         }).join("")+
       '</div>';
     document.getElementById("addBtn").onclick = function(){ openProductModal(null); };
+    var nameBtn = document.getElementById("nameBtn");
+    if(nameBtn) nameBtn.onclick = function(){
+      var list = products.filter(function(p){ return (p.name_uz||"").length > 50 || !p.sub_uz; });
+      showConfirm({
+        icon: "✍️",
+        title: "Nomlar va tavsiflarni tuzatish",
+        text: list.length + " ta mahsulot: uzun nomlar qisqartiriladi, bo'sh tavsiflar yoziladi (UZ va RU).<br>Taxminan: <b>$" + (list.length * 0.0004).toFixed(3) + "</b> (AnyModel)<br><span style='font-size:12px;color:#888'>Narx, rasm va variantlarga tegilmaydi. Keyin har birini qo'lda tahrirlashingiz mumkin.</span>",
+        okText: "Ha, tuzatish",
+        onOk: function(){
+          nameBtn.disabled = true;
+          aiNames(list.map(function(p){ return p.name_ru || p.name_uz; }), function(d, n){ nameBtn.textContent = "⏳ " + d + " / " + n; })
+          .then(function(names){
+            var jobs = list.map(function(p, i){
+              var nm = names[i]; if(!nm || !nm.name_uz) return Promise.resolve(false);
+              var body = { name_uz: nm.name_uz, name_ru: nm.name_ru || p.name_ru };
+              if(!p.sub_uz) { body.sub_uz = nm.sub_uz; body.sub_ru = nm.sub_ru; }
+              return fetch(SB + "/rest/v1/products?id=eq." + p.id, {
+                method: "PATCH",
+                headers: {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
+                body: JSON.stringify(body)
+              }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+            });
+            return Promise.all(jobs);
+          }).then(function(res){
+            var ok = res.filter(Boolean).length;
+            alert("Tayyor: " + ok + " ta" + (ok < list.length ? "\nO'zgarmadi: " + (list.length - ok) + " ta" : ""));
+            loadProducts();
+          });
+        }
+      });
+    };
     var tagBtn = document.getElementById("tagBtn");
     if(tagBtn) tagBtn.onclick = function(){
       var ids = products.filter(function(p){ return !p.img_tags && (p.image_url || (p.image_urls && p.image_urls.length)); }).map(function(p){ return p.id; });
@@ -611,7 +664,7 @@ function deleteProduct(id, name) {
     text: "<b>"+name+"</b> ni o'chirishni tasdiqlaysizmi?",
     okText: "O'chirish",
     onOk: function(){
-      var authToken = token || SERVICE_KEY;
+      var authToken = token;
       var hdr = {"apikey":KEY,"Authorization":"Bearer "+authToken,"Prefer":"return=representation"};
       // Avval variantlari (rang/o'lcham), keyin mahsulotning o'zi — aks holda baza o'chirishga ruxsat bermaydi
       fetch(SB+"/rest/v1/product_variants?product_id=eq."+id,{ method:"DELETE", headers:hdr })
@@ -1065,7 +1118,7 @@ function openProductModal(p) {
 
   if(p && p.id) {
     fetch(SB+"/rest/v1/product_variants?product_id=eq."+p.id+"&order=id",{
-      headers:{"apikey":KEY,"Authorization":"Bearer "+(token||SERVICE_KEY)}
+      headers:{"apikey":KEY,"Authorization":"Bearer "+token}
     }).then(function(r){ return r.json(); })
     .then(function(rows){
       window._variants = rows.map(function(r){ return {id:r.id,type:r.type,value:r.value,color_hex:r.color_hex||""}; });
@@ -1328,7 +1381,7 @@ function deleteOrder(id, num) {
     text: "<b>"+num+"</b> buyurtmani o'chirishni tasdiqlaysizmi?",
     okText: "O'chirish",
     onOk: function(){
-      var authToken = token || SERVICE_KEY;
+      var authToken = token;
       fetch(SB+"/rest/v1/orders?id=eq."+id,{
         method:"DELETE",
         headers:{"apikey":KEY,"Authorization":"Bearer "+authToken,"Prefer":"return=minimal"}
@@ -1686,7 +1739,11 @@ function pqPublishRun(rows, need) {
         body: JSON.stringify({ detail: d })
       }).catch(function(){});
     });
-    var plans = rows.map(function(r){
+    return aiNames(rows.map(function(r){ return r.name_cn || r.name_ru || r.name_uz; }), function(d, n){
+      pqStatus("ok", "✍️ Nomlar va tavsiflar yozilmoqda... " + d + " / " + n);
+    }).then(function(names){
+    var plans = rows.map(function(r, ri){
+      var nm = names[ri] || {};
       var d = det[r.ext_id] || r.detail || null;
       // Narx: variantlar ichida eng qimmati — mijoz qaysi rangni tanlasa ham zarar qilmaysiz
       var yuan = d && d.price_max ? d.price_max : parseFloat(r.price_cny);
@@ -1694,11 +1751,14 @@ function pqPublishRun(rows, need) {
       var extra = (d && d.extra) || [];
       var imgs = gallery.map(function(u){ return { url: u, on: true }; })
         .concat(extra.map(function(u){ return { url: u, on: false, extra: true }; }));
-      return { row: r, yuan: yuan, imgs: imgs, variants: d ? d.variants : [] };
+      return { row: r, yuan: yuan, imgs: imgs, variants: d ? d.variants : [],
+        name_uz: nm.name_uz || r.name_uz || r.name_cn, name_ru: nm.name_ru || r.name_ru || r.name_cn,
+        sub_uz: nm.sub_uz || "", sub_ru: nm.sub_ru || "" };
     });
     if(emptyN && !note) note = "⚠️ " + emptyN + " ta mahsulotda rang/o'lcham/rasmlar kelmadi — Apify bepul kunlik limiti tugagan bo'lishi mumkin. Ularni ertaga qayta chiqaring (qayta pul olinadi faqat kelganlar uchun).";
     pqStatus(note ? "err" : "ok", (note ? note + " " : "") + "👀 Rasmlarni tekshiring va tasdiqlang.");
     pqReview(plans);
+    });
   }).catch(function(e){ btn.disabled = false; pqStatus("err", "Xato: " + e.message); });
 }
 
@@ -1737,7 +1797,8 @@ function pqReview(plans) {
       var nOn = p.imgs.filter(function(im){ return im.on; }).length;
       var vTxt = p.variants.length ? p.variants.map(function(v){ return v.value; }).slice(0, 12).join(" · ") + (p.variants.length > 12 ? " …" : "") : "variant yo'q";
       return '<div style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">' +
-        '<div style="font-weight:800;font-size:14px;margin-bottom:2px">' + h(p.row.name_uz || p.row.name_cn) + '</div>' +
+        '<div style="font-weight:800;font-size:14px;margin-bottom:2px">' + h(p.name_uz) + '</div>' +
+        (p.sub_uz ? '<div style="font-size:12px;color:var(--ink-2);margin-bottom:2px">' + h(p.sub_uz) + '</div>' : '') +
         '<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">' + pqFmt(Math.round(p.yuan * PQ_RATE / 100) * 100) + ' · ' + nOn + ' ta rasm · ' + h(vTxt) + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + gal.join("") + '</div>' +
         (ext.length ? '<div style="font-size:11px;color:var(--ink-3);margin:8px 0 4px">Tavsif rasmlari:</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + ext.join("") + '</div>' : '') +
@@ -1767,8 +1828,8 @@ function pqSave(plans) {
     var china = Math.round(p.yuan * PQ_RATE / 100) * 100;
     var imgs = p.imgs.filter(function(im){ return im.on; }).map(function(im){ return im.url; }).slice(0, 10);
     return {
-      name_uz: r.name_uz || r.name_cn, name_ru: r.name_ru || r.name_cn,
-      sub_uz: "", sub_ru: "",
+      name_uz: p.name_uz, name_ru: p.name_ru,
+      sub_uz: p.sub_uz || "", sub_ru: p.sub_ru || "",
       china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
       weight: parseFloat(r.weight) || PQ_DEF_W[r.cat] || 0.5, cat: r.cat || "home",
       image_url: imgs[0] || null, image_urls: imgs.length ? imgs : null,
@@ -2574,8 +2635,9 @@ function doImportSave() {
 }
 
 function loadUsers() {
-  fetch(SB+"/auth/v1/admin/users?per_page=100", {
-    headers: {"apikey": SERVICE_KEY, "Authorization": "Bearer "+SERVICE_KEY}
+  // Mijozlar ro'yxati serverdan olinadi (maxfiy kalit brauzerga hech qachon tushmaydi)
+  fetch("/api/detail?users=1", {
+    headers: {"Authorization": "Bearer "+token}
   }).then(function(r){ return r.json(); })
   .then(function(data){
     var users = data.users || [];
@@ -2644,7 +2706,7 @@ var SETTINGS_DEFAULTS = {
 
 function loadSettings() {
   var c = document.getElementById("content");
-  var authToken = token || SERVICE_KEY;
+  var authToken = token;
   c.innerHTML = "Yuklanmoqda...";
   fetch(SB + "/rest/v1/settings?id=eq.1&select=*", {
     headers: { "apikey": KEY, "Authorization": "Bearer " + authToken }
@@ -2725,7 +2787,7 @@ function renderSettings(st, exists) {
 function saveSettings() {
   var btn = document.getElementById("saveSettingsBtn");
   var msg = document.getElementById("settingsMsg");
-  var authToken = token || SERVICE_KEY;
+  var authToken = token;
   function v(id){ return document.getElementById(id).value; }
 
   var body = {

@@ -1569,17 +1569,20 @@ function rankByKeywords(products, uz, ru, cat) {
 }
 
 /* ---- 🌏 Global qidiruv (Taobao) — saytda topilmasa. Faqat kirgan mijoz, kuniga 3 marta, natijalar 24 soat keshda ---- */
-function GlobalSearch({ words, lang }) {
+function GlobalSearch({ words, lang, cat }) {
   const fmt = window.SAVAT.fmt;
   const bd = window.SAVAT.breakdown;
   const [st, setSt] = React.useState(null);   // null | {loading} | {items, cached, left} | {error}
   const [sent, setSent] = React.useState({});
+  const [sort, setSort] = React.useState("sold");   // "sold" | "cheap"
   const ru = lang === "ru";
   const L = ru
     ? { btn: "Глобальный поиск (Taobao)", sub: "Не нашли? Поищем в Китае — 20–40 сек.", load: "🌏 Ищем на Taobao... 20–40 секунд", tag: "Под заказ · 15–20 дней", order: "Заказать это", sentT: "✓ Запрос отправлен", login: "Войдите в аккаунт, чтобы искать в Китае", lim: "Лимит глобального поиска на сегодня исчерпан (3 раза)", none: "На Taobao тоже не нашли", err: "Ошибка поиска", unit: "сум", done: "Ответ придёт в чат (раздел «Помощь»)" }
     : { btn: "Global qidiruv (Taobao)", sub: "Topilmadimi? Xitoydan qidiramiz — 20–40 soniya", load: "🌏 Taobao'dan qidirilmoqda... 20–40 soniya", tag: "Buyurtma asosida · 15–20 kun", order: "Shuni buyurtma qilish", sentT: "✓ So'rov yuborildi", login: "Xitoydan qidirish uchun akkauntga kiring", lim: "Bugungi global qidiruv limiti tugadi (3 marta)", none: "Taobao'da ham topilmadi", err: "Qidiruvda xato", unit: "so'm", done: "Javob chatga keladi (Yordam bo'limi)" };
   const me = () => { try { return JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) { return null; } };
-  const DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.4, home: 0.6 };
+  // Taxminiy vazn (kargo uchun): AI rasmdan aniqlagan kategoriya bo'yicha. Kiyim yengil, poyabzal og'irroq.
+  const DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.3, home: 0.6 };
+  const w = DEF_W[cat] || 0.5;
 
   const run = async () => {
     const u = me();
@@ -1614,17 +1617,25 @@ function GlobalSearch({ words, lang }) {
       {st.loading && <div className="ps-msg">{L.load}</div>}
       {st.error && <div className="ps-msg">⚠️ {st.error}{st.login && <> · <a href="#" onClick={(e) => { e.preventDefault(); const b = document.querySelector(".acct-btn"); if (b) b.click(); }}>{ru ? "Войти" : "Kirish"}</a></>}</div>}
       {st.items && (st.items.length === 0 ? <div className="ps-msg">{L.none}</div> : <>
-        <span className="gl-tag">🌏 {L.tag}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+          <span className="gl-tag" style={{ marginBottom: 0 }}>🌏 {L.tag}</span>
+          <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
+            {[["sold", ru ? "🔥 Популярные" : "🔥 Ko'p sotilgan"], ["cheap", ru ? "💸 Дешевле" : "💸 Arzonlari"]].map(([k, lbl]) => (
+              <button key={k} onClick={() => setSort(k)} style={{ border: "1px solid var(--line)", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
+                background: sort === k ? "var(--brand)" : "var(--surface)", color: sort === k ? "#fff" : "var(--ink-2)" }}>{lbl}</button>
+            ))}
+          </span>
+        </div>
         {Object.values(sent).includes("ok") && <div className="ps-msg">✅ {L.done}</div>}
         <div className="ps-grid">
-          {st.items.map(it => {
-            const p = { china: it.china, weight: DEF_W.home, market: Math.round(it.china * 4.5 / 1000) * 1000 };
+          {(sort === "cheap" ? st.items.slice().sort((a, b) => (a.yuan || 1e9) - (b.yuan || 1e9)) : st.items).map(it => {
+            const p = { china: it.china, weight: w, market: Math.round(it.china * 4.5 / 1000) * 1000 };
             return (
               <div className="ps-item gl-item" key={it.id}>
                 <img src={it.img} alt="" referrerPolicy="no-referrer" />
                 <div>{ru ? it.name_ru : it.name_uz}</div>
                 <b>≈ {fmt(bd(p).total)} {L.unit}</b>
-                {it.sold_label && <span className="gl-sold">🇨🇳 {it.sold_label}</span>}
+                <span className="gl-sold" title={ru ? "Цена в Китае + карго + сервис" : "Xitoy narxi + kargo + xizmat"}>¥{it.yuan} → {fmt(it.china)} + {ru ? "карго" : "kargo"}{it.sold_label ? " · 🇨🇳 " + it.sold_label : ""}</span>
                 <button disabled={sent[it.id] === "ok" || sent[it.id] === "…"} onClick={() => order(it)}>{sent[it.id] === "ok" ? L.sentT : sent[it.id] === "…" ? "…" : L.order}</button>
               </div>
             );
@@ -1657,7 +1668,7 @@ function PhotoSearch({ products, onSelect, lang }) {
       const r = await fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setRes({ error: r.status === 429 ? L.lim : L.err, why: j.error || r.status, preview }); return; }
-      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], zh: j.zh || "", preview });
+      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], zh: j.zh || "", cat: j.cat || "", preview });
     } catch (err) {
       setRes({ error: L.err, why: err.message, preview });
     }
@@ -1697,7 +1708,7 @@ function PhotoSearch({ products, onSelect, lang }) {
               })}
             </div>
           )}
-          {res.items && res.items.length <= 2 && <GlobalSearch key={res.zh || (res.words || []).join(",")} words={res.zh ? [res.zh] : ((lang === "ru" ? res.ru : res.uz) || res.words)} lang={lang} />}
+          {res.items && res.items.length <= 2 && <GlobalSearch key={res.zh || (res.words || []).join(",")} words={res.zh ? [res.zh] : ((lang === "ru" ? res.ru : res.uz) || res.words)} lang={lang} cat={res.cat} />}
         </div>
       )}
     </>
