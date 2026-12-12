@@ -152,12 +152,15 @@ async function shape(row) {
 
 const rateHandler = require("../lib/rate");
 const tagHandler = require("../lib/tag-products");
+const usersHandler = require("../lib/admin-users");
 
 async function handler(req, res) {
   // Merged endpoints (Vercel Hobby allows only 12 functions):
   //   GET  /api/detail?rate=1           -> today's yuan rate (public)
   //   POST /api/detail {action:"tag"}   -> AI tags from product photos (admin)
+  //   GET  /api/detail?users=1          -> customer list for admin (server-side secret key)
   if (req.method === "GET" && req.query && req.query.rate) return rateHandler(req, res);
+  if (req.method === "GET" && req.query && req.query.users) return usersHandler(req, res);
   let pre = req.body;
   if (typeof pre === "string") { try { pre = JSON.parse(pre); } catch (e) { pre = {}; } }
   if (req.method === "POST" && pre && pre.action === "tag") return tagHandler(req, res);

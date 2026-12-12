@@ -126,48 +126,81 @@ async function fromPdd(keyword, count, minPrice, maxPrice) {
   }));
 }
 
-// ---------- AI: weight + category for all titles in ONE request ----------
-async function guessWeights(titles) {
+// ---------- AI (text) ----------
+async function aiText(system, user, maxTokens) {
   const altBase = clean(process.env.AI_BASE_URL).replace(/\/+$/, "");
   const altKey = clean(process.env.AI_API_KEY);
   const altModel = clean(process.env.AI_MODEL);
   const antKey = clean(process.env.ANTHROPIC_API_KEY);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 50000);
+  try {
+    if (altBase && altKey && altModel) {
+      const r = await fetch(altBase + "/chat/completions", {
+        method: "POST", signal: controller.signal, headers: { "content-type": "application/json", authorization: "Bearer " + altKey },
+        body: JSON.stringify({ model: altModel, max_tokens: maxTokens, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+      });
+      if (!r.ok) throw new Error("AI " + r.status);
+      const d = await r.json();
+      return String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "");
+    }
+    if (antKey) {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", signal: controller.signal, headers: { "content-type": "application/json", "x-api-key": antKey, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+      });
+      if (!r.ok) throw new Error("AI " + r.status);
+      const d = await r.json();
+      return (d.content || []).map((c) => (c.type === "text" ? c.text : "")).join("");
+    }
+    throw new Error("AI sozlanmagan");
+  } catch (e) {
+    throw e.name === "AbortError" ? new Error("AI javob bermadi") : e;
+  } finally { clearTimeout(timer); }
+}
+function jsonArray(text) { const m = String(text).replace(/```json|```/g, "").match(/\[[\s\S]*\]/); return m ? JSON.parse(m[0]) : []; }
+
+// ---------- AI: weight + category for all titles in ONE request ----------
+async function guessWeights(titles) {
   const system = 'For each numbered Chinese product title, guess the realistic shipping weight of ONE unit in kg incl. packaging, its category and whether it is bulky. ' +
     'Reply with ONLY a JSON array, same order and length, no markdown: [{"w":0.3,"cat":"tech","bulky":false}, ...]. ' +
     'cat is one of "tech" | "shoes" | "fashion" | "home". bulky = large/heavy/awkward items (furniture, big appliances, anything over about 2 kg). Round weights up when unsure.';
-  const user = titles.map((t, i) => (i + 1) + ". " + t).join("\n");
-  let text = "";
-  if (altBase && altKey && altModel) {
-    const r = await fetch(altBase + "/chat/completions", {
-      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + altKey },
-      body: JSON.stringify({ model: altModel, max_tokens: 40 * titles.length + 200, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
-    });
-    if (!r.ok) throw new Error("AI " + r.status);
-    const d = await r.json();
-    text = String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "");
-  } else if (antKey) {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", headers: { "content-type": "application/json", "x-api-key": antKey, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 40 * titles.length + 200, system, messages: [{ role: "user", content: user }] }),
-    });
-    if (!r.ok) throw new Error("AI " + r.status);
-    const d = await r.json();
-    text = (d.content || []).map((c) => (c.type === "text" ? c.text : "")).join("");
-  } else {
-    throw new Error("AI sozlanmagan");
-  }
-  const m = text.replace(/```json|```/g, "").match(/\[[\s\S]*\]/);
-  const arr = m ? JSON.parse(m[0]) : [];
+  const arr = jsonArray(await aiText(system, titles.map((t, i) => (i + 1) + ". " + t).join("\n"), 40 * titles.length + 200));
   return titles.map((_, i) => arr[i] || {});
 }
 
-const discoverHandler = require("../lib/discover");
+// ---------- AI: short shop names + one-line descriptions (UZ/RU) for many products in ONE request ----------
+// POST /api/pull { action: "names", items: ["<chinese or long title>", ...] }  (max 20)
+const NAMES_SYSTEM =
+  'You write product cards for Savat.uz, an online store in Uzbekistan selling goods from China. ' +
+  'For each numbered product title (Chinese, or a clumsy machine translation) write a clean short name and a one-line description. ' +
+  'Reply with ONLY a JSON array, same order and length, no markdown: [{"name_uz":"...","name_ru":"...","sub_uz":"...","sub_ru":"..."}, ...]. ' +
+  'name: what the product IS, natural and short, max 45 characters, Uzbek in LATIN script / Russian; drop SEO spam, years, "new", "hot", shop and brand-like noise unless it is a real known brand. ' +
+  'sub: one line, max 90 characters, 2-4 key features from the title (material, size, use). Never invent specs that are not in the title.';
+async function writeNames(titles) {
+  const arr = jsonArray(await aiText(NAMES_SYSTEM, titles.map((t, i) => (i + 1) + ". " + String(t).slice(0, 300)).join("\n"), 120 * titles.length + 200));
+  const cut = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+  return titles.map((_, i) => {
+    const a = arr[i] || {};
+    return { name_uz: cut(a.name_uz, 60), name_ru: cut(a.name_ru, 60), sub_uz: cut(a.sub_uz, 120), sub_ru: cut(a.sub_ru, 120) };
+  });
+}
 
 async function handler(req, res) {
   // Old "O'zi topsin" search lives here too (Vercel Hobby allows only 12 functions)
   let pre = req.body;
   if (typeof pre === "string") { try { pre = JSON.parse(pre); } catch (e) { pre = {}; } }
   if (req.method === "POST" && pre && pre.action === "discover") return discoverHandler(req, res);
+  if (req.method === "POST" && pre && pre.action === "names") {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    const token0 = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
+    if (!(await getUser(token0))) { res.status(401).json({ error: "Ruxsat yo'q" }); return; }
+    const titles = (Array.isArray(pre.items) ? pre.items : []).map((t) => String(t || "")).slice(0, 20);
+    if (!titles.length) { res.status(400).json({ error: "items kerak" }); return; }
+    try { res.status(200).json({ names: await writeNames(titles) }); }
+    catch (e) { res.status(502).json({ error: e.message }); }
+    return;
+  }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
