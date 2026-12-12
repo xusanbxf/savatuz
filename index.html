@@ -921,6 +921,7 @@
           weight: r.weight,
           rating: r.rating,
           sold: r.sold,
+          china_sold: r.china_sold || 0,
           days: r.days,
           hit: r.hit,
           image_url: r.image_url || null,
@@ -1182,7 +1183,7 @@
       cats_title: "Kategoriyalar",
       best_title: "Hit savdo",
       best_sub: "Eng ko'p sotilayotgan mahsulotlar",
-      sold: "sotilgan", view: "Batafsil", add: "Savatga",
+      sold: "sotilgan", china_sold: "Xitoyda sotilgan", view: "Batafsil", add: "Savatga",
       pc_title: "Narx qanday shakllanadi",
       pc_china: "Xitoy narxi (zavod)", pc_cargo: "Kargo (yetkazish)",
       pc_service: "Savat xizmati", pc_total: "Bizda jami",
@@ -1277,7 +1278,7 @@
       cats_title: "Категории",
       best_title: "Хиты продаж",
       best_sub: "Самые покупаемые товары",
-      sold: "продано", view: "Подробнее", add: "В корзину",
+      sold: "продано", china_sold: "продано в Китае", view: "Подробнее", add: "В корзину",
       pc_title: "Из чего складывается цена",
       pc_china: "Цена в Китае (завод)", pc_cargo: "Карго (доставка)",
       pc_service: "Сервис Savat", pc_total: "У нас итого",
@@ -1623,7 +1624,7 @@ function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
         <div className="card-rate">
           <span className="stars">{"★".repeat(5)}</span>
           <span>{p.rating}</span>
-          <span style={{ color: "var(--ink-3)" }}>· {fmt(p.sold)} {t.sold}</span>
+          <span style={{ color: "var(--ink-3)" }}>· {p.china_sold ? "🇨🇳 " + fmt(p.china_sold) + "+ " + t.china_sold : fmt(p.sold) + " " + t.sold}</span>
         </div>
         <div className="card-foot">
           <div>
@@ -2803,6 +2804,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
             <b>{p.rating}</b>
             <span className="sep" />
             <span>{D.fmt(p.sold)} {t.sold}</span>
+            {p.china_sold > 0 && <><span className="sep" /><span>🇨🇳 <b>{D.fmt(p.china_sold)}+</b> {t.china_sold}</span></>}
             <span className="sep" />
             <span><b>{p.days}</b> {t.delivery_days}</span>
             <span className="sep" />

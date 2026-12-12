@@ -1301,8 +1301,9 @@ function renderPullBox(cont) {
       '<input id="pqCount" type="number" min="1" max="30" value="20" style="margin:0" title="Nechta (30 tagacha)"/>' +
     '</div>' +
     '<input id="pqKw" placeholder="Kalit so\'z (ixtiyoriy, istalgan tilda): masalan simsiz quloqchin" style="width:100%;box-sizing:border-box;margin-bottom:8px"/>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
-      '<input id="pqMax" type="number" step="1000" min="0" value="65000" placeholder="Maks. Xitoy narxi (so\'m)" title="Xitoydagi narx, so\'mda (kargosiz). Bo\'sh = istalgan" style="margin:0"/>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-bottom:8px">' +
+      '<input id="pqMin" type="number" step="1000" min="0" value="20000" placeholder="Min narx (so\'m)" title="Xitoydagi eng past narx, so\'mda (kargosiz). Bo\'sh = cheklovsiz" style="margin:0"/>' +
+      '<input id="pqMax" type="number" step="1000" min="0" value="130000" placeholder="Maks narx (so\'m)" title="Xitoydagi eng yuqori narx, so\'mda (kargosiz). Bo\'sh = cheklovsiz" style="margin:0"/>' +
       '<select id="pqBrand" style="margin:0">' +
         '<option value="">Brend: farqi yo\'q</option>' +
         '<option value="nobrand">Brendsiz (arzonroq)</option>' +
@@ -1321,6 +1322,7 @@ function renderPullBox(cont) {
         '<select id="fSort" style="margin:0"><option value="sold">Ko\'p sotilgan</option><option value="cheap">Arzon</option><option value="new">Yangi tortilgan</option></select>' +
         '<input id="fMax" type="number" placeholder="Maks. narx (so\'m)" style="margin:0"/>' +
         '<input id="fMaxW" type="number" step="0.1" placeholder="Maks. vazn (kg)" style="margin:0"/>' +
+        '<select id="fSold" style="margin:0;grid-column:1/-1"><option value="0">Sotilgani: istalgan</option><option value="100">100+ sotilgan</option><option value="1000">1 000+ sotilgan</option><option value="10000">10 000+ sotilgan</option><option value="100000">100 000+ sotilgan</option></select>' +
       '</div>' +
       '<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="fBulky" checked style="width:auto;margin:0"/> Katta/og\'irlarni yashirish</label>' +
       '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">' +
@@ -1333,7 +1335,7 @@ function renderPullBox(cont) {
   cont.appendChild(box);
 
   document.getElementById("pqGo").onclick = pqPull;
-  ["fq","fCat","fSrc","fSort","fMax","fMaxW","fBulky"].forEach(function(id){
+  ["fq","fCat","fSrc","fSort","fMax","fMaxW","fSold","fBulky"].forEach(function(id){
     var el = document.getElementById(id);
     el.addEventListener(el.tagName === "INPUT" && el.type !== "checkbox" ? "input" : "change", pqRender);
   });
@@ -1369,11 +1371,13 @@ function pqFiltered() {
   var max = parseFloat(document.getElementById("fMax").value) || 0;
   var maxW = parseFloat(document.getElementById("fMaxW").value) || 0;
   var noBulky = document.getElementById("fBulky").checked;
+  var minSold = parseInt(document.getElementById("fSold").value) || 0;
   var sort = document.getElementById("fSort").value;
   var out = PQ.rows.filter(function(r){
     if(cat && r.cat !== cat) return false;
     if(src && r.source !== src) return false;
     if(noBulky && r.bulky) return false;
+    if(minSold && (r.sold || 0) < minSold) return false;
     if(max && pqChina(r) > max) return false;
     if(maxW && parseFloat(r.weight) > maxW) return false;
     if(q && ((r.name_uz || "") + " " + (r.name_ru || "") + " " + (r.name_cn || "")).toLowerCase().indexOf(q) < 0) return false;
@@ -1430,6 +1434,7 @@ function pqPull() {
       cat: document.getElementById("pqCat").value,
       count: parseInt(document.getElementById("pqCount").value) || 20,
       keyword: document.getElementById("pqKw").value,
+      minPrice: (parseFloat(document.getElementById("pqMin").value) || 0) / PQ_RATE,
       maxPrice: (parseFloat(document.getElementById("pqMax").value) || 0) / PQ_RATE,
       brand: document.getElementById("pqBrand").value
     })
@@ -1482,7 +1487,8 @@ function pqPublish() {
       china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
       weight: parseFloat(r.weight) || PQ_DEF_W[r.cat] || 0.5, cat: r.cat || "home",
       image_url: imgs[0] || null, image_urls: imgs.length ? imgs : null,
-      tile: "#ede4ff", accent: "#6c2bd9", rating: 4.5, sold: 0, days: 12, hit: false
+      tile: "#ede4ff", accent: "#6c2bd9", rating: 4.5, sold: 0, days: 12, hit: false,
+      china_sold: parseInt(r.sold) || 0   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
     };
   });
   fetch(SB + "/rest/v1/products", {
