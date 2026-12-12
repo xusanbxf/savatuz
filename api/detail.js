@@ -128,7 +128,8 @@ async function shape(row) {
   const extra = (Array.isArray(row.descriptionImages) ? row.descriptionImages : []).map(https).filter((u) => !gallery.includes(u));
   const prices = variants.map((v) => parseFloat(v.price)).filter((p) => p > 0);
   return {
-    images: gallery.concat(extra.slice(0, Math.max(0, 8 - gallery.length))).slice(0, 8),
+    images: gallery.slice(0, 10),      // product gallery — shown selected in the admin review
+    extra: extra.slice(0, 16),         // description pictures (size charts, promo text) — shown unselected
     price_min: prices.length ? Math.min.apply(null, prices) : parseFloat(row.price) || null,
     price_max: prices.length ? Math.max.apply(null, prices) : parseFloat(row.price) || null,
     variants: list.map((x, i) => ({
