@@ -1,12 +1,6 @@
 {
   "functions": {
-    "api/ai-discover.js": {
-      "maxDuration": 60
-    },
     "api/scrape.js": {
-      "maxDuration": 60
-    },
-    "api/discover.js": {
       "maxDuration": 60
     },
     "api/pull.js": {
@@ -18,17 +12,8 @@
     "api/image-search.js": {
       "maxDuration": 30
     },
-    "api/rate.js": {
-      "maxDuration": 15
-    },
-    "api/tag-products.js": {
-      "maxDuration": 60
-    },
     "api/global-search.js": {
       "maxDuration": 60
-    },
-    "api/global-request.js": {
-      "maxDuration": 15
     }
   },
   "rewrites": [

@@ -514,10 +514,10 @@ function tagProducts(ids, onProgress) {
   function next() {
     if(k >= ids.length) return Promise.resolve({ done: done, failed: failed });
     var chunk = ids.slice(k, k + 6); k += 6;
-    return fetch("/api/tag-products", {
+    return fetch("/api/detail", {
       method: "POST",
       headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body: JSON.stringify({ ids: chunk })
+      body: JSON.stringify({ action: "tag", ids: chunk })
     }).then(function(r){ return r.json(); }).then(function(j){
       done += (j.done || []).length;
       failed = failed.concat(j.failed || (j.error ? chunk.map(function(id){ return { id: id, error: j.error }; }) : []));
@@ -1360,7 +1360,7 @@ var PQ_RATE_INFO = "";
 function pqLoadRate() {
   var st = fetch(SB + "/rest/v1/settings?id=eq.1&select=cny_rate,cny_auto,cny_markup", { headers: {"apikey":KEY,"Authorization":"Bearer "+token} })
     .then(function(r){ return r.json(); }).then(function(rows){ return (rows && rows[0]) || {}; }).catch(function(){ return {}; });
-  var cbu = fetch("/api/rate").then(function(r){ return r.json(); }).catch(function(){ return {}; });
+  var cbu = fetch("/api/detail?rate=1").then(function(r){ return r.json(); }).catch(function(){ return {}; });
   return Promise.all([st, cbu]).then(function(x){
     var s = x[0], c = x[1];
     var manual = parseFloat(s.cny_rate) || 0;
@@ -2016,10 +2016,11 @@ function autoDiscover() {
   var btn = document.getElementById("discGo");
   btn.disabled = true;
   autoSetStatus("ok", "🔎 Taobao'dan mahsulotlar qidirilmoqda (1 daqiqagacha)...");
-  fetch("/api/discover", {
+  fetch("/api/pull", {
     method: "POST",
     headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
     body: JSON.stringify({
+      action: "discover",
       cat: document.getElementById("discCat").value,
       count: parseInt(document.getElementById("discCount").value) || 8,
       hint: document.getElementById("discHint").value
@@ -2710,7 +2711,7 @@ function renderSettings(st, exists) {
     '</div>';
 
   document.getElementById("saveSettingsBtn").onclick = saveSettings;
-  fetch("/api/rate").then(function(r){ return r.json(); }).then(function(j){
+  fetch("/api/detail?rate=1").then(function(r){ return r.json(); }).then(function(j){
     var el = document.getElementById("s_cbu_now"); if(!el) return;
     if(!(j.rate > 0)) { el.textContent = "⚠️ cbu.uz dan kurs olinmadi — qo'lda yozilgan kurs ishlatiladi"; return; }
     var upd = function(){

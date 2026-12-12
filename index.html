@@ -1598,7 +1598,7 @@ function GlobalSearch({ words, lang }) {
     const u = me();
     if (!u || !u.token) { setSt({ error: L.login, login: true }); return; }
     setSent(prev => Object.assign({}, prev, { [it.id]: "…" }));
-    const r = await fetch("/api/global-request", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + u.token }, body: JSON.stringify({ item: it }) }).catch(() => null);
+    const r = await fetch("/api/global-search", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + u.token }, body: JSON.stringify({ action: "request", item: it }) }).catch(() => null);
     setSent(prev => Object.assign({}, prev, { [it.id]: r && r.ok ? "ok" : "err" }));
   };
 
