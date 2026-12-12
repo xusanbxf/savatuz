@@ -64,10 +64,18 @@ async function mapLimit(items, limit, fn) {
 // ---------- variant parsing ----------
 // "颜色分类:白色;尺码:S （80斤—90斤）" -> [["颜色分类","白色"],["尺码","S （80斤—90斤）"]]
 function props(name) {
-  return String(name || "").split(";").map((p) => {
+  const out = [];
+  String(name || "").split(";").forEach((p) => {
     const i = p.indexOf(":");
-    return i > 0 ? [p.slice(0, i).trim(), p.slice(i + 1).trim()] : ["", p.trim()];
-  }).filter((p) => p[1]);
+    const key = i > 0 ? p.slice(0, i).trim() : "";
+    const val = (i > 0 ? p.slice(i + 1) : p).trim();
+    if (!val) return;
+    // Some shops pack colour and size into one option: "Black/39", "黑色 / 42码", "白色-XL".
+    const m = val.match(/^(.+?)\s*[\/／\-—|]\s*((?:\d{2}(?:\.5)?|\d{2,3}\s*码|[2-5]?X{0,3}[SML]|均码|XS|\d{2,3}(?:cm|CM)?)(?:\s*[（(][^）)]*[）)])?)$/);
+    if (m && !/尺码|尺寸|码/.test(key)) { out.push(["颜色", m[1].trim()]); out.push(["尺码", m[2].trim()]); }
+    else out.push([key, val]);
+  });
+  return out;
 }
 function typeOf(key, value) {
   if (/尺码|尺寸|码数|鞋码|size/i.test(key)) return "size";
@@ -102,7 +110,7 @@ function jinToKg(s) {
     .replace(/([A-Za-z0-9])\(/g, "$1 (");
 }
 const COLOR_HEX = [
-  [/白/, "#ffffff"], [/黑/, "#111111"], [/军绿|墨绿|橄榄/, "#556b2f"], [/绿/, "#22a55a"],
+  [/白|^white/i, "#ffffff"], [/黑|^black/i, "#111111"], [/^gr[ae]y/i, "#9ca3af"], [/^navy/i, "#1f2a5a"], [/^blue/i, "#2563eb"], [/^red/i, "#e11d48"], [/^green/i, "#22a55a"], [/^pink/i, "#f4a6c1"], [/^brown|^khaki/i, "#7b5537"], [/^beige/i, "#efe3cc"], [/军绿|墨绿|橄榄/, "#556b2f"], [/绿/, "#22a55a"],
   [/天蓝|浅蓝/, "#7cc4f0"], [/藏青|深蓝|海军/, "#1f2a5a"], [/蓝/, "#2563eb"], [/酒红|枣红/, "#7b1e2b"],
   [/粉/, "#f4a6c1"], [/红/, "#e11d48"], [/橘|橙/, "#f97316"], [/黄/, "#facc15"], [/紫/, "#8b5cf6"],
   [/卡其/, "#c3b091"], [/杏|米/, "#efe3cc"], [/咖啡|棕|褐|驼/, "#7b5537"], [/灰/, "#9ca3af"], [/银/, "#c0c0c0"], [/金/, "#d4af37"],
@@ -163,6 +171,13 @@ async function handler(req, res) {
       return;
     }
 
+    if (req.query.usage) {
+      // This month's Apify spend, for the admin's cost report
+      const lim = (await apify("/users/me/limits")).data || {};
+      const cur = lim.current || {}, max = lim.limits || {};
+      res.status(200).json({ usedUsd: cur.monthlyUsageUsd != null ? cur.monthlyUsageUsd : null, limitUsd: max.maxMonthlyUsageUsd != null ? max.maxMonthlyUsageUsd : null });
+      return;
+    }
     const runId = String(req.query.run || "").replace(/[^A-Za-z0-9]/g, "");
     if (!runId) { res.status(400).json({ error: "run kerak" }); return; }
     const run = (await apify("/actor-runs/" + runId)).data;
