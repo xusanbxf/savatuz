@@ -128,8 +128,9 @@ async function shape(row) {
     }
   }
   const list = [];
-  // A group with a single option is not a choice — don't show it.
-  for (const t of ["color", "size", "model"]) if (seen[t].size > 1) for (const [val, img] of seen[t]) list.push({ type: t, cn: val, img });
+  // A size/model group with a single option is not a choice — skip it.
+  // Colours are always kept: even a single colour tells the customer what they get.
+  for (const t of ["color", "size", "model"]) if (t === "color" ? seen[t].size > 0 : seen[t].size > 1) for (const [val, img] of seen[t]) list.push({ type: t, cn: val, img });
   // Only text with Chinese characters needs translating ("S (40–45 kg)", "XL" stay as they are)
   const values = await mapLimit(list, 8, (x) => { const v = jinToKg(x.cn); return /[\u4e00-\u9fff]/.test(v) ? translate(v, "uz") : v; });
   const gallery = (Array.isArray(row.images) && row.images.length ? row.images : [row.imageUrl]).filter(Boolean).map(https);
