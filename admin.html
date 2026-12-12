@@ -1506,7 +1506,23 @@ function pqReject() {
 }
 
 // Taobao'dan to'liq ma'lumot (barcha rasmlar, ranglar, o'lchamlar). Apify fonda ishlaydi, biz har 5 soniyada so'raymiz.
+// Bepul tarifda bir ishga tushirishda 20 tagacha mahsulot — ko'p bo'lsa 20 tadan bo'lib, ketma-ket olamiz.
 function pqDetails(ids, onTick) {
+  var chunks = [];
+  for(var k = 0; k < ids.length; k += 20) chunks.push(ids.slice(k, k + 20));
+  var all = {}, idx = 0;
+  function next() {
+    if(idx >= chunks.length) return Promise.resolve(all);
+    var c = chunks[idx++], label = chunks.length > 1 ? " [" + idx + "/" + chunks.length + "]" : "";
+    return pqDetailsBatch(c, function(sec){ if(onTick) onTick(sec, label); }).then(function(res){
+      for(var key in res) all[key] = res[key];
+      return next();
+    });
+  }
+  return next();
+}
+
+function pqDetailsBatch(ids, onTick) {
   if(!ids.length) return Promise.resolve({});
   return fetch("/api/detail", {
     method: "POST",
@@ -1535,12 +1551,12 @@ function pqDetails(ids, onTick) {
 function pqPublish() {
   var rows = PQ.rows.filter(function(r){ return PQ.sel[r.id]; });
   if(!rows.length) { pqStatus("err", "Avval mahsulotlarni belgilang"); return; }
-  if(rows.length > 20) { pqStatus("err", "Bir martada 20 tagacha chiqaring (hozir " + rows.length + " ta belgilangan)"); return; }
+  if(rows.length > 60) { pqStatus("err", "Bir martada 60 tagacha chiqaring (hozir " + rows.length + " ta belgilangan)"); return; }
   var noPrice = rows.filter(function(r){ return !pqChina(r); });
   if(noPrice.length) { pqStatus("err", noPrice.length + " tasida narx yo'q — ularni belgidan oling"); return; }
   // Oldin olingan tafsilotlar bazada saqlanadi — ular uchun qayta pul to'lanmaydi
   var need = rows.filter(function(r){ return r.source === "taobao" && !r.detail; });
-  var cost = need.length ? PQ_COST.detailStart + need.length * PQ_COST.detail : 0;
+  var cost = need.length ? Math.ceil(need.length / 20) * PQ_COST.detailStart + need.length * PQ_COST.detail : 0;
   var cached = rows.filter(function(r){ return r.detail; }).length;
   var pddN = rows.filter(function(r){ return r.source === "pdd"; }).length;
   showConfirm({
@@ -1560,18 +1576,21 @@ function pqPublishRun(rows, need) {
   btn.disabled = true;
   var tbIds = need.map(function(r){ return r.ext_id; });
   var note = "";
-  pqDetails(tbIds, function(sec){
-    pqStatus("ok", "⏳ Ranglar, o'lchamlar va rasmlar olinmoqda... " + sec + " s (bir mahsulotga ~10 s)");
+  pqDetails(tbIds, function(sec, label){
+    pqStatus("ok", "⏳ Ranglar, o'lchamlar va rasmlar olinmoqda" + (label || "") + "... " + sec + " s (bir mahsulotga ~10 s)");
   }).catch(function(e){
     note = "⚠️ To'liq ma'lumot olinmadi (" + e.message + ") — asosiy rasmlar bilan.";
     return {};
   }).then(function(det){
     btn.disabled = false;
     pqUsage();
-    // Yangi olinganlarini bazaga saqlab qo'yamiz (keyingi safar bepul)
+    // Yangi olinganlarini bazaga saqlab qo'yamiz (keyingi safar bepul).
+    // Bo'sh kelganlar (1 rasm, variant yo'q) saqlanmaydi — ertaga qayta olinadi.
+    var emptyN = 0;
     need.forEach(function(r){
       var d = det[r.ext_id];
-      if(!d) return;
+      var empty = !d || (!(d.variants && d.variants.length) && !(d.images && d.images.length > 1));
+      if(empty) { emptyN++; delete det[r.ext_id]; return; }
       r.detail = d;
       fetch(SB + "/rest/v1/import_queue?id=eq." + r.id, {
         method: "PATCH",
@@ -1589,6 +1608,7 @@ function pqPublishRun(rows, need) {
         .concat(extra.map(function(u){ return { url: u, on: false, extra: true }; }));
       return { row: r, yuan: yuan, imgs: imgs, variants: d ? d.variants : [] };
     });
+    if(emptyN && !note) note = "⚠️ " + emptyN + " ta mahsulotda rang/o'lcham/rasmlar kelmadi — Apify bepul kunlik limiti tugagan bo'lishi mumkin. Ularni ertaga qayta chiqaring (qayta pul olinadi faqat kelganlar uchun).";
     pqStatus(note ? "err" : "ok", (note ? note + " " : "") + "👀 Rasmlarni tekshiring va tasdiqlang.");
     pqReview(plans);
   }).catch(function(e){ btn.disabled = false; pqStatus("err", "Xato: " + e.message); });
