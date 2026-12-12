@@ -1,0 +1,219 @@
+// Bulk pull from Taobao + Pinduoduo into the hidden queue (import_queue). No links needed.
+// Nothing becomes visible on the site here: the admin filters the queue and publishes what they want.
+//
+// Input (POST JSON): { source: "taobao" | "pdd" | "both", keyword?: "any language", cat?: "tech|shoes|fashion|home|", count?: 1-30 }
+// Output (JSON): { added, skipped, keyword, errors: [] }
+//
+// Vercel env vars:
+//   APIFY_TOKEN   (required)
+//   ADMIN_EMAILS  (recommended)
+//   AI_BASE_URL + AI_API_KEY + AI_MODEL   (weight/category guess via AnyModel; falls back to ANTHROPIC_API_KEY)
+//   APIFY_TAOBAO_ACTOR (optional, default laptime~taobao-scraper)
+//   APIFY_PDD_ACTOR    (optional, default automation-lab~pinduoduo-products-scraper)
+
+const APIFY_TOKEN = clean(process.env.APIFY_TOKEN);
+const TAOBAO_ACTOR = (process.env.APIFY_TAOBAO_ACTOR || "laptime~taobao-scraper").replace("/", "~");
+const PDD_ACTOR = (process.env.APIFY_PDD_ACTOR || "automation-lab~pinduoduo-products-scraper").replace("/", "~");
+
+const SUPABASE_URL = "https://gjsaelqqubmlwnmfyuso.supabase.co";
+const SB_PUBLISHABLE = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
+const CATS = ["tech", "shoes", "fashion", "home"];
+
+const CAT_KEYWORDS = {
+  tech: ["蓝牙耳机", "数据线 快充", "手机支架", "充电宝 迷你", "LED 小夜灯", "无线鼠标", "手机壳"],
+  shoes: ["拖鞋 夏季", "运动鞋 男", "帆布鞋 女", "洞洞鞋", "儿童运动鞋"],
+  fashion: ["T恤 男 纯棉", "袜子 女", "棒球帽", "斜挎包 女", "项链 女", "围巾"],
+  home: ["收纳盒", "厨房 小工具", "保温杯", "香薰 摆件", "毛巾 纯棉", "挂钩 免打孔"],
+};
+
+function clean(v) { return String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function https(u) { u = String(u || ""); return u.startsWith("//") ? "https:" + u : u; }
+
+async function getUser(token) {
+  if (!token) return null;
+  try {
+    const r = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    const allow = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (allow.length && !allow.includes((u.email || "").toLowerCase())) return null;
+    return u.id ? u : null;
+  } catch (e) { return null; }
+}
+
+// ---------- translation (free Google endpoint, same one scrape.js uses) ----------
+async function translate(text, to, from) {
+  if (!text) return "";
+  try {
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + (from || "zh-CN") + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(text);
+    const r = await fetch(url);
+    const d = await r.json();
+    return (d && d[0] ? d[0].map((x) => x && x[0]).filter(Boolean).join("") : "") || "";
+  } catch (e) { return ""; }
+}
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  async function worker() { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+// ---------- Apify ----------
+async function runActor(actor, input) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 40000);
+  try {
+    const r = await fetch("https://api.apify.com/v2/acts/" + actor + "/run-sync-get-dataset-items?timeout=38&token=" + encodeURIComponent(APIFY_TOKEN), {
+      method: "POST", signal: controller.signal, headers: { "content-type": "application/json" }, body: JSON.stringify(input),
+    });
+    if (!r.ok) {
+      let msg = "";
+      try { const j = await r.json(); msg = (j && j.error && (j.error.message || j.error.type)) || ""; } catch (e) {}
+      throw new Error("Apify " + r.status + (msg ? " — " + msg : ""));
+    }
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? "Apify: vaqt tugadi" : e.message);
+  } finally { clearTimeout(timer); }
+}
+
+async function fromTaobao(keyword, count) {
+  const rows = await runActor(TAOBAO_ACTOR, { searchQueries: [keyword], maxItems: count, sort: "sales" });
+  return rows.filter((x) => x && !x.error && x.title && x.itemId).map((x) => ({
+    source: "taobao",
+    ext_id: String(x.itemId),
+    url: x.url || x.catalogUrl || "",
+    name_cn: String(x.title).slice(0, 300),
+    price_cny: parseFloat(x.price) || null,
+    sold: parseInt(x.sold30d) || 0,
+    sold_label: x.sold30dLabel || "",
+    images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
+  }));
+}
+
+async function fromPdd(keyword, count) {
+  const rows = await runActor(PDD_ACTOR, { searchQueries: [keyword], maxItemsPerSource: count, maxItems: count, sortBy: "sales" });
+  return rows.filter((x) => x && !x.error && x.title && x.goodsId).map((x) => ({
+    source: "pdd",
+    ext_id: String(x.goodsId),
+    url: x.mobileUrl || x.url || "",
+    name_cn: String(x.title).slice(0, 300),
+    price_cny: parseFloat(x.wholesalePriceCny || x.groupPriceCny) || null,
+    sold: parseInt(x.salesCount) || 0,
+    sold_label: x.salesText || "",
+    images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
+  }));
+}
+
+// ---------- AI: weight + category for all titles in ONE request ----------
+async function guessWeights(titles) {
+  const altBase = clean(process.env.AI_BASE_URL).replace(/\/+$/, "");
+  const altKey = clean(process.env.AI_API_KEY);
+  const altModel = clean(process.env.AI_MODEL);
+  const antKey = clean(process.env.ANTHROPIC_API_KEY);
+  const system = 'For each numbered Chinese product title, guess the realistic shipping weight of ONE unit in kg incl. packaging, its category and whether it is bulky. ' +
+    'Reply with ONLY a JSON array, same order and length, no markdown: [{"w":0.3,"cat":"tech","bulky":false}, ...]. ' +
+    'cat is one of "tech" | "shoes" | "fashion" | "home". bulky = large/heavy/awkward items (furniture, big appliances, anything over about 2 kg). Round weights up when unsure.';
+  const user = titles.map((t, i) => (i + 1) + ". " + t).join("\n");
+  let text = "";
+  if (altBase && altKey && altModel) {
+    const r = await fetch(altBase + "/chat/completions", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + altKey },
+      body: JSON.stringify({ model: altModel, max_tokens: 40 * titles.length + 200, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+    });
+    if (!r.ok) throw new Error("AI " + r.status);
+    const d = await r.json();
+    text = String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "");
+  } else if (antKey) {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", headers: { "content-type": "application/json", "x-api-key": antKey, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 40 * titles.length + 200, system, messages: [{ role: "user", content: user }] }),
+    });
+    if (!r.ok) throw new Error("AI " + r.status);
+    const d = await r.json();
+    text = (d.content || []).map((c) => (c.type === "text" ? c.text : "")).join("");
+  } else {
+    throw new Error("AI sozlanmagan");
+  }
+  const m = text.replace(/```json|```/g, "").match(/\[[\s\S]*\]/);
+  const arr = m ? JSON.parse(m[0]) : [];
+  return titles.map((_, i) => arr[i] || {});
+}
+
+async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") { res.status(200).end(); return; }
+  if (req.method !== "POST") { res.status(405).json({ error: "POST kerak" }); return; }
+  if (!APIFY_TOKEN) { res.status(500).json({ error: "APIFY_TOKEN Vercel da o'rnatilmagan" }); return; }
+  const token = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
+  if (!(await getUser(token))) { res.status(401).json({ error: "Ruxsat yo'q" }); return; }
+
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  body = body || {};
+  const source = ["taobao", "pdd", "both"].includes(body.source) ? body.source : "both";
+  const count = Math.min(30, Math.max(1, parseInt(body.count) || 20));
+  const cat = CAT_KEYWORDS[body.cat] ? body.cat : pick(Object.keys(CAT_KEYWORDS));
+
+  // Keyword: any language. Non-Chinese text is translated to Chinese so both marketplaces understand it.
+  let keyword = clean(body.keyword).slice(0, 80);
+  if (keyword && !/[一-鿿]/.test(keyword)) keyword = (await translate(keyword, "zh-CN", "auto")) || keyword;
+  if (!keyword) keyword = pick(CAT_KEYWORDS[cat]);
+
+  const errors = [];
+  const per = source === "both" ? Math.ceil(count / 2) : count;
+  const jobs = [];
+  if (source !== "pdd") jobs.push(fromTaobao(keyword, per).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
+  if (source !== "taobao") jobs.push(fromPdd(keyword, per).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
+  const items = (await Promise.all(jobs)).flat().filter((x) => x.images.length);
+
+  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
+
+  // Names UZ/RU (free) and weights (one AI call) in parallel.
+  const [uz, ru, guesses] = await Promise.all([
+    mapLimit(items, 8, (x) => translate(x.name_cn, "uz")),
+    mapLimit(items, 8, (x) => translate(x.name_cn, "ru")),
+    guessWeights(items.map((x) => x.name_cn)).catch((e) => { errors.push("Vazn (AI): " + e.message); return items.map(() => ({})); }),
+  ]);
+
+  const rows = items.map((x, i) => {
+    const g = guesses[i] || {};
+    const w = parseFloat(g.w);
+    return Object.assign({}, x, {
+      name_uz: (uz[i] || x.name_cn).slice(0, 200),
+      name_ru: (ru[i] || x.name_cn).slice(0, 200),
+      weight: w > 0 && w < 100 ? Math.round(w * 100) / 100 : null,
+      cat: CATS.includes(g.cat) ? g.cat : (CAT_KEYWORDS[body.cat] ? body.cat : "home"),
+      bulky: g.bulky === true || w > 2,
+      keyword,
+      status: "new",
+    });
+  });
+
+  // Save with the admin's own login. Duplicates (same source + id) are ignored, so re-pulling is safe
+  // and products you already rejected or published don't come back.
+  const r = await fetch(SUPABASE_URL + "/rest/v1/import_queue?on_conflict=source,ext_id", {
+    method: "POST",
+    headers: {
+      apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token, "Content-Type": "application/json",
+      Prefer: "resolution=ignore-duplicates,return=representation",
+    },
+    body: JSON.stringify(rows),
+  });
+  if (!r.ok) {
+    let msg = "";
+    try { const j = await r.json(); msg = j.message || j.hint || ""; } catch (e) {}
+    res.status(502).json({ error: "Bazaga yozilmadi: " + r.status + (msg ? " — " + msg : "") + (r.status === 404 ? " (import_queue jadvali yaratilmaganmi?)" : ""), errors });
+    return;
+  }
+  const saved = await r.json().catch(() => []);
+  const added = Array.isArray(saved) ? saved.length : 0;
+  res.status(200).json({ added, skipped: rows.length - added, keyword, errors });
+}
+
+module.exports = handler;
