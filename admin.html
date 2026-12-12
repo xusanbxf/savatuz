@@ -527,7 +527,8 @@ function loadProducts(highlightName) {
               (imgs.length>1?'<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px">'+imgs.length+' ta</span>':'')+
               '</div>'
             : '<div class="prod-tile" style="background:'+h(p.tile||"#f0e8ff")+';color:'+h(p.accent||"#6c2bd9")+'">📦</div>';
-          return '<div class="prod-card">'+
+          return '<div class="prod-card"'+(p.hidden?' style="opacity:.5" title="Saytdan yashirilgan"':'')+'>'+
+            (p.hidden?'<div style="font-size:11px;font-weight:800;color:#e11d48;margin-bottom:4px">🙈 Saytdan yashirilgan</div>':'')+
             imgHtml+
             '<div class="prod-name">'+h(p.name_uz)+(p.sku?' <span style="font-size:11px;font-weight:700;background:#f0e8ff;color:#6c2bd9;padding:2px 8px;border-radius:999px;vertical-align:middle">'+h(p.sku)+'</span>':'')+'</div>'+
             '<div class="prod-sub">'+h(p.sub_uz||"")+'</div>'+
@@ -575,9 +576,22 @@ function deleteProduct(id, name) {
       .then(function(){
         return fetch(SB+"/rest/v1/products?id=eq."+id,{ method:"DELETE", headers:hdr });
       }).then(function(r){
-        if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 200)); });
-        return r.json().then(function(rows){
-          if(!rows || !rows.length) throw new Error("O'chirilmadi — ruxsat yo'q (qayta login qiling)");
+        if(r.ok) return r.json().then(function(rows){
+          if(!rows || !rows.length) throw new Error("ruxsat yo'q — qayta login qiling");
+        });
+        return r.text().then(function(t){
+          // Mahsulotga buyurtma/chat bog'langan bo'lsa, baza o'chirishga ruxsat bermaydi — saytdan yashiramiz
+          if(r.status === 409 || /23503|foreign key/i.test(t)) {
+            return fetch(SB+"/rest/v1/products?id=eq."+id,{
+              method:"PATCH",
+              headers:{"apikey":KEY,"Authorization":"Bearer "+authToken,"Content-Type":"application/json","Prefer":"return=minimal"},
+              body: JSON.stringify({ hidden: true })
+            }).then(function(r2){
+              if(!r2.ok) return r2.text().then(function(t2){ throw new Error(r2.status + " " + t2.slice(0, 160)); });
+              alert("Bu mahsulotga buyurtma bog'langan, shuning uchun butunlay o'chirib bo'lmaydi. U saytdan yashirildi — mijozlar ko'rmaydi, eski buyurtmalar buzilmaydi.");
+            });
+          }
+          throw new Error(r.status + " " + t.slice(0, 200));
         });
       }).then(function(){ loadProducts(); })
       .catch(function(e){ alert("O'chirib bo'lmadi: " + e.message); console.error("Delete xato:", e); });
@@ -1288,7 +1302,7 @@ function deleteOrder(id, num) {
 
 // ===== OMBOR: Taobao/Pinduoduo'dan ommaviy tortish -> yashirin ro'yxat -> filtr -> saytga =====
 var PQ = { rows: [], sel: {} };
-var PQ_RATE = 1300;            // so'm / yuan (import bilan bir xil)
+var PQ_RATE = 1780;            // so'm / yuan — Sozlamalar → "Yuan kursi" dan yuklanadi (pqLoadRate)
 var PQ_MARKET_MULT = 4.5;      // bozor narxi = Xitoy narxi * 4.5 (import bilan bir xil)
 var PQ_DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.4, home: 0.6 };
 // Apify narxlari ($). memo23 27-dekabrdan variantlar uchun +$0.007 oladi.
@@ -1299,6 +1313,26 @@ var PQ_COST = {
 };
 var USD_SOM = 12700;
 function pqUsd(x) { return "$" + x.toFixed(3) + " (≈ " + pqFmt(Math.round(x * USD_SOM / 10) * 10) + ")"; }
+// Yuan kursi: avtomatik (Markaziy bank, cbu.uz) + ustama foiz. Avto o'chirilgan yoki cbu ishlamasa — qo'lda yozilgan kurs.
+var PQ_RATE_INFO = "";
+function pqLoadRate() {
+  var st = fetch(SB + "/rest/v1/settings?id=eq.1&select=cny_rate,cny_auto,cny_markup", { headers: {"apikey":KEY,"Authorization":"Bearer "+token} })
+    .then(function(r){ return r.json(); }).then(function(rows){ return (rows && rows[0]) || {}; }).catch(function(){ return {}; });
+  var cbu = fetch("/api/rate").then(function(r){ return r.json(); }).catch(function(){ return {}; });
+  return Promise.all([st, cbu]).then(function(x){
+    var s = x[0], c = x[1];
+    var manual = parseFloat(s.cny_rate) || 0;
+    var markup = s.cny_markup != null ? parseFloat(s.cny_markup) : 3;
+    if(s.cny_auto !== false && c.rate > 0) {
+      PQ_RATE = Math.round(c.rate * (1 + markup / 100));
+      PQ_RATE_INFO = "MB kursi " + Math.round(c.rate) + " + " + markup + "% (" + (c.date || "bugun") + ")";
+    } else if(manual > 0) {
+      PQ_RATE = manual;
+      PQ_RATE_INFO = s.cny_auto === false ? "qo'lda yozilgan" : "cbu.uz ishlamadi — qo'lda yozilgan kurs";
+    }
+    return PQ_RATE;
+  });
+}
 function pqUsage() {
   var el = document.getElementById("pqUsage"); if(!el) return;
   fetch("/api/detail?usage=1", { headers: {"Authorization":"Bearer "+token} }).then(function(r){ return r.json(); }).then(function(j){
@@ -1337,6 +1371,7 @@ function renderPullBox(cont) {
     '<button class="btn" id="pqGo" style="width:100%">📥 Tortib olish</button>' +
     '<div class="import-status" id="pqStatus"></div>' +
     '<div id="pqUsage" style="font-size:12px;color:var(--ink-3);margin-top:6px"></div>' +
+    '<div id="pqRateNote" style="font-size:12px;color:var(--ink-3);margin-top:2px"></div>' +
 
     '<div style="margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line)">' +
       '<div style="font-size:13px;font-weight:800;margin-bottom:8px">🗂 Yashirin ro\'yxat <span id="pqCount2" style="color:var(--ink-3);font-weight:600"></span></div>' +
@@ -1731,6 +1766,7 @@ function loadImport() {
   cont.innerHTML = "";
 
   renderPullBox(cont);
+  pqLoadRate().then(function(rate){ var el = document.getElementById("pqRateNote"); if(el) el.textContent = "Kurs: ¥1 = " + rate + " so'm · " + PQ_RATE_INFO; pqRender(); });
 
   var box = document.createElement("div");
   box.className = "import-box";
@@ -2040,14 +2076,14 @@ function autoEnrichInfo(item, info) {
   };
   var yuan = parseFloat(info.price);
   if(yuan > 0) {
-    item.d.china = Math.round(yuan * (item.amazon ? USD_RATE : 1300));
-    item.d.market = Math.round(yuan * (item.amazon ? USD_RATE * AMAZON_MARKET_MULT : 1300 * 4.5));
+    item.d.china = Math.round(yuan * (item.amazon ? USD_RATE : PQ_RATE));
+    item.d.market = Math.round(yuan * (item.amazon ? USD_RATE * AMAZON_MARKET_MULT : PQ_RATE * 4.5));
   }
   if(info.weight) item.d.weight = info.weight;
   return fetch("/api/ai-enrich", {
     method: "POST",
     headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-    body: JSON.stringify({name: info.name, price: info.price, desc: info.description || ""})
+    body: JSON.stringify({name: info.name, price: info.price, desc: info.description || "", rate: PQ_RATE})
   }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
     .then(function(x){
       if(!x.ok || x.j.error) { item.note = "AI ishlamadi (" + (x.j.error || "xato") + ") — oddiy tarjima ishlatildi"; return; }
@@ -2289,8 +2325,8 @@ function doImport() {
       var yuan = parseFloat(info.price);
       if(yuan > 0) {
         var isUsd = (platform === "amazon");
-        document.getElementById("importChina").value = isUsd ? Math.round(yuan * USD_RATE) : Math.round(yuan * 1300);
-        document.getElementById("importMarket").value = isUsd ? Math.round(yuan * USD_RATE * AMAZON_MARKET_MULT) : Math.round(yuan * 1300 * 4.5);
+        document.getElementById("importChina").value = isUsd ? Math.round(yuan * USD_RATE) : Math.round(yuan * PQ_RATE);
+        document.getElementById("importMarket").value = isUsd ? Math.round(yuan * USD_RATE * AMAZON_MARKET_MULT) : Math.round(yuan * PQ_RATE * 4.5);
       }
     }
 
@@ -2333,7 +2369,7 @@ function aiEnrich(info, platform) {
   fetch("/api/ai-enrich", {
     method: "POST",
     headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-    body: JSON.stringify({name: info.name, price: info.price, desc: info.description || ""})
+    body: JSON.stringify({name: info.name, price: info.price, desc: info.description || "", rate: PQ_RATE})
   }).then(function(r){
     return r.json().then(function(j){ return {ok:r.ok, j:j}; });
   }).then(function(x){
@@ -2551,6 +2587,7 @@ function fmtT(iso) {
 
 /* ============ Sozlamalar: kargo va xizmat haqi ============ */
 var SETTINGS_DEFAULTS = {
+  cny_rate: 1780, cny_auto: true, cny_markup: 3,
   cargo_avto: 83000, cargo_avia: 112000,
   cargo_avto_days: "10-20", cargo_avia_days: "10",
   service_under: 20000, service_per_kg: 15000
@@ -2595,6 +2632,16 @@ function renderSettings(st, exists) {
         'Hozircha sayt va ilova standart narxlardan foydalanadi.</div>')+
 
       '<div class="prod-card" style="padding:18px;margin-bottom:16px">'+
+        '<h3 style="margin:0 0 4px;font-size:16px">💱 Yuan kursi</h3>'+
+        '<p style="font-size:12px;color:var(--ink-3);margin:0 0 16px">Taobao/Pinduoduo/1688 narxlari shu kurs bilan so\'mga o\'giriladi. Faqat yangi import qilinadigan mahsulotlarga ta\'sir qiladi.</p>'+
+        '<label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:12px;cursor:pointer">'+
+          '<input type="checkbox" id="s_cny_auto" style="width:auto;margin:0"'+(st.cny_auto===false?'':' checked')+'/> Avtomatik — Markaziy bank (cbu.uz) kursi</label>'+
+        '<div id="s_cbu_now" style="font-size:12px;color:var(--ink-3);margin:-6px 0 12px">Bugungi MB kursi yuklanmoqda...</div>'+
+        num("s_cny_markup", "Ustama (%)", st.cny_markup==null?3:st.cny_markup, "Bank yuanni MB kursidan qimmatroq sotadi. 2–4% qo'ysangiz, zarar qilmaysiz.")+
+        num("s_cny_rate", "Qo'lda kurs: 1 yuan (¥) = so'm", st.cny_rate, "Avtomatik o'chirilganda yoki cbu.uz ishlamay qolganda ishlatiladi.")+
+      '</div>'+
+
+      '<div class="prod-card" style="padding:18px;margin-bottom:16px">'+
         '<h3 style="margin:0 0 4px;font-size:16px">🚚 Kargo narxlari</h3>'+
         '<p style="font-size:12px;color:var(--ink-3);margin:0 0 16px">1 kg uchun, so\'mda. Mijoz savatda qaysi birini tanlasa, o\'sha hisoblanadi.</p>'+
         num("s_cargo_avto", "Avto kargo — 1 kg (so'm)", st.cargo_avto, "Arzonroq, sekinroq. Standart tanlov.")+
@@ -2615,6 +2662,15 @@ function renderSettings(st, exists) {
     '</div>';
 
   document.getElementById("saveSettingsBtn").onclick = saveSettings;
+  fetch("/api/rate").then(function(r){ return r.json(); }).then(function(j){
+    var el = document.getElementById("s_cbu_now"); if(!el) return;
+    if(!(j.rate > 0)) { el.textContent = "⚠️ cbu.uz dan kurs olinmadi — qo'lda yozilgan kurs ishlatiladi"; return; }
+    var upd = function(){
+      var m = parseFloat(document.getElementById("s_cny_markup").value) || 0;
+      el.innerHTML = "Bugun (" + (j.date || "") + "): MB ¥1 = <b>" + Math.round(j.rate) + "</b> so'm → ustama bilan <b>" + Math.round(j.rate * (1 + m / 100)) + "</b> so'm";
+    };
+    upd(); document.getElementById("s_cny_markup").oninput = upd;
+  }).catch(function(){});
 }
 
 function saveSettings() {
@@ -2625,6 +2681,9 @@ function saveSettings() {
 
   var body = {
     id: 1,
+    cny_rate: Math.round(Number(v("s_cny_rate")) || 0) || 1780,
+    cny_auto: document.getElementById("s_cny_auto").checked,
+    cny_markup: Number(v("s_cny_markup")) || 0,
     cargo_avto: Math.round(Number(v("s_cargo_avto")) || 0),
     cargo_avia: Math.round(Number(v("s_cargo_avia")) || 0),
     cargo_avto_days: v("s_cargo_avto_days").trim() || "10-20",

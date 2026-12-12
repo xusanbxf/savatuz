@@ -17,6 +17,9 @@
     },
     "api/image-search.js": {
       "maxDuration": 30
+    },
+    "api/rate.js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
