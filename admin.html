@@ -257,7 +257,9 @@ var SB = "/api/sb";
 var KEY = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
 var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NDY5MzAsImV4cCI6MjA5NzAyMjkzMH0.zLx1yBAUdMqtTW61zibbhQts3zVk-aRQTmTjn0L1U9Y";
 var SERVICE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MTQ0NjkzMCwiZXhwIjoyMDk3MDIyOTMwfQ.U8GjwhhY5_aiLxHtXBCF3l8_PfdUMTrQRPTRtiZtJL4";
-var SCRAPER_API_KEY = "49ca405dd29931f0e1faa9763c90363b";
+// Amazon: narxlar USD da keladi. Kursni shu yerda o'zgartiring.
+var USD_RATE = 12500;          // 1 USD = so'm
+var AMAZON_MARKET_MULT = 1.6;   // "Bozor narxi" = Amazon narxi x shu koeffitsient
 
 var CATS = [
   {id:"tech",label:"Texnika"},{id:"shoes",label:"Oyoq kiyim"},
@@ -1235,7 +1237,7 @@ function loadImport() {
 
   box.innerHTML = [
     "<h3>Import qilish</h3>",
-    "<p>Taobao yoki Pinduoduo mahsulot linkini kiriting</p>",
+    "<p>Taobao, Pinduoduo, 1688 yoki Amazon mahsulot linkini kiriting</p>",
     "<label>Mahsulot linki</label>"
   ].join("");
 
@@ -1362,7 +1364,7 @@ function renderAutoAdd(cont) {
   var ta = document.createElement("textarea");
   ta.id = "autoLinks";
   ta.rows = 4;
-  ta.placeholder = "https://item.taobao.com/item.htm?id=...\nhttps://mobile.pinduoduo.com/goods.html?goods_id=...";
+  ta.placeholder = "https://item.taobao.com/item.htm?id=...\nhttps://mobile.pinduoduo.com/goods.html?goods_id=...\nhttps://www.amazon.com/dp/...";
   ta.style.cssText = "width:100%;margin-bottom:8px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;box-sizing:border-box";
   box.appendChild(ta);
 
@@ -1489,7 +1491,8 @@ function autoRun() {
 
 function autoProcessOne(url) {
   var item = { url: url, ready: false, saved: false, images: [], error: "" };
-  return fetch("/api/scrape?url=" + encodeURIComponent(url))
+  item.amazon = (detectPlatform(url) === "amazon");
+  return fetch((item.amazon ? "/api/amazon?url=" : "/api/scrape?url=") + encodeURIComponent(url))
     .then(function(r){ if(!r.ok) throw new Error("Scrape xato: " + r.status); return r.json(); })
     .then(function(info){
       if(info.error) throw new Error(info.error);
@@ -1502,13 +1505,14 @@ function autoProcessOne(url) {
       };
       var yuan = parseFloat(info.price);
       if(yuan > 0) {
-        item.d.china = Math.round(yuan * 1300);
-        item.d.market = Math.round(yuan * 1300 * 4.5);
+        item.d.china = Math.round(yuan * (item.amazon ? USD_RATE : 1300));
+        item.d.market = Math.round(yuan * (item.amazon ? USD_RATE * AMAZON_MARKET_MULT : 1300 * 4.5));
       }
+      if(info.weight) item.d.weight = info.weight;
       return fetch("/api/ai-enrich", {
         method: "POST",
         headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body: JSON.stringify({name: info.name, price: info.price})
+        body: JSON.stringify({name: info.name, price: info.price, desc: info.description || ""})
       }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
         .then(function(x){
           if(!x.ok || x.j.error) { item.note = "AI ishlamadi (" + (x.j.error || "xato") + ") — oddiy tarjima ishlatildi"; return; }
@@ -1517,9 +1521,9 @@ function autoProcessOne(url) {
           if(j.name_ru) item.d.name_ru = j.name_ru;
           item.d.sub_uz = j.sub_uz || ""; item.d.sub_ru = j.sub_ru || "";
           if(j.cat) item.d.cat = j.cat;
-          if(j.weight) item.d.weight = j.weight;
-          if(j.china) item.d.china = j.china;
-          if(j.market) item.d.market = j.market;
+          if(j.weight && !item.d.weight) item.d.weight = j.weight;
+          if(j.china && !item.amazon) item.d.china = j.china;
+          if(j.market && !item.amazon) item.d.market = j.market;
           if(j.bulky || parseFloat(j.weight) > 2) { item.skip = true; item.note = "Hajmi katta / og'ir — avtomatik tanlanmadi"; }
         }).catch(function(){ item.note = "AI ishlamadi — oddiy tarjima ishlatildi"; });
     })
@@ -1661,6 +1665,7 @@ function autoApprove() {
 
 
 function detectPlatform(url) {
+  if(/^https?:\/\/([a-z0-9-]+\.)*(amazon\.[a-z.]{2,6}|amzn\.to|amzn\.eu|a\.co)(\/|$|\?)/i.test(url)) return "amazon";
   if(url.includes("taobao.com") || url.includes("tmall.com")) return "taobao";
   if(url.includes("pinduoduo.com") || url.includes("pdd") || url.includes("yangkeduo.com") || url.includes("kwcdn.com")) return "pdd";
   if(url.includes("1688.com")) return "1688";
@@ -1680,7 +1685,7 @@ function doImport() {
     .replace("//a.m.taobao.com/i", "//item.taobao.com/item.htm?id=");
 
   var platform = detectPlatform(url);
-  if(!platform) { status.className="import-status err"; status.textContent="Faqat Taobao, PDD yoki 1688 linki"; return; }
+  if(!platform) { status.className="import-status err"; status.textContent="Faqat Taobao, PDD, 1688 yoki Amazon linki"; return; }
 
   // For PDD, use API endpoint directly
   if(platform === "pdd") {
@@ -1714,6 +1719,7 @@ function doImport() {
     var badge = document.getElementById("importBadge");
     if(platform==="pdd"){ badge.className="platform-badge badge-pdd"; badge.textContent="Pinduoduo"; }
     else if(platform==="1688"){ badge.className="platform-badge badge-taobao"; badge.textContent="1688.com"; }
+    else if(platform==="amazon"){ badge.className="platform-badge badge-taobao"; badge.textContent="Amazon"; }
     else { badge.className="platform-badge badge-taobao"; badge.textContent="Taobao"; }
 
     var imgWrap = document.getElementById("importImgWrap");
@@ -1750,8 +1756,9 @@ function doImport() {
     if(info.price) {
       var yuan = parseFloat(info.price);
       if(yuan > 0) {
-        document.getElementById("importChina").value = Math.round(yuan * 1300);
-        document.getElementById("importMarket").value = Math.round(yuan * 1300 * 4.5);
+        var isUsd = (platform === "amazon");
+        document.getElementById("importChina").value = isUsd ? Math.round(yuan * USD_RATE) : Math.round(yuan * 1300);
+        document.getElementById("importMarket").value = isUsd ? Math.round(yuan * USD_RATE * AMAZON_MARKET_MULT) : Math.round(yuan * 1300 * 4.5);
       }
     }
 
@@ -1762,11 +1769,12 @@ function doImport() {
       status.className="import-status err";
       status.textContent = "⚠️ Nom topilmadi — yuqoridagi maydonga kiriting.";
     }
-    if(info.name) aiEnrich(info);
+    if(info.weight) document.getElementById("importWeight").value = info.weight;
+    if(info.name) aiEnrich(info, platform);
   }
 
   // Use our Vercel serverless function (avoids CORS)
-  fetch("/api/scrape?url=" + encodeURIComponent(url))
+  fetch((platform === "amazon" ? "/api/amazon?url=" : "/api/scrape?url=") + encodeURIComponent(url))
     .then(function(r) {
       if(!r.ok) throw new Error("Server xato: " + r.status);
       return r.json();
@@ -1786,14 +1794,14 @@ function doImport() {
 
 // AI agent: fills UZ/RU names, short descriptions, category and a weight estimate.
 // Admin still reviews everything and presses "Saqlash" — nothing is saved here.
-function aiEnrich(info) {
+function aiEnrich(info, platform) {
   var st = document.getElementById("importStatus");
   st.className = "import-status ok";
   st.textContent = "🤖 AI tarjima va tavsif tayyorlanmoqda...";
   fetch("/api/ai-enrich", {
     method: "POST",
     headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-    body: JSON.stringify({name: info.name, price: info.price})
+    body: JSON.stringify({name: info.name, price: info.price, desc: info.description || ""})
   }).then(function(r){
     return r.json().then(function(j){ return {ok:r.ok, j:j}; });
   }).then(function(x){
@@ -1805,8 +1813,8 @@ function aiEnrich(info) {
     document.getElementById("importSubRu").value = j.sub_ru || "";
     var w = document.getElementById("importWeight");
     if(j.weight && !w.value) w.value = j.weight;
-    if(j.china) document.getElementById("importChina").value = j.china;
-    if(j.market) document.getElementById("importMarket").value = j.market;
+    if(j.china && platform !== "amazon") document.getElementById("importChina").value = j.china;
+    if(j.market && platform !== "amazon") document.getElementById("importMarket").value = j.market;
     var c = document.getElementById("importCat");
     if(j.cat) c.value = j.cat;
     st.className = "import-status ok";
