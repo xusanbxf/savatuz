@@ -30,6 +30,14 @@ const CAT_KEYWORDS = {
 
 function clean(v) { return String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function soldNum(n, label) {
+  const v = parseInt(n);
+  if (v > 0) return v;
+  const m = String(label || "").replace(/,/g, "").match(/([\d.]+)\s*(万|w|k|千|M)?/i);
+  if (!m) return 0;
+  const mult = { "万": 10000, "w": 10000, "W": 10000, "千": 1000, "k": 1000, "K": 1000, "M": 1000000, "m": 1000000 }[m[2]] || 1;
+  return Math.round(parseFloat(m[1]) * mult) || 0;
+}
 function https(u) { u = String(u || ""); return u.startsWith("//") ? "https:" + u : u; }
 
 async function getUser(token) {
@@ -84,9 +92,9 @@ async function runActor(actor, input) {
 
 function isTmall(x) { return /tmall\.com/i.test(String(x.url || "")) || x.isTmall === true || x.tmall === true; }
 
-async function fromTaobao(keyword, count, maxPrice, brand) {
+async function fromTaobao(keyword, count, minPrice, maxPrice, brand) {
   // brand: "brand" = only Tmall (official brand stores), "nobrand" = ordinary Taobao sellers, "" = any
-  const input = { searchQueries: [keyword], maxItems: count, sort: "sales", minPrice: MIN_PRICE };
+  const input = { searchQueries: [keyword], maxItems: count, sort: "sales", minPrice };
   if (maxPrice) input.maxPrice = maxPrice;
   if (brand === "brand") input.tmallOnly = true;
   const rows = await runActor(TAOBAO_ACTOR, input);
@@ -96,14 +104,14 @@ async function fromTaobao(keyword, count, maxPrice, brand) {
     url: x.url || x.catalogUrl || "",
     name_cn: String(x.title).slice(0, 300),
     price_cny: parseFloat(x.price) || null,
-    sold: parseInt(x.sold30d) || 0,
+    sold: soldNum(x.sold30d, x.sold30dLabel),
     sold_label: x.sold30dLabel || "",
     images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
   }));
 }
 
-async function fromPdd(keyword, count, maxPrice) {
-  const input = { searchQueries: [keyword], maxItemsPerSource: count, maxItems: count, sortBy: "sales", minPriceCny: MIN_PRICE };
+async function fromPdd(keyword, count, minPrice, maxPrice) {
+  const input = { searchQueries: [keyword], maxItemsPerSource: count, maxItems: count, sortBy: "sales", minPriceCny: minPrice };
   if (maxPrice) input.maxPriceCny = maxPrice;
   const rows = await runActor(PDD_ACTOR, input);
   return rows.filter((x) => x && !x.error && x.title && x.goodsId).map((x) => ({
@@ -112,7 +120,7 @@ async function fromPdd(keyword, count, maxPrice) {
     url: x.mobileUrl || x.url || "",
     name_cn: String(x.title).slice(0, 300),
     price_cny: parseFloat(x.wholesalePriceCny || x.groupPriceCny) || null,
-    sold: parseInt(x.salesCount) || 0,
+    sold: soldNum(x.salesCount, x.salesText),
     sold_label: x.salesText || "",
     images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
   }));
@@ -169,7 +177,9 @@ async function handler(req, res) {
   const source = ["taobao", "pdd", "both"].includes(body.source) ? body.source : "both";
   const count = Math.min(30, Math.max(1, parseInt(body.count) || 20));
   const cat = CAT_KEYWORDS[body.cat] ? body.cat : pick(Object.keys(CAT_KEYWORDS));
-  const maxPrice = Math.max(0, parseFloat(body.maxPrice) || 0) || null; // yuan
+  const minPrice = Math.max(MIN_PRICE, parseFloat(body.minPrice) || 0); // yuan
+  let maxPrice = Math.max(0, parseFloat(body.maxPrice) || 0) || null;  // yuan
+  if (maxPrice && maxPrice < minPrice) maxPrice = null;
   const brand = ["brand", "nobrand"].includes(body.brand) ? body.brand : "";
 
   // Keyword: any language. Non-Chinese text is translated to Chinese so both marketplaces understand it.
@@ -180,12 +190,12 @@ async function handler(req, res) {
   const errors = [];
   const per = source === "both" && brand !== "brand" ? Math.ceil(count / 2) : count;
   const jobs = [];
-  if (source !== "pdd") jobs.push(fromTaobao(keyword, per, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
+  if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
   if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
-  else if (source !== "taobao") jobs.push(fromPdd(keyword, per, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
+  else if (source !== "taobao") jobs.push(fromPdd(keyword, per, minPrice, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
   // Actors filter by price too, but double-check here: some return the price of a different variant.
   const items = (await Promise.all(jobs)).flat().filter((x) => x.images.length &&
-    !(x.price_cny && x.price_cny < MIN_PRICE) && !(maxPrice && x.price_cny && x.price_cny > maxPrice));
+    !(x.price_cny && x.price_cny < minPrice) && !(maxPrice && x.price_cny && x.price_cny > maxPrice));
 
   if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
 

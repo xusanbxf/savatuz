@@ -1,0 +1,163 @@
+// Full Taobao product details (gallery, colors, sizes) for the products the admin is publishing.
+// Uses Apify actor memo23~taobao-scraper (item ids -> variants included, ~$0.004/product + $0.005/run).
+// The actor reads ~10 s per product, longer than a Vercel function may run, so it works in two steps:
+//   POST { ids: ["666640816810", ...] }  (max 20)  -> { runId }
+//   GET  ?run=<runId>                              -> { status: "RUNNING" } | { status: "SUCCEEDED", products: { <itemId>: {...} } }
+//
+// Vercel env: APIFY_TOKEN (required), ADMIN_EMAILS (recommended), APIFY_DETAIL_ACTOR (optional)
+
+const APIFY_TOKEN = clean(process.env.APIFY_TOKEN);
+const ACTOR = (process.env.APIFY_DETAIL_ACTOR || "memo23~taobao-scraper").replace("/", "~");
+const SUPABASE_URL = "https://gjsaelqqubmlwnmfyuso.supabase.co";
+const SB_PUBLISHABLE = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
+
+function clean(v) { return String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); }
+function https(u) { u = String(u || ""); return u.startsWith("//") ? "https:" + u : u; }
+
+async function isAllowed(req) {
+  const token = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
+  if (!token) return false;
+  try {
+    const r = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token } });
+    if (!r.ok) return false;
+    const u = await r.json();
+    const allow = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (allow.length === 0) return !!u.id;
+    return allow.includes((u.email || "").toLowerCase());
+  } catch (e) { return false; }
+}
+
+async function apify(path, opts) {
+  const sep = path.includes("?") ? "&" : "?";
+  const r = await fetch("https://api.apify.com/v2" + path + sep + "token=" + encodeURIComponent(APIFY_TOKEN), opts);
+  if (!r.ok) {
+    let msg = "";
+    try { const j = await r.json(); msg = (j && j.error && (j.error.message || j.error.type)) || ""; } catch (e) {}
+    throw new Error("Apify " + r.status + (msg ? " — " + msg : ""));
+  }
+  return r.json();
+}
+
+// ---------- translation ----------
+const tcache = new Map();
+async function translate(text, to) {
+  if (!text) return "";
+  const k = to + "|" + text;
+  if (tcache.has(k)) return tcache.get(k);
+  let out = "";
+  try {
+    const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=" + to + "&dt=t&q=" + encodeURIComponent(text));
+    const d = await r.json();
+    out = (d && d[0] ? d[0].map((x) => x && x[0]).filter(Boolean).join("") : "") || "";
+  } catch (e) {}
+  tcache.set(k, out || text);
+  return out || text;
+}
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  async function worker() { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+// ---------- variant parsing ----------
+// "颜色分类:白色;尺码:S （80斤—90斤）" -> [["颜色分类","白色"],["尺码","S （80斤—90斤）"]]
+function props(name) {
+  return String(name || "").split(";").map((p) => {
+    const i = p.indexOf(":");
+    return i > 0 ? [p.slice(0, i).trim(), p.slice(i + 1).trim()] : ["", p.trim()];
+  }).filter((p) => p[1]);
+}
+function typeOf(key, value) {
+  if (/尺码|尺寸|码数|鞋码|size/i.test(key)) return "size";
+  if (/颜色|色/.test(key)) {
+    // Shops often put pack sizes / models under "颜色" (e.g. "550ml*24瓶"). Real colours are short words.
+    return /\d/.test(value) && !/色/.test(value) ? "model" : "color";
+  }
+  return "model";
+}
+// 斤 (0.5 kg) is meaningless to customers in Uzbekistan: "S （80斤—90斤）" -> "S (40–45 kg)"
+function jinToKg(s) {
+  return String(s)
+    .replace(/[（(]\s*(\d+)\s*斤?\s*[—\-–~～到至]+\s*(\d+)\s*斤\s*[)）]/g, (_, a, b) => "(" + Math.round(a / 2) + "–" + Math.round(b / 2) + " kg)")
+    .replace(/(\d+)\s*斤/g, (_, a) => Math.round(a / 2) + " kg")
+    .replace(/[（]/g, "(").replace(/[）]/g, ")");
+}
+const COLOR_HEX = [
+  [/白/, "#ffffff"], [/黑/, "#111111"], [/军绿|墨绿|橄榄/, "#556b2f"], [/绿/, "#22a55a"],
+  [/天蓝|浅蓝/, "#7cc4f0"], [/藏青|深蓝|海军/, "#1f2a5a"], [/蓝/, "#2563eb"], [/酒红|枣红/, "#7b1e2b"],
+  [/粉/, "#f4a6c1"], [/红/, "#e11d48"], [/橘|橙/, "#f97316"], [/黄/, "#facc15"], [/紫/, "#8b5cf6"],
+  [/卡其/, "#c3b091"], [/杏|米/, "#efe3cc"], [/咖啡|棕|褐|驼/, "#7b5537"], [/灰/, "#9ca3af"], [/银/, "#c0c0c0"], [/金/, "#d4af37"],
+];
+function hexOf(v) { for (const [re, hex] of COLOR_HEX) if (re.test(v)) return hex; return null; }
+
+async function shape(row) {
+  const variants = Array.isArray(row.variants) ? row.variants : [];
+  const seen = { color: new Map(), size: new Map(), model: new Map() };
+  for (const v of variants) {
+    for (const [k, val] of props(v.name)) {
+      const t = typeOf(k, val);
+      if (!seen[t].has(val) && seen[t].size < 24) seen[t].set(val, v.imageUrl ? https(v.imageUrl) : null);
+    }
+  }
+  const list = [];
+  for (const t of ["color", "size", "model"]) for (const [val, img] of seen[t]) list.push({ type: t, cn: val, img });
+  // Only text with Chinese characters needs translating ("S (40–45 kg)", "XL" stay as they are)
+  const values = await mapLimit(list, 8, (x) => { const v = jinToKg(x.cn); return /[\u4e00-\u9fff]/.test(v) ? translate(v, "uz") : v; });
+  const gallery = (Array.isArray(row.images) && row.images.length ? row.images : [row.imageUrl]).filter(Boolean).map(https);
+  const extra = (Array.isArray(row.descriptionImages) ? row.descriptionImages : []).map(https).filter((u) => !gallery.includes(u));
+  const prices = variants.map((v) => parseFloat(v.price)).filter((p) => p > 0);
+  return {
+    images: gallery.concat(extra.slice(0, Math.max(0, 8 - gallery.length))).slice(0, 8),
+    price_min: prices.length ? Math.min.apply(null, prices) : parseFloat(row.price) || null,
+    price_max: prices.length ? Math.max.apply(null, prices) : parseFloat(row.price) || null,
+    variants: list.map((x, i) => ({
+      type: x.type,
+      value: jinToKg(values[i] || x.cn).slice(0, 80),
+      color_hex: x.type === "color" ? hexOf(x.cn) : null,
+      image: x.img,
+    })),
+  };
+}
+
+async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") { res.status(200).end(); return; }
+  if (!APIFY_TOKEN) { res.status(500).json({ error: "APIFY_TOKEN Vercel da o'rnatilmagan" }); return; }
+  if (!(await isAllowed(req))) { res.status(401).json({ error: "Ruxsat yo'q" }); return; }
+
+  try {
+    if (req.method === "POST") {
+      let body = req.body;
+      if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+      const ids = ((body && body.ids) || []).map((x) => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 20);
+      if (!ids.length) { res.status(400).json({ error: "ids kerak" }); return; }
+      const run = await apify("/acts/" + ACTOR + "/runs", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ startUrls: ids, includeVariants: true }),
+      });
+      res.status(200).json({ runId: run.data.id });
+      return;
+    }
+
+    const runId = String(req.query.run || "").replace(/[^A-Za-z0-9]/g, "");
+    if (!runId) { res.status(400).json({ error: "run kerak" }); return; }
+    const run = (await apify("/actor-runs/" + runId)).data;
+    if (["READY", "RUNNING"].includes(run.status)) { res.status(200).json({ status: "RUNNING" }); return; }
+    if (run.status !== "SUCCEEDED") { res.status(200).json({ status: run.status, error: "Apify run: " + run.status }); return; }
+    const rows = await apify("/datasets/" + run.defaultDatasetId + "/items?clean=true");
+    const products = {};
+    const items = (Array.isArray(rows) ? rows : []).filter((r) => r && r.itemId && r.type !== "review");
+    const shaped = await mapLimit(items, 4, shape);
+    items.forEach((r, i) => { products[String(r.itemId)] = shaped[i]; });
+    res.status(200).json({ status: "SUCCEEDED", products });
+  } catch (e) {
+    res.status(500).json({ error: e.message || "xato" });
+  }
+}
+
+module.exports = handler;
+module.exports._test = { props, typeOf, jinToKg, hexOf, shape };
