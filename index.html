@@ -1243,9 +1243,9 @@
       cart_total: "Jami", cart_checkout: "Rasmiylashtirish", added: "Qo'shildi",
       cart_weight: "Savat og'irligi", co_goods: "Mahsulotlar narxi",
       service_rule_a: "1 kg gacha —", service_rule_b: "1 kg dan ortiq — har kg uchun",
-      cargo_title: "Kargo turi", cargo_avto: "Avto kargo", cargo_avia: "Avia kargo",
+      cargo_title: "Yetkazib berish", cargo_avto: "Avto", cargo_avia: "Avia",
       cargo_days_suffix: "kun", cargo_with_avia: "Avia kargo bilan",
-      cargo_included: "narxga kiritilgan", cargo_avia_extra: "Avia kargo (tezroq)", pc_price: "Narxi",
+      cargo_included: "narxga kiritilgan", cargo_avia_extra: "Avia (tezroq)", cart_later: "Yetkazib berish va xizmat haqi rasmiylashtirishda hisoblanadi", pc_price: "Narxi",
       pc_cart_note: "Narxga avto kargo kiritilgan. Avia kargo va Savat xizmati (buyurtmaga bir marta) savatda qo'shiladi.",
       cargo_avto_hint: "Arzonroq, biroz sekinroq", cargo_avia_hint: "Tezroq yetkazib berish",
       co_saved: "Birga olganingiz uchun tejadingiz",
@@ -1340,9 +1340,9 @@
       cart_total: "Итого", cart_checkout: "Оформить", added: "Добавлено",
       cart_weight: "Вес корзины", co_goods: "Стоимость товаров",
       service_rule_a: "до 1 кг —", service_rule_b: "свыше 1 кг — за каждый кг",
-      cargo_title: "Тип карго", cargo_avto: "Авто карго", cargo_avia: "Авиа карго",
+      cargo_title: "Доставка", cargo_avto: "Авто", cargo_avia: "Авиа",
       cargo_days_suffix: "дней", cargo_with_avia: "С авиа карго",
-      cargo_included: "включено в цену", cargo_avia_extra: "Авиа карго (быстрее)", pc_price: "Цена",
+      cargo_included: "включено в цену", cargo_avia_extra: "Авиа (быстрее)", cart_later: "Доставка и сервисный сбор считаются при оформлении", pc_price: "Цена",
       pc_cart_note: "Авто карго уже в цене. Авиа карго и сервисный сбор Savat (один раз за заказ) добавляются в корзине.",
       cargo_avto_hint: "Дешевле, чуть дольше", cargo_avia_hint: "Быстрая доставка",
       co_saved: "Вы сэкономили, заказав вместе",
@@ -3092,40 +3092,6 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
               </div>
               {b.save > 0 && <div className="calc-save"><Ico.flame style={{ width: 15, height: 15 }} />{t.pc_save} {D.fmt(b.save)} {t.unit}</div>}
             </div>
-            <div className="calc-row" style={{ marginTop: 10 }}>
-              <span className="lbl"><span className="ic" style={{ color: "#12a150" }}><Ico.truck /></span>{t.cargo_avto} · {D.cargoDays("avto")} {t.cargo_days_suffix}</span>
-              <span className="val" style={{ color: "#12a150", fontWeight: 700 }}>{t.cargo_included}</span>
-            </div>
-            <div className="calc-row">
-              <span className="lbl"><span className="ic" style={{ color: p.accent }}><Ico.plane /></span>{t.cargo_avia} · {D.cargoDays("avia")} {t.cargo_days_suffix}</span>
-              <span className="val">+{D.fmt(aviaExtra)} {t.unit}</span>
-            </div>
-            <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ink-3)", margin: "10px 0 0" }}>{t.pc_cart_note}</p>
-            {/* service explainer */}
-            <div className="svc">
-              <button className={"svc-q" + (open ? " open" : "")} onClick={() => setOpen(!open)}>
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <Ico.shield style={{ width: 18, height: 18, color: "var(--brand)" }} />{t.service_q}
-                </span>
-                <Ico.chevron className="chev" style={{ width: 18, height: 18 }} />
-              </button>
-              {open && (
-                <div className="svc-body pop">
-                  <div className={"svc-rule" + (under ? " svc-active" : "")}>
-                    <span className="k"><span className="badge">≤1</span>{t.service_r1}</span>
-                    <span className="v">{t.service_r1v}</span>
-                  </div>
-                  <div className={"svc-rule" + (!under ? " svc-active" : "")}>
-                    <span className="k"><span className="badge">1+</span>{t.service_r2}</span>
-                    <span className="v">{t.service_r2v}</span>
-                  </div>
-                  <p className="svc-note">
-                    {t.service_note} <b style={{ color: "var(--ink)" }}>{wLabel} → {D.fmt(b.service)} {t.unit}</b>
-                  </p>
-                  <p className="svc-note" style={{ marginTop: 6 }}>{t.service_cart_note}</p>
-                </div>
-              )}
-            </div>
           </div>
 
           <VariantPicker
@@ -3203,21 +3169,11 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
         </div>
         {items.length > 0 && (
           <div className="drawer-foot">
-            <CargoPicker t={t} value={cargoType} onChange={onCargoType} weight={totals.weight} aviaDiff={totals.aviaDiff} />
-            <div className="cart-sum-line"><span>{t.co_goods}</span><b>{D.fmt(totals.goods)} {t.unit}</b></div>
-            {totals.extra > 0 && <div className="cart-sum-line"><span>{t.cargo_avia_extra}</span><b>+{D.fmt(totals.extra)} {t.unit}</b></div>}
-            <div className="cart-sum-line">
-              <span>{t.pc_service} · {D.weightLabel(totals.weight)}</span>
-              <b>{D.fmt(totals.service)} {t.unit}</b>
-            </div>
-            <p className="sum-rule">{D.serviceRuleText(t)}</p>
-            {totals.saved > 0 && (
-              <div className="cart-saved">{t.co_saved} {D.fmt(totals.saved)} {t.unit}</div>
-            )}
             <div className="drawer-total">
-              <span className="t-l">{t.cart_total}</span>
-              <span className="t-v">{D.fmt(totals.total)} <small style={{ fontSize: 16 }}>{t.unit}</small></span>
+              <span className="t-l">{t.co_goods}</span>
+              <span className="t-v">{D.fmt(totals.goods)} <small style={{ fontSize: 16 }}>{t.unit}</small></span>
             </div>
+            <p className="sum-rule" style={{ marginTop: -4 }}>{t.cart_later}</p>
             <button className="checkout" onClick={onCheckout}>{t.cart_checkout} →</button>
           </div>
         )}
