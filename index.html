@@ -1058,10 +1058,12 @@
     var cargo = cargoFee(p.weight, type);
     var service = serviceFee(p.weight);
     var total = p.china + cargo + service;
+    // Ko'rsatiladigan narx: mahsulot + avto kargo (yetkazib berish narxga kiritilgan). Xizmat haqi — savatda, bir marta.
+    var price = p.china + cargoFee(p.weight, "avto");
     var save = Math.max(0, p.market - total);
     var pct = p.market > 0 ? Math.max(0, Math.round(save / p.market * 100)) : 0;
     return {
-      china: p.china, cargo: cargo, service: service, total: total,
+      china: p.china, cargo: cargo, service: service, total: total, price: price,
       market: p.market, save: save, pct: pct,
       cargoAvto: cargoFee(p.weight, "avto"),
       cargoAvia: cargoFee(p.weight, "avia")
@@ -1076,18 +1078,22 @@
   // bo'yicha. Har mahsulotga alohida qo'shilsa, ko'p olgan mijoz ortiqcha
   // to'lardi: 10 ta 0.7 kg mahsulot = 200 000 o'rniga, 7 kg = 105 000 so'm.
   // Savatdagi narx shu sababli mahsulot sahifasidagidan faqat kamayadi.
+  // Mahsulot narxlarida avto kargo allaqachon bor. Avia tanlansa — faqat farqi qo'shiladi.
   function cartTotals(items, type) {
-    var goods = 0, weight = 0, perItemService = 0;
+    var goods = 0, weight = 0, perItemService = 0, aviaDiff = 0;
     (items || []).forEach(function (it) {
-      var b = breakdown(it.p, type);
-      goods += (it.p.china + b.cargo) * it.q;
+      var b = breakdown(it.p, "avto");
+      goods += b.price * it.q;
       weight += it.p.weight * it.q;
       perItemService += b.service * it.q;
+      aviaDiff += (b.cargoAvia - b.cargoAvto) * it.q;
     });
     var service = (items && items.length) ? serviceFee(weight) : 0;
+    var extra = type === "avia" ? aviaDiff : 0;
     return {
       goods: goods, weight: weight, service: service,
-      total: goods + service,
+      aviaDiff: aviaDiff, extra: extra,
+      total: goods + extra + service,
       saved: Math.max(0, perItemService - service)
     };
   }
@@ -1239,6 +1245,8 @@
       service_rule_a: "1 kg gacha —", service_rule_b: "1 kg dan ortiq — har kg uchun",
       cargo_title: "Kargo turi", cargo_avto: "Avto kargo", cargo_avia: "Avia kargo",
       cargo_days_suffix: "kun", cargo_with_avia: "Avia kargo bilan",
+      cargo_included: "narxga kiritilgan", cargo_avia_extra: "Avia kargo (tezroq)", pc_price: "Narxi",
+      pc_cart_note: "Narxga avto kargo kiritilgan. Avia kargo va Savat xizmati (buyurtmaga bir marta) savatda qo'shiladi.",
       cargo_avto_hint: "Arzonroq, biroz sekinroq", cargo_avia_hint: "Tezroq yetkazib berish",
       co_saved: "Birga olganingiz uchun tejadingiz",
       service_cart_note: "Xizmat haqi butun savatga bir marta olinadi. Bir nechta mahsulot olsangiz, umumiy og'irlik bo'yicha qayta hisoblanadi va arzonlashadi.",
@@ -1334,6 +1342,8 @@
       service_rule_a: "до 1 кг —", service_rule_b: "свыше 1 кг — за каждый кг",
       cargo_title: "Тип карго", cargo_avto: "Авто карго", cargo_avia: "Авиа карго",
       cargo_days_suffix: "дней", cargo_with_avia: "С авиа карго",
+      cargo_included: "включено в цену", cargo_avia_extra: "Авиа карго (быстрее)", pc_price: "Цена",
+      pc_cart_note: "Авто карго уже в цене. Авиа карго и сервисный сбор Savat (один раз за заказ) добавляются в корзине.",
       cargo_avto_hint: "Дешевле, чуть дольше", cargo_avia_hint: "Быстрая доставка",
       co_saved: "Вы сэкономили, заказав вместе",
       service_cart_note: "Сервисный сбор берётся один раз за весь заказ. При нескольких товарах он пересчитывается по общему весу и становится дешевле.",
@@ -1661,7 +1671,7 @@ function GlobalSearch({ words, lang, cat }) {
               <div className="ps-item gl-item" key={it.id}>
                 <img src={it.img} alt="" referrerPolicy="no-referrer" />
                 <div>{ru ? it.name_ru : it.name_uz}</div>
-                <b>≈ {fmt(bd(p).total)} {L.unit}</b>
+                <b>≈ {fmt(bd(p).price)} {L.unit}</b>
                 <span className="gl-sold" title={ru ? "Цена в Китае + карго + сервис" : "Xitoy narxi + kargo + xizmat"}>¥{it.yuan} → {fmt(it.china)} + {ru ? "карго" : "kargo"}{it.sold_label ? " · 🇨🇳 " + it.sold_label : ""}</span>
                 <button disabled={sent[it.id] === "ok" || sent[it.id] === "…"} onClick={() => order(it)}>{sent[it.id] === "ok" ? L.sentT : sent[it.id] === "…" ? "…" : L.order}</button>
               </div>
@@ -1729,7 +1739,7 @@ function PhotoSearch({ products, onSelect, lang }) {
                   <div className="ps-item" key={p.id} onClick={() => { onSelect(p); setRes(null); }}>
                     {img ? <img src={img} alt="" /> : <span style={{ display: "block", aspectRatio: 1, background: p.tile || "#ede9ff" }} />}
                     <div>{p.name[lang || "uz"]}</div>
-                    <b>{fmt(bd(p).total)} {L.unit}</b>
+                    <b>{fmt(bd(p).price)} {L.unit}</b>
                   </div>
                 );
               })}
@@ -1792,7 +1802,7 @@ function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
                 </div>
                 <div className="sd-info">
                   <div className="sd-name">{p.name[lang||"uz"]}</div>
-                  <div className="sd-price">{fmt(b.total)} {t.unit}</div>
+                  <div className="sd-price">{fmt(b.price)} {t.unit}</div>
                 </div>
               </div>
             );
@@ -1881,7 +1891,7 @@ function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
         <div className="card-foot">
           <div>
             <span className="card-was">{fmt(b.market)}</span>
-            <span className="card-price">{fmt(b.total)} <small>{t.unit}</small></span>
+            <span className="card-price">{fmt(b.price)} <small>{t.unit}</small></span>
           </div>
           {qty > 0 ? (
             <div className="stepper" onClick={stop}>
@@ -1961,7 +1971,7 @@ function Why({ t }) {
 }
 
 /* ---- Kargo turi tanlash (savat va rasmiylashtirishda) ---- */
-function CargoPicker({ t, value, onChange, weight }) {
+function CargoPicker({ t, value, onChange, weight, aviaDiff }) {
   const D2 = window.SAVAT;
   const opts = [
     { id: "avto", label: t.cargo_avto, hint: t.cargo_avto_hint, ic: <I.truck style={{ width: 18, height: 18 }} /> },
@@ -1979,7 +1989,9 @@ function CargoPicker({ t, value, onChange, weight }) {
               <b>{o.label}</b>
               <small>{D2.cargoDays(o.id)} {t.cargo_days_suffix} · {o.hint}</small>
             </span>
-            <span className="cargo-sum">{D2.fmt(D2.cargoFee(weight, o.id))} <small>{t.unit}</small></span>
+            <span className="cargo-sum">{o.id === "avto"
+              ? <small style={{ fontWeight: 700, color: "#12a150" }}>{t.cargo_included}</small>
+              : <>+{D2.fmt(aviaDiff != null ? aviaDiff : D2.cargoFee(weight, "avia") - D2.cargoFee(weight, "avto"))} <small>{t.unit}</small></>}</span>
           </button>
         );
       })}
@@ -2397,7 +2409,7 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemo
       const b = AC_D.breakdown(it.p, cargoType);
       const imgs = it.p.image_urls && it.p.image_urls.length ? it.p.image_urls : (it.p.image_url ? [it.p.image_url] : []);
       // price = mahsulot + kargo (xizmat haqi butun buyurtmaga alohida qo'shiladi)
-      return { id: it.p.id, name_uz: it.p.name.uz, name_ru: it.p.name.ru, qty: it.q, price: it.p.china + b.cargo, variant: it.variant || "", image_url: it.selectedImg || imgs[0] || null };
+      return { id: it.p.id, name_uz: it.p.name.uz, name_ru: it.p.name.ru, qty: it.q, price: b.price, variant: it.variant || "", image_url: it.selectedImg || imgs[0] || null };
     });
     onPlace({ num, total, count, items: orderItems, region, city, address, phone, comment, pay, cargo_type: cargoType });
   };
@@ -2468,7 +2480,7 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemo
         <aside className="co-side">
           <div className="co-summary">
             <h3 className="co-h" style={{ marginBottom: 14 }}>{t.co_summary}</h3>
-            <CargoPicker t={t} value={cargoType} onChange={onCargoType} weight={totals.weight} />
+            <CargoPicker t={t} value={cargoType} onChange={onCargoType} weight={totals.weight} aviaDiff={totals.aviaDiff} />
             <div className="co-items">
               {items.map((it) => {
                 const b = AC_D.breakdown(it.p, cargoType);
@@ -2484,10 +2496,10 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemo
                           <button onClick={() => onQty(it.p.id, it.variant, 1)}><AC_I.plus style={{ width: 14, height: 14 }} /></button>
                         </div>
                       ) : (
-                        <span className="co-item-qty">{it.q} × {AC_D.fmt(it.p.china + b.cargo)} {t.unit}</span>
+                        <span className="co-item-qty">{it.q} × {AC_D.fmt(b.price)} {t.unit}</span>
                       )}
                     </div>
-                    <span className="co-item-sum">{AC_D.fmt((it.p.china + b.cargo) * it.q)}</span>
+                    <span className="co-item-sum">{AC_D.fmt(b.price * it.q)}</span>
                     {onRemove && (
                       <button className="co-item-rm" onClick={() => onRemove(it.p.id, it.variant)} aria-label="O'chirish">
                         <AC_I.x style={{ width: 15, height: 15 }} />
@@ -2501,6 +2513,7 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemo
               )}
             </div>
             <div className="co-line"><span>{t.co_items} ({count})</span><b>{AC_D.fmt(totals.goods)} {t.unit}</b></div>
+            {totals.extra > 0 && <div className="co-line"><span>{t.cargo_avia_extra}</span><b>+{AC_D.fmt(totals.extra)} {t.unit}</b></div>}
             <div className="co-line">
               <span>{t.pc_service} · {AC_D.weightLabel(totals.weight)}</span>
               <b>{AC_D.fmt(totals.service)} {t.unit}</b>
@@ -3010,7 +3023,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const [thumb, setThumb] = useState(0);
   const [selImg, setSelImg] = useState(null);
   const [open, setOpen] = useState(false);
-  const total = useCountUp(b.total, true);
+  const total = useCountUp(b.price, true);
   const [variants, setVariants] = useState([]);
   const [selVars, setSelVars] = useState({});
 
@@ -3041,7 +3054,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
     { ic: <Ico.plane />, lbl: t.cargo_avia + " · " + D.cargoDays("avia") + " " + t.cargo_days_suffix, val: b.cargoAvia },
     { ic: <Ico.shield />, lbl: t.pc_service, val: b.service },
   ];
-  const totalAvia = p.china + b.cargoAvia + b.service;
+  const aviaExtra = b.cargoAvia - b.cargoAvto;
 
   return (
     <div className="pd wrap up">
@@ -3069,29 +3082,25 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
             <span>{t.weight}: <b>{wLabel}</b></span>
           </div>
 
-          {/* price calculator */}
+          {/* price — yetkazib berish narxga kiritilgan; avia va xizmat haqi savatda */}
           <div className="calc">
-            <div className="calc-h"><h3>{t.pc_title}</h3></div>
-            {rows.map((r, i) => (
-              <div className="calc-row" key={i}>
-                <span className="lbl"><span className="ic" style={{ color: p.accent }}>{r.ic}</span>{r.lbl}</span>
-                <span className="val">{D.fmt(r.val)} {t.unit}</span>
-              </div>
-            ))}
-            <div className="calc-total">
-              <div className="was">{t.pc_market}: <s>{D.fmt(b.market)} {t.unit}</s></div>
+            <div className="calc-total" style={{ marginTop: 0 }}>
+              {b.market > 0 && <div className="was">{t.pc_market}: <s>{D.fmt(b.market)} {t.unit}</s></div>}
               <div className="now-row">
-                <span className="now-lbl">{t.pc_total}</span>
+                <span className="now-lbl">{t.pc_price}</span>
                 <span className="now">{D.fmt(total)} <small>{t.unit}</small></span>
               </div>
-              <div className="calc-save"><Ico.flame style={{ width: 15, height: 15 }} />{t.pc_save} {D.fmt(b.save)} {t.unit}</div>
-              <div className="calc-row" style={{ marginTop: 10, borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-                <span className="lbl"><span className="ic"><Ico.plane /></span>{t.cargo_with_avia}</span>
-                <span className="val"><b>{D.fmt(totalAvia)} {t.unit}</b></span>
-              </div>
-              <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ink-3)", margin: "10px 0 0" }}>{t.service_cart_note}</p>
+              {b.save > 0 && <div className="calc-save"><Ico.flame style={{ width: 15, height: 15 }} />{t.pc_save} {D.fmt(b.save)} {t.unit}</div>}
             </div>
-
+            <div className="calc-row" style={{ marginTop: 10 }}>
+              <span className="lbl"><span className="ic" style={{ color: "#12a150" }}><Ico.truck /></span>{t.cargo_avto} · {D.cargoDays("avto")} {t.cargo_days_suffix}</span>
+              <span className="val" style={{ color: "#12a150", fontWeight: 700 }}>{t.cargo_included}</span>
+            </div>
+            <div className="calc-row">
+              <span className="lbl"><span className="ic" style={{ color: p.accent }}><Ico.plane /></span>{t.cargo_avia} · {D.cargoDays("avia")} {t.cargo_days_suffix}</span>
+              <span className="val">+{D.fmt(aviaExtra)} {t.unit}</span>
+            </div>
+            <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ink-3)", margin: "10px 0 0" }}>{t.pc_cart_note}</p>
             {/* service explainer */}
             <div className="svc">
               <button className={"svc-q" + (open ? " open" : "")} onClick={() => setOpen(!open)}>
@@ -3178,7 +3187,7 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
                 <div className="ci-media"><Media p={it.p} label="" /></div>
                 <div className="ci-info">
                   <p className="ci-name">{it.p.name[lang]}{it.variant ? <span style={{ color: "var(--ink-3)", fontWeight: 500 }}> · {it.variant}</span> : null}</p>
-                  <span className="ci-price">{D.fmt((it.p.china + b.cargo) * it.q)} <small style={{ fontSize: 12, color: "var(--ink-3)" }}>{t.unit}</small></span>
+                  <span className="ci-price">{D.fmt(b.price * it.q)} <small style={{ fontSize: 12, color: "var(--ink-3)" }}>{t.unit}</small></span>
                   <div>
                     <div className="ci-qty">
                       <button onClick={() => onQty(it.p.id, it.variant, -1)}><Ico.minus style={{ width: 14, height: 14 }} /></button>
@@ -3194,8 +3203,9 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
         </div>
         {items.length > 0 && (
           <div className="drawer-foot">
-            <CargoPicker t={t} value={cargoType} onChange={onCargoType} weight={totals.weight} />
+            <CargoPicker t={t} value={cargoType} onChange={onCargoType} weight={totals.weight} aviaDiff={totals.aviaDiff} />
             <div className="cart-sum-line"><span>{t.co_goods}</span><b>{D.fmt(totals.goods)} {t.unit}</b></div>
+            {totals.extra > 0 && <div className="cart-sum-line"><span>{t.cargo_avia_extra}</span><b>+{D.fmt(totals.extra)} {t.unit}</b></div>}
             <div className="cart-sum-line">
               <span>{t.pc_service} · {D.weightLabel(totals.weight)}</span>
               <b>{D.fmt(totals.service)} {t.unit}</b>

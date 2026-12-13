@@ -110,7 +110,8 @@ function breakdown(p) {
   var total = p.china + cargo + service;
   var save = Math.max(0, p.market - total);
   var pct = p.market > 0 ? Math.max(0, Math.round(save / p.market * 100)) : 0;
-  return { china: p.china, cargo: cargo, service: service, total: total, market: p.market, save: save, pct: pct };
+  // Ko'rsatiladigan narx: mahsulot + avto kargo. Xizmat haqi savatda, buyurtmaga bir marta.
+  return { china: p.china, cargo: cargo, service: service, total: total, price: p.china + cargo, market: p.market, save: save, pct: pct };
 }
 
 function renderProduct(p, variants) {
@@ -146,14 +147,13 @@ function renderProduct(p, variants) {
         (p.sub_uz ? '<p class="sub">'+h(p.sub_uz)+'</p>' : '')+
         '<div class="price-box">'+
           '<div class="price-row">'+
-            '<div class="price-now">'+fmt(b.total)+' <small>so\'m</small></div>'+
+            '<div class="price-now">'+fmt(b.price)+' <small>so\'m</small></div>'+
             (b.pct > 0 ? '<div class="save-chip">−'+b.pct+'%</div>' : '')+
           '</div>'+
           (b.pct > 0 ? '<div class="price-was">Bozor narxi: '+fmt(b.market)+' so\'m</div>' : '')+
           '<div class="breakdown">'+
-            '<div class="bd-row"><span>🏭 Zavod narxi</span><b>'+fmt(p.china)+' so\'m</b></div>'+
-            '<div class="bd-row"><span>🚚 Kargo</span><b>'+fmt(b.cargo)+' so\'m</b></div>'+
-            '<div class="bd-row"><span>⚙️ Xizmat</span><b>'+fmt(b.service)+' so\'m</b></div>'+
+            '<div class="bd-row"><span>🚚 Avto kargo</span><b style="color:#12a150">narxga kiritilgan</b></div>'+
+            '<div class="bd-row" style="font-size:12px;color:#8a849c"><span>Avia kargo va Savat xizmati savatda qo\'shiladi</span></div>'+
           '</div>'+
         '</div>'+
         varHtml+
