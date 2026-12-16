@@ -2009,6 +2009,9 @@ function aiStep(step) {
       var f = aiFinal(parseFloat(r.price_cny) || 0, aiWeight(r));
       return f <= step.max * 1.1 && f >= (step.min || 0) * 0.8;
     }).slice(0, step.take || 12);
+    // Tanlanmagan qolganlari yashirin ro'yxatda to'planib qolmasin
+    var rest = rows.filter(function(r){ return cand.indexOf(r) < 0; }).map(function(r){ return r.id; });
+    if(rest.length) pqSetStatus(rest, "rejected").catch(function(){});
     if(!cand.length) { aiLog("   — mos nomzod yo'q"); return 0; }
     var need = cand.filter(function(r){ return !r.detail; });
     return pqDetails(need.map(function(r){ return r.ext_id; }), function(sec, label){ var el = document.getElementById("aiTick"); if(el) el.textContent = "tafsilot" + (label || "") + " " + sec + " s"; })
@@ -2097,7 +2100,7 @@ function renderAutoBox(cont) {
   box.className = "import-box";
   box.innerHTML = '<h3>🤖 Avto-import (Taobao)</h3>' +
     '<p style="font-size:13px;color:var(--ink-3)">Reja bo\'yicha tortadi, rang/o\'lcham/rasm/narxni tekshiradi va mos kelganini o\'zi saytga chiqaradi.</p>' +
-    '<textarea id="aiPlan" style="width:100%;height:90px;font-family:monospace;font-size:11px">' + h(JSON.stringify(AI_DEFAULT_PLAN)) + '</textarea>' +
+    '<details><summary style="font-size:12px;cursor:pointer">Reja (' + AI_DEFAULT_PLAN.length + ' qadam)</summary><textarea id="aiPlan" style="width:100%;height:90px;font-family:monospace;font-size:11px">' + h(JSON.stringify(AI_DEFAULT_PLAN)) + '</textarea></details>' +
     '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="aiLimit" type="number" value="50" style="width:80px"> ta gacha ' +
     '<button class="btn" id="aiGo">▶ Boshlash</button> <b id="aiState">IDLE</b> <span id="aiTick" style="font-size:12px;color:#888"></span></div>' +
     '<input id="aiFixIds" placeholder="tuzatish: 38:1059249165328, ..." style="width:70%"> <button class="btn btn-ghost" id="aiFixGo">🔧 Tuzatish</button>' +
