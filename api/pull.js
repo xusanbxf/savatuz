@@ -57,7 +57,7 @@ async function translate(text, to, from) {
   if (!text) return "";
   try {
     const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + (from || "zh-CN") + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(text);
-    const r = await fetch(url);
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
     const d = await r.json();
     return (d && d[0] ? d[0].map((x) => x && x[0]).filter(Boolean).join("") : "") || "";
   } catch (e) { return ""; }
@@ -73,9 +73,9 @@ async function mapLimit(items, limit, fn) {
 // ---------- Apify ----------
 async function runActor(actor, input) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 40000);
+  const timer = setTimeout(() => controller.abort(), 37000);
   try {
-    const r = await fetch("https://api.apify.com/v2/acts/" + actor + "/run-sync-get-dataset-items?timeout=38&token=" + encodeURIComponent(APIFY_TOKEN), {
+    const r = await fetch("https://api.apify.com/v2/acts/" + actor + "/run-sync-get-dataset-items?timeout=35&token=" + encodeURIComponent(APIFY_TOKEN), {
       method: "POST", signal: controller.signal, headers: { "content-type": "application/json" }, body: JSON.stringify(input),
     });
     if (!r.ok) {
@@ -127,13 +127,13 @@ async function fromPdd(keyword, count, minPrice, maxPrice) {
 }
 
 // ---------- AI (text) ----------
-async function aiText(system, user, maxTokens) {
+async function aiText(system, user, maxTokens, timeoutMs) {
   const altBase = clean(process.env.AI_BASE_URL).replace(/\/+$/, "");
   const altKey = clean(process.env.AI_API_KEY);
   const altModel = clean(process.env.AI_MODEL);
   const antKey = clean(process.env.ANTHROPIC_API_KEY);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 50000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 50000);
   try {
     if (altBase && altKey && altModel) {
       const r = await fetch(altBase + "/chat/completions", {
@@ -165,7 +165,7 @@ async function guessWeights(titles) {
   const system = 'For each numbered Chinese product title, guess the realistic shipping weight of ONE unit in kg incl. packaging, its category and whether it is bulky. ' +
     'Reply with ONLY a JSON array, same order and length, no markdown: [{"w":0.3,"cat":"tech","bulky":false}, ...]. ' +
     'cat is one of "tech" | "shoes" | "fashion" | "home". bulky = large/heavy/awkward items (furniture, big appliances, anything over about 2 kg). Round weights up when unsure.';
-  const arr = jsonArray(await aiText(system, titles.map((t, i) => (i + 1) + ". " + t).join("\n"), 40 * titles.length + 200));
+  const arr = jsonArray(await aiText(system, titles.map((t, i) => (i + 1) + ". " + t).join("\n"), 40 * titles.length + 200, 15000));
   return titles.map((_, i) => arr[i] || {});
 }
 
