@@ -1435,8 +1435,8 @@
       auth_continue: "Davom etish", auth_logout: "Chiqish",
       auth_hello: "Salom", auth_note: "Davom etish orqali foydalanish shartlariga rozilik bildirasiz.",
       auth_err_name: "Ismingizni kiriting", auth_err_phone: "To'g'ri raqam kiriting",
-      auth_code_way: "Tasdiqlash kodi faqat Telegram orqali keladi.",
-      auth_code_check: "Kodni Telegramingizdan tekshiring.",
+      auth_code_way: "Tasdiqlash kodi Telegram orqali keladi. Telegram bo'lmasa, SMS orqali keladi.",
+      auth_code_check: "Kodni Telegram yoki SMS xabarlaringizdan tekshiring.",
       // checkout
       checkout: "Rasmiylashtirish",
       co_login_req_t: "Raqamingizni tasdiqlang",
@@ -1545,8 +1545,8 @@
       auth_continue: "Продолжить", auth_logout: "Выйти",
       auth_hello: "Привет", auth_note: "Продолжая, вы соглашаетесь с условиями использования.",
       auth_err_name: "Введите имя", auth_err_phone: "Введите верный номер",
-      auth_code_way: "Код подтверждения придёт только в Telegram.",
-      auth_code_check: "Проверьте ваш Telegram.",
+      auth_code_way: "Код подтверждения придёт в Telegram. Если Telegram нет, придёт по SMS.",
+      auth_code_check: "Проверьте Telegram или SMS.",
       // checkout
       checkout: "Оформить заказ",
       co_login_req_t: "Подтвердите номер",
@@ -2487,7 +2487,7 @@ const OTP_MAX_TRIES = 5;     // bitta kodga nechta noto'g'ri urinish
 // Prelude orqali kod yuborilganda: foydalanuvchi kiritgan HAR BIR kodni (to'g'ri yoki noto'g'ri)
 // Prelude'ga /v2/verification/check orqali bildiramiz (prelude-confirm funksiyasi), Prelude shartlari shunday.
 // Kodni baribir Supabase tekshiradi. Funksiya Supabase'ga qo'yilgach true qilinadi.
-const PRELUDE_CONFIRM = false;
+const PRELUDE_CONFIRM = true;
 const preludeConfirm = (phoneDigits, code, anonKey) => {
   if (!PRELUDE_CONFIRM) return;
   fetch("/api/sb/functions/v1/prelude-confirm", { method: "POST", headers: { "apikey": anonKey, "Authorization": "Bearer " + anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ phone: phoneDigits, code }) }).catch(() => {});
@@ -2530,13 +2530,13 @@ function PhoneLoginForm({ t, onAuth }) {
     if (!ok) {
       const msg = (d && (d.msg || d.error_description || d.message)) || "";
       if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
-      else setErr(/Telegram|O'zbekiston/.test(msg) ? msg : "Kod faqat Telegram orqali yuboriladi. Bu raqamda Telegram ochilganini tekshiring.");
+      else setErr(/O'zbekiston/.test(msg) ? msg : "Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
       return;
     }
     sessionStorage.setItem(key, String(sent + 1));
     setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
     setStep("code");
-    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi. Kelmasa, bu raqamda Telegram ochilganini tekshiring.");
+    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi, Telegram bo'lmasa SMS orqali.");
   };
   const doVerifyPhone = async () => {
     const code = otp.replace(/\D/g, "");
@@ -2712,7 +2712,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
     setName(""); setEmail(""); setPassword(""); setOtp("");
   };
 
-  // Telefon raqamga kod yuborish (faqat Telegram — serverdagi send-sms hook)
+  // Telefon raqamga kod yuborish (Prelude: Telegram, bo'lmasa SMS — serverdagi send-sms hook)
   const phoneDigits = phone.replace(/\D/g, "");
   const doSendCode = async () => {
     if (!phoneValid(phone)) { setErr("Telefon raqamni to'liq kiriting"); return; }
@@ -2726,13 +2726,13 @@ function AuthModal({ open, t, onClose, onAuth }) {
     if (!ok) {
       const msg = (d && (d.msg || d.error_description || d.message)) || "";
       if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
-      else setErr(/Telegram|O'zbekiston/.test(msg) ? msg : "Kod faqat Telegram orqali yuboriladi. Bu raqamda Telegram ochilganini tekshiring.");
+      else setErr(/O'zbekiston/.test(msg) ? msg : "Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
       return;
     }
     sessionStorage.setItem(key, String(sent + 1));
     setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
     setTab("phone-code");
-    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi. Kelmasa, bu raqamda Telegram ochilganini tekshiring.");
+    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi, Telegram bo'lmasa SMS orqali.");
   };
   const doVerifyPhone = async () => {
     const code = otp.replace(/\D/g, "");

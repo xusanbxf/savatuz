@@ -11,10 +11,10 @@
 //        makes a new call), and this hook only delivers it, never reuses one;
 //      - /v2/verification/check on every code the user types: the site calls the
 //        prelude-confirm function on each entry, right or wrong.
-//   2. Telegram Gateway directly (~$0.01 per delivered code; needs a topped-up balance).
-//   3. SMS through Eskiz.uz, only for numbers that have no Telegram.
-// Each channel turns on only when its secrets are set, so the function can go
-// live with Telegram alone and get SMS later.
+//   2. SMS through Eskiz.uz, only if its secrets are set (not set today).
+// Telegram Gateway directly (viaTelegram below) is kept in the file but is NOT
+// called: its balance is empty and topping it up needs $100 via Fragment, so
+// codes to other people's numbers failed (Dec 16). Prelude handles Telegram now.
 //
 // Secrets (Supabase > Edge Functions > Secrets):
 //   SEND_SMS_HOOK_SECRET      the secret Supabase shows when you enable the hook ("v1,whsec_...")
@@ -147,7 +147,6 @@ Deno.serve(async (req) => {
   if (!/^\d{4,8}$/.test(code)) return fail("bad code", 400);
 
   if (await viaPrelude(phone, code)) return json(200, {});
-  if (await viaTelegram(phone, code)) return json(200, {});
   if (await viaEskiz(phone, code)) return json(200, {});
-  return fail("Kod faqat Telegram orqali yuboriladi. Bu raqamda Telegram ochilganini tekshiring yoki birozdan keyin qayta urinib ko'ring.");
+  return fail("Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
 });
