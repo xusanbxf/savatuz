@@ -136,7 +136,19 @@ async function shape(row) {
   const gallery = (Array.isArray(row.images) && row.images.length ? row.images : [row.imageUrl]).filter(Boolean).map(https);
   const extra = (Array.isArray(row.descriptionImages) ? row.descriptionImages : []).map(https).filter((u) => !gallery.includes(u));
   const prices = variants.map((v) => parseFloat(v.price)).filter((p) => p > 0);
+  // Real sales / rating from the shop page (field names differ between scraper versions)
+  const num = (...vals) => { for (const v of vals) { const n = parseFloat(String(v == null ? "" : v).replace(/[^\d.]/g, "")); if (n > 0) return n; } return 0; };
+  let sold = num(row.sold, row.soldCount, row.sales, row.salesCount, row.totalSold, row.sellCount, row.sold30d);
+  const soldText = String(row.soldLabel || row.sold30dLabel || row.salesText || "");
+  if (!sold && /万/.test(soldText)) sold = Math.round(parseFloat(soldText.replace(/[^\d.]/g, "")) * 10000) || 0;
+  let rating = num(row.rating, row.score, row.itemScore, row.ratingScore, row.averageRating);
+  if (rating > 5 && rating <= 100) rating = rating / 20;   // some shops give 0-100
+  if (!(rating >= 1 && rating <= 5)) rating = 0;
+  const reviews = num(row.commentCount, row.reviewCount, row.reviewsCount, row.rateCount, row.totalReviews);
   return {
+    sold: Math.round(sold) || 0,
+    rating: rating ? Math.round(rating * 10) / 10 : null,
+    reviews: Math.round(reviews) || 0,
     images: gallery.slice(0, 10),      // product gallery — shown selected in the admin review
     extra: extra.slice(0, 16),         // description pictures (size charts, promo text) — shown unselected
     price_min: prices.length ? Math.min.apply(null, prices) : parseFloat(row.price) || null,

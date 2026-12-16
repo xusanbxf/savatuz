@@ -466,7 +466,7 @@ function loadOrders() {
           '<div class="order-total">'+fmt(o.total)+' so\'m</div>'+
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
             '<select class="status '+statusClass(o.status)+'" data-id="'+o.id+'">'+opts+'</select>'+
-            '<button class="btn btn-sm btn-danger" onclick="deleteOrder('+o.id+',\''+h(o.order_num)+'\')" style="flex:none">O\'chirish</button>'+
+            '<button class="btn btn-sm btn-danger" onclick="deleteOrder('+o.id+',\''+encodeURIComponent(o.order_num||'').replace(/'/g,'%27')+'\')" style="flex:none">O\'chirish</button>'+
           '</div>'+
         '</div>'+
         '<div class="order-body">'+
@@ -581,8 +581,8 @@ function loadProducts(highlightName) {
             '<div class="prod-sub">'+h(p.sub_uz||"")+'</div>'+
             '<div class="prod-prices">Xitoy: <b>'+fmt(p.china)+'</b> | Biz: <b>'+fmt(p.market)+'</b> so\'m | '+p.weight+' kg</div>'+
             '<div class="prod-actions">'+
-              '<button class="btn btn-sm btn-ghost" onclick="editProduct(\''+encodeURIComponent(JSON.stringify(p))+'\')">Tahrirlash</button>'+
-              '<button class="btn btn-sm btn-danger" onclick="deleteProduct('+p.id+',\''+h(p.name_uz)+'\')">O\'chirish</button>'+
+              '<button class="btn btn-sm btn-ghost" onclick="editProduct(\''+encodeURIComponent(JSON.stringify(p)).replace(/'/g,'%27')+'\')">Tahrirlash</button>'+
+              '<button class="btn btn-sm btn-danger" onclick="deleteProduct('+p.id+',\''+encodeURIComponent(p.name_uz||'').replace(/'/g,'%27')+'\')">O\'chirish</button>'+
             '</div>'+
           '</div>';
         }).join("")+
@@ -658,6 +658,9 @@ function editProduct(pEnc) {
 }
 
 function deleteProduct(id, name) {
+  // Nom URL-kodlangan holda keladi: o'zbekcha nomdagi apostrof (po'lat, o'yinchoq) onclick'ni buzmasligi uchun
+  try { name = decodeURIComponent(name); } catch(e) {}
+  name = h(name);
   showConfirm({
     icon: "🗑️",
     title: "Mahsulotni o'chirish",
@@ -1375,6 +1378,8 @@ function saveProduct(id) {
 
 
 function deleteOrder(id, num) {
+  try { num = decodeURIComponent(num); } catch(e) {}
+  num = h(num);
   showConfirm({
     icon: "📦",
     title: "Buyurtmani o'chirish",
@@ -1751,7 +1756,7 @@ function pqPublishRun(rows, need) {
       var extra = (d && d.extra) || [];
       var imgs = gallery.map(function(u){ return { url: u, on: true }; })
         .concat(extra.map(function(u){ return { url: u, on: false, extra: true }; }));
-      return { row: r, yuan: yuan, imgs: imgs, variants: d ? d.variants : [],
+      return { row: r, yuan: yuan, imgs: imgs, variants: d ? d.variants : [], det: d,
         name_uz: nm.name_uz || r.name_uz || r.name_cn, name_ru: nm.name_ru || r.name_ru || r.name_cn,
         sub_uz: nm.sub_uz || "", sub_ru: nm.sub_ru || "" };
     });
@@ -1833,8 +1838,10 @@ function pqSave(plans) {
       china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
       weight: parseFloat(r.weight) || PQ_DEF_W[r.cat] || 0.5, cat: r.cat || "home",
       image_url: imgs[0] || null, image_urls: imgs.length ? imgs : null,
-      tile: "#ede4ff", accent: "#6c2bd9", rating: 4.5, sold: 0, days: 12, hit: false,
-      china_sold: parseInt(r.sold) || 0   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
+      // Reyting: do'kon sahifasidan haqiqiysi bo'lsa o'sha; 4.5 = "noma'lum" (saytda ko'rsatilmaydi)
+      tile: "#ede4ff", accent: "#6c2bd9", rating: (p.det && p.det.rating) || 4.5, sold: 0, days: 12, hit: false,
+      // Xitoyda sotilgani: qidiruvdagi va mahsulot sahifasidagi sondan kattasi
+      china_sold: Math.max(parseInt(r.sold) || 0, (p.det && parseInt(p.det.sold)) || 0)   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
     };
   });
   var warn = "";
