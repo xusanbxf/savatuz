@@ -184,7 +184,51 @@
 
   /* ===== HERO ===== */
   .hero { padding: 56px 0 48px; }
-  .hero-grid { display: grid; grid-template-columns: 1fr; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: 48px; align-items: center; }
+
+  /* Hero showcase: featured product */
+  .hero-show { position: relative; justify-self: end; width: 100%; max-width: 420px; }
+  .hero-show::before {
+    content: ""; position: absolute; inset: 8% -6% -6% 10%; border-radius: 32px;
+    background: linear-gradient(135deg, rgba(123,79,255,.16), rgba(245,182,56,.14));
+    filter: blur(2px); z-index: 0;
+  }
+  .hero-show-card {
+    position: relative; z-index: 1; background: #fff; border: 1px solid var(--line, #ece9e2);
+    border-radius: 24px; padding: 12px; box-shadow: 0 24px 60px -28px rgba(40,24,110,.35);
+    cursor: pointer; transition: transform .25s;
+  }
+  .hero-show-card:hover { transform: translateY(-3px); }
+  .hero-show-media {
+    position: relative; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(135deg, #f1ecff, #fff4e0);
+  }
+  .hero-show-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero-show-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--brand); }
+  .hero-show-fallback svg { width: 72px; height: 72px; opacity: .85; }
+  .hero-show-media .badge-disc { position: absolute; top: 12px; left: 12px; z-index: 2; }
+  .hero-show-hit {
+    position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 4px;
+    background: #fff; color: var(--hot, #ff4d4f); font-weight: 800; font-size: 11px; letter-spacing: .04em;
+    padding: 5px 9px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  }
+  .hero-show-body { display: flex; align-items: center; gap: 12px; padding: 14px 6px 4px; }
+  .hero-show-info { flex: 1; min-width: 0; }
+  .hero-show-name { font-weight: 600; font-size: 14.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 3px; }
+  .hero-show-price { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--ink); letter-spacing: -.02em; }
+  .hero-show-price small { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-left: 2px; }
+  .hero-show-was { font-size: 12.5px; color: var(--ink-3); text-decoration: line-through; margin-right: 6px; }
+  .hero-show-go {
+    flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--brand); color: #fff;
+    display: grid; place-items: center; box-shadow: var(--sh-brand);
+  }
+  .hero-show-go svg { width: 18px; height: 18px; }
+  .hero-show-chip {
+    position: absolute; z-index: 2; left: -22px; bottom: 74px; display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; border-radius: 14px; padding: 9px 13px 9px 9px; font-size: 12.5px; font-weight: 600; color: var(--ink);
+    box-shadow: 0 12px 30px -12px rgba(20,20,40,.28);
+  }
+  .hero-show-chip .ftr-ic { width: 28px; height: 28px; }
 
   .hero-left {
     background: none; border: none; border-radius: 0;
@@ -827,7 +871,8 @@
 
   /* ===== RESPONSIVE ===== */
   @media (max-width: 980px) {
-    .hero-grid { grid-template-columns: 1fr; }
+    .hero-grid { grid-template-columns: 1fr; gap: 28px; }
+    .hero-show { justify-self: start; max-width: 360px; }
     .pd-grid { grid-template-columns: 1fr; }
     .pd-gallery { position: static; }
     .grid { grid-template-columns: repeat(3, 1fr); }
@@ -858,6 +903,16 @@
     .btn-primary, .btn-ghost { width: 100%; justify-content: center; height: 46px; font-size: 14px; }
     .hero-ticker { padding: 12px 14px; }
     .hero-ticker-num { font-size: 22px; }
+    .hero-show { max-width: none; }
+    .hero-show::before { display: none; }
+    .hero-show-card { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; box-shadow: 0 10px 30px -18px rgba(40,24,110,.35); }
+    .hero-show-media { width: 96px; flex: none; border-radius: 12px; }
+    .hero-show-media .badge-disc { top: 6px; left: 6px; font-size: 10.5px; padding: 3px 6px; }
+    .hero-show-hit, .hero-show-chip { display: none; }
+    .hero-show-body { flex: 1; min-width: 0; padding: 0; }
+    .hero-show-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13.5px; }
+    .hero-show-price { font-size: 17px; }
+    .hero-show-go { width: 38px; height: 38px; }
     .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .card { border-radius: 12px; }
     .card-body { padding: 11px 11px 13px; }
@@ -1847,7 +1902,7 @@ function Hero({ t, lang, product, onView, onAdd }) {
   return (
     <section className="hero">
       <div className="wrap hero-grid">
-        <div className="hero-left up hero-left-solo">
+        <div className="hero-left up">
           <span className="kicker"><span className="dot" />{t.hero_kicker}</span>
           <h1 className="hero-h1">{t.hero_title}</h1>
           <p className="hero-lead">{t.hero_lead}</p>
@@ -1865,8 +1920,50 @@ function Hero({ t, lang, product, onView, onAdd }) {
             <button className="btn-ghost" onClick={() => onView(product)}>{t.hero_secondary}</button>
           </div>
         </div>
+        <HeroShowcase t={t} lang={lang} product={product} onView={onView} />
       </div>
     </section>
+  );
+}
+
+/* ---- Hero showcase: the week's featured product ---- */
+function HeroShowcase({ t, lang, product, onView }) {
+  const p = product;
+  const imgs = (p.image_urls && p.image_urls.length) ? p.image_urls : (p.image_url ? [p.image_url] : []);
+  const [imgIdx, setImgIdx] = useState(0);
+  useEffect(() => { setImgIdx(0); }, [p.id]);
+  const src = imgs[imgIdx];
+  const b = breakdown(p);
+  return (
+    <div className="hero-show up">
+      <div className="hero-show-card" onClick={() => onView(p)} role="button" tabIndex={0}
+        onKeyDown={(e) => { if (e.key === "Enter") onView(p); }}>
+        <div className="hero-show-media">
+          {src ? (
+            <img src={src} alt={p.name[lang]} loading="eager" decoding="async"
+              onError={() => setImgIdx((i) => i + 1)} />
+          ) : (
+            <div className="hero-show-fallback"><I.basket /></div>
+          )}
+          {b.pct > 0 && <span className="badge-disc">−{b.pct}%</span>}
+          <span className="hero-show-hit"><I.flame style={{ width: 12, height: 12 }} />HIT</span>
+        </div>
+        <div className="hero-show-body">
+          <div className="hero-show-info">
+            <p className="hero-show-name">{p.name[lang]}</p>
+            <div>
+              {b.pct > 0 && <span className="hero-show-was">{fmt(b.market)}</span>}
+              <span className="hero-show-price">{fmt(b.price)}<small>{t.unit}</small></span>
+            </div>
+          </div>
+          <span className="hero-show-go"><I.arrow /></span>
+        </div>
+      </div>
+      <div className="hero-show-chip">
+        <span className="ftr-ic" style={{ "--tint": "#14a06b" }}><I.why_truck /></span>
+        {t.why3_d.replace(/\.$/, "")}
+      </div>
+    </div>
   );
 }
 
