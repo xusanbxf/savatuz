@@ -1841,7 +1841,8 @@ function pqSave(plans) {
       // Reyting: do'kon sahifasidan haqiqiysi bo'lsa o'sha; 4.5 = "noma'lum" (saytda ko'rsatilmaydi)
       tile: "#ede4ff", accent: "#6c2bd9", rating: (p.det && p.det.rating) || 4.5, sold: 0, days: 12, hit: false,
       // Xitoyda sotilgani: qidiruvdagi va mahsulot sahifasidagi sondan kattasi
-      china_sold: Math.max(parseInt(r.sold) || 0, (p.det && parseInt(p.det.sold)) || 0)   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
+      china_sold: Math.max(parseInt(r.sold) || 0, (p.det && parseInt(p.det.sold)) || 0),   // saytda "Xitoyda N+ sotilgan" deb ko'rinadi
+      avail: p.avail || null   // har rangda bor o'lchamlar {rang: [o'lcham...]}
     };
   });
   var warn = "";
@@ -1877,10 +1878,237 @@ function pqSave(plans) {
   });
 }
 
+
+// ===== AVTO-IMPORT: kalit so'zlar rejasi bo'yicha Taobao'dan tortadi, sifatini tekshiradi va saytga o'zi chiqaradi =====
+// Qoidalar (Husan): saytdagi yakuniy narx (mahsulot + avto kargo) bo'yicha: ko'pi 100 000 dan arzon, ko'pi 50 000 dan arzon,
+// 100–150 ming faqat yaxshi sotilganlar, 150 mingdan qimmati faqat texnika va uy jihozlari.
+// Sifat: rangi bo'lsa har rangning o'z rasmi bo'lishi shart (bir xil rasmli ranglar birlashtiriladi), kiyim/oyoq kiyimda o'lcham shart,
+// kamida 3 ta rasm, reyting 4.5 dan past emas. Asosiy rasm — birinchi rangning rasmi (odatda yozuvsiz toza surat).
+var AI_CARGO = 83000;
+var AI_LOG = [];
+var AI_SUM = { pulled: 0, checked: 0, added: 0, bands: { lt50: 0, b50_100: 0, b100_150: 0, gt150: 0 }, rejected: {}, fixed: 0, fixFail: [], ids: [] };
+function aiLog(s) {
+  AI_LOG.push(s); if(AI_LOG.length > 14) AI_LOG.shift();
+  var el = document.getElementById("aiLog"); if(el) el.textContent = AI_LOG.join("\n");
+  var sm = document.getElementById("aiSum"); if(sm) sm.textContent = JSON.stringify(AI_SUM);
+}
+function aiRej(why) { AI_SUM.rejected[why] = (AI_SUM.rejected[why] || 0) + 1; return null; }
+function aiCargo(w) { return Math.round(w * AI_CARGO / 1000) * 1000; }
+function aiWeight(r) { var w = parseFloat(r.weight); return w > 0 ? w : (PQ_DEF_W[r.cat] || 0.5); }
+function aiFinal(yuan, w) { return Math.round(yuan * PQ_RATE / 100) * 100 + aiCargo(w); }
+function aiBand(p) { return p < 50000 ? "lt50" : p < 100000 ? "b50_100" : p <= 150000 ? "b100_150" : "gt150"; }
+function aiJson(url, opts) {
+  return fetch(url, opts).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j && (j.error || j.message)) || r.status); return j; }); });
+}
+function aiHdr() { return {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"}; }
+
+// Tafsilotdan sayt uchun reja: rasmlar, variantlar, narx, rangga mos o'lchamlar. Yaroqsiz bo'lsa null (sababi hisoblanadi).
+function aiShape(r, d, step) {
+  if(!d) return aiRej("tafsilot kelmadi");
+  var cat = step.cat || r.cat || "home";
+  if(d.rating && d.rating < 4.5) return aiRej("reyting past");
+  var gal = (d.images || []).filter(Boolean);
+  var vars = (d.variants || []).filter(function(v){ return v && v.value && !/[一-鿿]{2,}/.test(v.value); });
+  var colors = vars.filter(function(v){ return v.type === "color"; });
+  var sizes = vars.filter(function(v){ return v.type === "size"; });
+  var models = vars.filter(function(v){ return v.type === "model"; });
+  if(colors.some(function(c){ return !c.image; })) return aiRej("rang rasmsiz");
+  // Bir xil rasmli yoki bir xil nomli ranglar — bitta rang (o'lchamlari qo'shiladi)
+  var alias = {}, byImg = {}, byName = {};
+  colors = colors.filter(function(c){
+    var keep = byImg[c.image] || byName[c.value.toLowerCase()];
+    if(keep) { alias[c.value] = keep.value; return false; }
+    byImg[c.image] = c; byName[c.value.toLowerCase()] = c; alias[c.value] = c.value; return true;
+  });
+  // Har rangda Taobao'da bor (omborda) o'lchamlar
+  var avail = null, combos = Array.isArray(d.combos) ? d.combos : [];
+  if(colors.length && sizes.length && combos.length) {
+    avail = {};
+    combos.forEach(function(cz){ var c = alias[cz[0]]; if(!c) return; (avail[c] = avail[c] || []); if(avail[c].indexOf(cz[1]) < 0) avail[c].push(cz[1]); });
+    colors = colors.filter(function(c){ return avail[c.value] && avail[c.value].length; });
+    if(!colors.length) return aiRej("omborda yo'q");
+    var used = {}; colors.forEach(function(c){ avail[c.value].forEach(function(z){ used[z] = 1; }); });
+    sizes = sizes.filter(function(z){ return used[z.value]; });
+  }
+  if((cat === "shoes" || cat === "fashion") && step.needSize !== false && sizes.length < 2) return aiRej("o'lcham yo'q");
+  colors = colors.slice(0, 12);
+  var yuan = d.price_typ || d.price_max || parseFloat(r.price_cny);
+  if(!(yuan > 0)) return aiRej("narx yo'q");
+  var w = aiWeight(r);
+  var fin = aiFinal(yuan, w);
+  if(fin > step.max || fin < (step.min || 0)) return aiRej("narx chegaradan tashqari");
+  if(fin > 150000 && cat !== "tech" && cat !== "home") return aiRej("150k+ kiyim");
+  return { row: Object.assign({}, r, { cat: cat, weight: w }), yuan: yuan, fin: fin, gal: gal,
+    colors: colors, sizes: sizes.slice(0, 30), models: colors.length || sizes.length ? [] : models.slice(0, 16), avail: avail, det: d };
+}
+
+// AI ko'zi: yozuvli/muhrli rasmlarni va rasmi boshqa mahsulot yoki boshqa rangdagi ranglarni olib tashlaydi.
+// Asosiy (birinchi) rasm — birinchi toza rang rasmi, shu rang saytda oldindan tanlangan bo'ladi.
+function aiVet(plans) {
+  var chunks = []; for(var k = 0; k < plans.length; k += 4) chunks.push(plans.slice(k, k + 4));
+  return chunks.reduce(function(pr, ch){ return pr.then(function(){
+    var items = ch.map(function(p){
+      var cand = []; p.colors.slice(0, 5).forEach(function(c){ if(cand.indexOf(c.image) < 0) cand.push(c.image); });
+      p.gal.forEach(function(u){ if(cand.length < 8 && cand.indexOf(u) < 0) cand.push(u); });
+      p._cand = cand;
+      return { images: cand, colors: p.colors.map(function(c){ return { value: c.value, image: c.image }; }) };
+    });
+    return aiJson("/api/detail", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ action: "vet", items: items }) })
+      .then(function(j){ ch.forEach(function(p, i){ p._vet = (j.results || [])[i] || { error: "javob yo'q" }; }); },
+            function(e){ ch.forEach(function(p){ p._vet = { error: e.message }; }); });
+  }); }, Promise.resolve()).then(function(){
+    return plans.map(function(p){
+      var v = p._vet;
+      if(!v || v.error) return aiRej("AI tekshiruv xato");
+      var textImg = {}; (v.text || []).forEach(function(i){ if(p._cand[i]) textImg[p._cand[i]] = 1; });
+      var badCol = {}; (v.bad || []).forEach(function(i){ badCol[i] = 1; });
+      var colors = p.colors.filter(function(c, i){ return !badCol[i]; });
+      if(p.colors.length && !colors.length) return aiRej("rang rasmi mos emas");
+      var avail = p.avail;
+      if(avail) {
+        var a2 = {}; colors.forEach(function(c){ a2[c.value] = avail[c.value]; }); avail = a2;
+        var used = {}; colors.forEach(function(c){ (avail[c.value] || []).forEach(function(z){ used[z] = 1; }); });
+        p.sizes = p.sizes.filter(function(z){ return used[z.value]; });
+        if((p.row.cat === "shoes" || p.row.cat === "fashion") && p.sizes.length < 2) return aiRej("o'lcham yo'q");
+      }
+      var imgs = [];
+      colors.forEach(function(c){ if(!textImg[c.image] && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
+      p.gal.forEach(function(u){ if(!textImg[u] && imgs.indexOf(u) < 0) imgs.push(u); });
+      // Rangli mahsulotda birinchi rasm albatta biror rangning toza rasmi bo'lsin (saytda shu rang oldindan tanlanadi)
+      if(colors.length && !colors.some(function(c){ return c.image === imgs[0]; })) return aiRej("toza asosiy rasm yo'q");
+      imgs = imgs.slice(0, 10);
+      if(imgs.length < 3) return aiRej("rasm kam");
+      p.colors = colors; p.avail = avail;
+      p.imgs = imgs.map(function(u){ return { url: u, on: true }; });
+      p.variants = colors.map(function(c){ return { type: "color", value: c.value, color_hex: c.color_hex || null, image: c.image }; })
+        .concat(p.sizes.map(function(z){ return { type: "size", value: z.value, color_hex: null, image: null }; }))
+        .concat(p.models.map(function(m){ return { type: "model", value: m.value, color_hex: null, image: m.image || null }; }));
+      return p;
+    });
+  });
+}
+
+function aiStep(step) {
+  // step: { cat, kw (xitoycha), max (so'm, yakuniy), min, take, minSold }
+  var w = PQ_DEF_W[step.cat] || 0.5;
+  var maxY = Math.max(3, (step.max - aiCargo(w)) / PQ_RATE);
+  aiLog("⏳ " + step.cat + " «" + step.kw + "» ≤" + step.max);
+  return aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body: JSON.stringify({ source: "taobao", cat: step.cat, keyword: step.kw, count: 30, minPrice: 3, maxPrice: maxY * 1.15, brand: "" }) })
+  .then(function(j){
+    AI_SUM.pulled += j.added || 0;
+    return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&keyword=eq." + encodeURIComponent(j.keyword || step.kw) + "&select=*&order=sold.desc", { headers: aiHdr() });
+  }).then(function(rows){
+    var cand = rows.filter(function(r){
+      if(r.bulky && step.cat !== "home" && step.cat !== "tech") return false;
+      if((parseInt(r.sold) || 0) < (step.minSold || 100)) return false;
+      var f = aiFinal(parseFloat(r.price_cny) || 0, aiWeight(r));
+      return f <= step.max * 1.1 && f >= (step.min || 0) * 0.8;
+    }).slice(0, step.take || 12);
+    if(!cand.length) { aiLog("   — mos nomzod yo'q"); return 0; }
+    var need = cand.filter(function(r){ return !r.detail; });
+    return pqDetails(need.map(function(r){ return r.ext_id; }), function(sec, label){ var el = document.getElementById("aiTick"); if(el) el.textContent = "tafsilot" + (label || "") + " " + sec + " s"; })
+      .catch(function(e){ aiLog("   ⚠️ tafsilot: " + e.message); return {}; })
+      .then(function(det){
+        AI_SUM.checked += cand.length;
+        need.forEach(function(r){ var d = det[r.ext_id]; if(d && ((d.variants && d.variants.length) || (d.images && d.images.length > 1))) {
+          r.detail = d; fetch(SB + "/rest/v1/import_queue?id=eq." + r.id, { method: "PATCH", headers: Object.assign(aiHdr(), {"Prefer":"return=minimal"}), body: JSON.stringify({ detail: d }) }).catch(function(){}); } });
+        var plans0 = cand.map(function(r){ return aiShape(r, r.detail, step); }).filter(Boolean);
+        var plans;
+        return aiVet(plans0).then(function(vp){
+        plans = vp.filter(Boolean);
+        var bad = cand.filter(function(r){ return !plans.some(function(p){ return p.row.id === r.id; }); }).map(function(r){ return r.id; });
+        var rejP = bad.length ? pqSetStatus(bad, "rejected") : Promise.resolve();
+        if(!plans.length) { aiLog("   — hammasi sifatdan o'tmadi (" + cand.length + ")"); return rejP.then(function(){ return 0; }); }
+        return rejP.then(function(){ return aiNames(plans.map(function(p){ return p.row.name_cn || p.row.name_uz; })); }).then(function(names){
+          plans.forEach(function(p, i){ var nm = names[i] || {}; p.name_uz = nm.name_uz || p.row.name_uz; p.name_ru = nm.name_ru || p.row.name_ru; p.sub_uz = nm.sub_uz || ""; p.sub_ru = nm.sub_ru || ""; });
+          return pqSave(plans);
+        }).then(function(msg){
+          (PQ._savedIds || []).forEach(function(id){ AI_SUM.ids.push(id); });
+          plans.forEach(function(p){ AI_SUM.bands[aiBand(p.fin)]++; });
+          AI_SUM.added += plans.length;
+          aiLog("   ✅ +" + plans.length + " / " + cand.length);
+          return plans.length;
+        });
+        });
+      });
+  }).catch(function(e){ aiLog("   ❌ " + e.message); return 0; });
+}
+
+function aiRun() {
+  var plan; try { plan = JSON.parse(document.getElementById("aiPlan").value); } catch(e) { aiLog("❌ Reja JSON xato"); return; }
+  var limit = parseInt(document.getElementById("aiLimit").value) || 50;
+  var start = AI_SUM.added, k = 0, btn = document.getElementById("aiGo");
+  btn.disabled = true;
+  AI_CARGO = AI_CARGO || 83000;
+  fetch(SB + "/rest/v1/settings?id=eq.1&select=cargo_avto", { headers: aiHdr() }).then(function(r){ return r.json(); }).then(function(s){ if(s && s[0] && s[0].cargo_avto > 0) AI_CARGO = s[0].cargo_avto; }).catch(function(){})
+  .then(function(){ return pqLoadRate(); }).then(function(){
+    (function next(){
+      if(k >= plan.length || AI_SUM.added - start >= limit) { btn.disabled = false; aiLog("🏁 Tugadi: shu safar +" + (AI_SUM.added - start)); document.getElementById("aiState").textContent = "DONE"; pqUsage(); return; }
+      document.getElementById("aiState").textContent = "RUNNING " + (k + 1) + "/" + plan.length;
+      aiStep(plan[k++]).then(next, next);
+    })();
+  });
+}
+
+// Mavjud mahsulotlarni Taobao'dan qayta o'qib tuzatish: rasmlar, rang rasmlari, o'lchamlar, odatiy narx. Mahsulot id si o'zgarmaydi.
+// Qatorlar: "productId:taobaoId,..." . Tuzatib bo'lmaganlar AI_SUM.fixFail ga yoziladi.
+function aiFix() {
+  var pairs = document.getElementById("aiFixIds").value.split(/[\s,]+/).map(function(x){ var a = x.split(":"); return { pid: +a[0], ext: (a[1] || "").replace(/\D/g, "") }; }).filter(function(p){ return p.pid && p.ext; });
+  if(!pairs.length) return;
+  document.getElementById("aiState").textContent = "FIXING";
+  pqLoadRate().then(function(){
+    return aiJson(SB + "/rest/v1/products?id=in.(" + pairs.map(function(p){ return p.pid; }).join(",") + ")&select=id,cat,weight,china", { headers: aiHdr() });
+  }).then(function(prods){
+    var byId = {}; prods.forEach(function(p){ byId[p.id] = p; });
+    return pqDetails(pairs.map(function(p){ return p.ext; }), function(sec){ var el = document.getElementById("aiTick"); if(el) el.textContent = "tuzatish " + sec + " s"; }).then(function(det){
+      var shaped = pairs.map(function(p){ var pr = byId[p.pid]; return pr ? aiShape({ id: 0, cat: pr.cat, weight: pr.weight, price_cny: pr.china / PQ_RATE }, det[p.ext], { cat: pr.cat, max: 99999999, min: 0 }) : null; });
+      var live = shaped.filter(Boolean);
+      return aiVet(live).then(function(vp){ live.forEach(function(pl, i){ pl._ok = vp[i]; }); pairs.forEach(function(p, i){ p.plan = shaped[i] && shaped[i]._ok; }); return det; });
+    }).then(function(det){
+      var jobs = pairs.map(function(p){
+        var pr = byId[p.pid]; if(!pr) return Promise.resolve();
+        var plan = p.plan;
+        if(!plan) { AI_SUM.fixFail.push(p.pid); return Promise.resolve(); }
+        var imgs = plan.imgs.map(function(i){ return i.url; });
+        var china = Math.round(plan.yuan * PQ_RATE / 100) * 100;
+        var ok = function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 120)); }); return r; };
+        return fetch(SB + "/rest/v1/products?id=eq." + p.pid, { method: "PATCH", headers: Object.assign(aiHdr(), {"Prefer":"return=minimal"}),
+          body: JSON.stringify({ image_url: imgs[0], image_urls: imgs, china: china, market: Math.round(china * PQ_MARKET_MULT / 1000) * 1000,
+            rating: plan.det.rating || 4.5, china_sold: Math.max(parseInt(plan.det.sold) || 0, 0), avail: plan.avail || null }) })
+        .then(ok).then(function(){ return fetch(SB + "/rest/v1/product_variants?product_id=eq." + p.pid, { method: "DELETE", headers: aiHdr() }).then(ok); })
+        .then(function(){ return plan.variants.length ? fetch(SB + "/rest/v1/product_variants", { method: "POST", headers: Object.assign(aiHdr(), {"Prefer":"return=minimal"}),
+          body: JSON.stringify(plan.variants.map(function(v){ return { product_id: p.pid, type: v.type, value: v.value, color_hex: v.color_hex, image_url: v.image }; })) }).then(ok) : null; })
+        .then(function(){ AI_SUM.fixed++; AI_SUM.fixedIds = (AI_SUM.fixedIds || []).concat([p.pid]); }, function(e){ AI_SUM.fixFail.push(p.pid + " " + e.message); });
+      });
+      return Promise.all(jobs);
+    });
+  }).then(function(){ aiLog("🔧 Tuzatildi: " + AI_SUM.fixed + ", bo'lmadi: " + AI_SUM.fixFail.join(",")); document.getElementById("aiState").textContent = "DONE"; },
+          function(e){ aiLog("❌ " + e.message); document.getElementById("aiState").textContent = "DONE"; });
+}
+
+var AI_DEFAULT_PLAN = [{"cat": "tech", "kw": "手机支架 桌面", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "棒球帽", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "厨房小工具 削皮器", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "shoes", "kw": "拖鞋 男 夏季", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "数据线 type-c 快充", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "男士袜子 中筒", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "收纳盒 桌面", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "短袖T恤 男 纯棉", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "蓝牙耳机 无线", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "保温杯 不锈钢", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "shoes", "kw": "洞洞鞋 女", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "双肩包 学生", "min": 50000, "max": 99999, "minSold": 300, "take": 10, "needSize": false}, {"cat": "tech", "kw": "手机壳 透明", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "针织帽 冬季", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "挂钩 免打孔", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "卫衣 男 宽松", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "shoes", "kw": "运动鞋 男 透气", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "智能手表 运动", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "LED小夜灯", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "围巾 女 冬季", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "无线鼠标 静音", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "硅胶厨具", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "斜挎包 女", "min": 50000, "max": 99999, "minSold": 300, "take": 10, "needSize": false}, {"cat": "shoes", "kw": "儿童运动鞋", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "fashion", "kw": "手套 冬季 触屏", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "充电器 快充头", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "毛巾 纯棉", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "女士连衣裙", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "蓝牙音箱 便携", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "home", "kw": "电热水壶", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "shoes", "kw": "小白鞋 女", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "fashion", "kw": "运动裤 男", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "机械键盘", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "加湿器 卧室", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "钱包 男 短款", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "自拍杆 三脚架", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "台灯 护眼", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "发夹 女", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "shoes", "kw": "棉拖鞋 女 冬", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "电动牙刷", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "腰带 男", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "浴室置物架", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "儿童袜子", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "游戏手柄", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "牛仔裤 男", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "home", "kw": "雨伞 折叠", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "耳机 有线 type-c", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "女士内搭 长袖", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "吹风机", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "冲锋衣 男", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "鼠标垫 大号", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "抱枕", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "shoes", "kw": "帆布鞋 男", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "儿童外套", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "降噪耳机 头戴", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "厨房置物架", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "女士卫衣", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "车载手机支架", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "收纳袋 衣物", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "女士包包 手提", "min": 100000, "max": 150000, "minSold": 1000, "take": 10, "needSize": false}];
+function renderAutoBox(cont) {
+  var box = document.createElement("div");
+  box.className = "import-box";
+  box.innerHTML = '<h3>🤖 Avto-import (Taobao)</h3>' +
+    '<p style="font-size:13px;color:var(--ink-3)">Reja bo\'yicha tortadi, rang/o\'lcham/rasm/narxni tekshiradi va mos kelganini o\'zi saytga chiqaradi.</p>' +
+    '<textarea id="aiPlan" style="width:100%;height:90px;font-family:monospace;font-size:11px">' + h(JSON.stringify(AI_DEFAULT_PLAN)) + '</textarea>' +
+    '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="aiLimit" type="number" value="50" style="width:80px"> ta gacha ' +
+    '<button class="btn" id="aiGo">▶ Boshlash</button> <b id="aiState">IDLE</b> <span id="aiTick" style="font-size:12px;color:#888"></span></div>' +
+    '<input id="aiFixIds" placeholder="tuzatish: 38:1059249165328, ..." style="width:70%"> <button class="btn btn-ghost" id="aiFixGo">🔧 Tuzatish</button>' +
+    '<pre id="aiLog" style="font-size:11px;white-space:pre-wrap;margin:8px 0 0"></pre><div id="aiSum" style="font-size:10px;color:#888;word-break:break-all"></div>';
+  cont.appendChild(box);
+  document.getElementById("aiGo").onclick = aiRun;
+  document.getElementById("aiFixGo").onclick = aiFix;
+  aiLog("tayyor");
+}
+
 function loadImport() {
   var cont = document.getElementById("content");
   cont.innerHTML = "";
 
+  renderAutoBox(cont);
   renderPullBox(cont);
   pqLoadRate().then(function(rate){ var el = document.getElementById("pqRateNote"); if(el) el.textContent = "Kurs: ¥1 = " + rate + " so'm · " + PQ_RATE_INFO; pqRender(); });
 

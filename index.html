@@ -1124,6 +1124,7 @@
           hit: r.hit,
           image_url: r.image_url || null,
           image_urls: r.image_urls || (r.image_url ? [r.image_url] : []),
+          avail: (r.avail && typeof r.avail === "object") ? r.avail : null,
           _hasVariants: varCount(r) > 0
         };
       });
@@ -3609,7 +3610,7 @@ function ImageSwiper({ p, lang, onThumbChange, onImgSelect, selectedImg, imgRequ
 }
 
 /* ---- Variant Picker ---- */
-function VariantPicker({ variants, selected, onSelect, productImages, t }) {
+function VariantPicker({ variants, selected, onSelect, productImages, avail, t }) {
   if (!variants || variants.length === 0) return null;
 
   const groups = {};
@@ -3637,7 +3638,7 @@ function VariantPicker({ variants, selected, onSelect, productImages, t }) {
                 {items.map((v, i) => {
                   const isOn = sel && sel.id === v.id;
                   /* Rang uchun: agar image_url bo'lsa — rasm, bo'lmasa color_hex doira */
-                  const imgSrc = v.image_url || (productImages && productImages[i]) || null;
+                  const imgSrc = v.image_url || null;
                   return (
                     <button
                       key={v.id}
@@ -3674,11 +3675,17 @@ function VariantPicker({ variants, selected, onSelect, productImages, t }) {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {items.map(v => {
                   const isOn = sel && sel.id === v.id;
+                  // Taobao'da bu rangda shu o'lcham yo'q bo'lsa — tanlab bo'lmaydi
+                  const colSel = selected.color;
+                  const okList = type === "size" && colSel && avail && Array.isArray(avail[colSel.value]) ? avail[colSel.value] : null;
+                  const off = okList ? okList.indexOf(v.value) < 0 : false;
                   return (
                     <button
                       key={v.id}
                       className={"var-chip" + (isOn ? " on" : "")}
-                      onClick={() => onSelect(type, v)}
+                      disabled={off}
+                      style={off ? { opacity: .35, textDecoration: "line-through", cursor: "not-allowed" } : undefined}
+                      onClick={() => { if (!off) onSelect(type, v); }}
                     >
                       {v.value}
                     </button>
@@ -3714,8 +3721,10 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
       headers: { apikey: KEY }
     }).then(r => r.json()).then(rows => {
       setVariants(rows || []);
-      if (p._startImg && Array.isArray(rows)) {
-        const c = rows.find(v => v.type === "color" && v.image_url && v.image_url === p._startImg);
+      if (Array.isArray(rows)) {
+        // Oldindan tanlangan rang — asosiy rasmda ko'rinayotgan rang (yoki qidiruvda topilgan rasm rangi)
+        const main = p._startImg || (p.image_urls && p.image_urls[0]) || p.image_url;
+        const c = rows.find(v => v.type === "color" && v.image_url && v.image_url === main);
         if (c) setSelVars(prev => prev.color ? prev : Object.assign({}, prev, { color: c }));
       }
     }).catch(() => {});
@@ -3736,8 +3745,9 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
     if (pickRef.current) pickRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(() => setNudge(false), 1600);
   };
-  const doOrder = () => { if (!canOrder) { askPick(); return; } onOrder(p, varLabel, selImg || colorImg || pdImgs[0] || null); };
-  const doAdd = (e) => { if (!canOrder) { askPick(); return; } onAdd(p, e, varLabel, selImg || colorImg || pdImgs[0] || null); };
+  const orderImg = (types.includes("color") && colorImg) || selImg || pdImgs[0] || null;
+  const doOrder = () => { if (!canOrder) { askPick(); return; } onOrder(p, varLabel, orderImg); };
+  const doAdd = (e) => { if (!canOrder) { askPick(); return; } onAdd(p, e, varLabel, orderImg); };
   const under = p.weight < 1;
 
   const wLabel = p.weight < 1 ? Math.round(p.weight * 1000) + " g" : p.weight + " kg";
@@ -3789,7 +3799,18 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
               t={t}
               variants={variants}
               selected={selVars}
-              onSelect={(type, v) => setSelVars(prev => ({...prev, [type]: v}))}
+              onSelect={(type, v) => setSelVars(prev => {
+                const next = {...prev, [type]: v};
+                if (type === "color") {
+                  // Rang o'zgarsa: shu rangda yo'q o'lcham bekor qilinadi, galereya rang rasmiga o'tadi
+                  const ok = p.avail && Array.isArray(p.avail[v.value]) ? p.avail[v.value] : null;
+                  if (ok && next.size && ok.indexOf(next.size.value) < 0) delete next.size;
+                  const gi = v.image_url ? pdImgs.indexOf(v.image_url) : -1;
+                  if (gi >= 0) { setSelImg(v.image_url); setThumb(gi); }
+                }
+                return next;
+              })}
+              avail={p.avail}
               productImages={p.image_urls || (p.image_url ? [p.image_url] : [])}
             />
             {imgRequired && (

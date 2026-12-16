@@ -131,12 +131,20 @@ function hexOf(v) { for (const [re, hex] of COLOR_HEX) if (re.test(v)) return he
 async function shape(row) {
   const variants = Array.isArray(row.variants) ? row.variants : [];
   const seen = { color: new Map(), size: new Map(), model: new Map() };
+  const skus = [];   // which colour + size pairs really exist and are in stock
   for (const v of variants) {
+    const sku = {};
     for (const [k, raw] of props(v.name)) {
       const val = cleanVal(raw);
       const t = typeOf(k, val);
-      if (!seen[t].has(val) && seen[t].size < 24) seen[t].set(val, v.imageUrl ? https(v.imageUrl) : null);
+      // Only colour and model photos mean something; a size has no photo of its own
+      const im = t !== "size" && v.imageUrl ? https(v.imageUrl) : null;
+      if (!seen[t].has(val) && seen[t].size < 24) seen[t].set(val, im);
+      else if (im && seen[t].get(val) === null) seen[t].set(val, im);
+      if (t === "color" || t === "size") sku[t] = val;
     }
+    const q = [v.quantity, v.stock, v.inventory, v.quantityAvailable].find((x) => x != null && x !== "");
+    if (q == null || parseFloat(q) > 0) skus.push(sku);
   }
   const list = [];
   // A size/model group with a single option is not a choice — skip it.
@@ -144,6 +152,15 @@ async function shape(row) {
   for (const t of ["color", "size", "model"]) if (t === "color" ? seen[t].size > 0 : seen[t].size > 1) for (const [val, img] of seen[t]) list.push({ type: t, cn: val, img });
   // Only text with Chinese characters needs translating ("S (40–45 kg)", "XL" stay as they are)
   const values = await mapLimit(list, 8, (x) => { const v = jinToKg(x.cn); return /[\u4e00-\u9fff]/.test(v) ? translate(v, "uz") : v; });
+  const tr = new Map(list.map((x, i) => [x.type + "|" + x.cn, jinToKg(values[i] || x.cn).slice(0, 80)]));
+  const combos = [];
+  if (seen.color.size && seen.size.size > 1) {
+    const key = new Set();
+    for (const s of skus) {
+      const c = tr.get("color|" + s.color), z = tr.get("size|" + s.size);
+      if (c && z && !key.has(c + "\u0001" + z)) { key.add(c + "\u0001" + z); combos.push([c, z]); }
+    }
+  }
   const gallery = (Array.isArray(row.images) && row.images.length ? row.images : [row.imageUrl]).filter(Boolean).map(https);
   const extra = (Array.isArray(row.descriptionImages) ? row.descriptionImages : []).map(https).filter((u) => !gallery.includes(u));
   const prices = variants.map((v) => parseFloat(v.price)).filter((p) => p > 0);
@@ -165,6 +182,7 @@ async function shape(row) {
     price_min: prices.length ? Math.min.apply(null, prices) : parseFloat(row.price) || null,
     price_max: prices.length ? Math.max.apply(null, prices) : parseFloat(row.price) || null,
     price_typ: typicalPrice(prices) || parseFloat(row.price) || null,   // most common variant price, else the middle one
+    combos,                            // [[colour, size], ...] in stock; empty = no per-colour limits known
     variants: list.map((x, i) => ({
       type: x.type,
       value: jinToKg(values[i] || x.cn).slice(0, 80),
@@ -175,6 +193,7 @@ async function shape(row) {
 }
 
 const rateHandler = require("../lib/rate");
+const { vet } = require("../lib/ai-vision");
 const tagHandler = require("../lib/tag-products");
 const usersHandler = require("../lib/admin-users");
 
@@ -188,6 +207,15 @@ async function handler(req, res) {
   let pre = req.body;
   if (typeof pre === "string") { try { pre = JSON.parse(pre); } catch (e) { pre = {}; } }
   if (req.method === "POST" && pre && pre.action === "tag") return tagHandler(req, res);
+  if (req.method === "POST" && pre && pre.action === "vet") {
+    // AI photo check before publishing: overlaid text on gallery photos, colour options that don't match. Max 4 products per call.
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (!(await isAllowed(req))) { res.status(401).json({ error: "Ruxsat yo'q" }); return; }
+    const items = (Array.isArray(pre.items) ? pre.items : []).slice(0, 4);
+    const out = await Promise.all(items.map((it) => vet(it, 45000).catch((e) => ({ error: e.message }))));
+    res.status(200).json({ results: out });
+    return;
+  }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
