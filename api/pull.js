@@ -135,7 +135,7 @@ async function salesRowsOf(run) {
   if (run.status !== "SUCCEEDED") throw new Error("Apify run " + run.status);
   const rows = await apifyApi("/datasets/" + run.defaultDatasetId + "/items?format=json", {});
   const list = Array.isArray(rows) ? rows : [];
-  lastSalesKeys = "run: " + String(run.statusMessage || "").slice(0, 200) + " · qator " + list.length + (list[0] ? " · " + Object.keys(list[0]).map((k) => k + "=" + (typeof list[0][k] === "object" ? "{}" : String(list[0][k]).slice(0, 30))).join(" ").slice(0, 700) : "");
+  lastSalesKeys = "run: " + String(run.statusMessage || "").slice(0, 500) + " · qator " + list.length + (list[0] ? " · " + Object.keys(list[0]).map((k) => k + "=" + (typeof list[0][k] === "object" ? "{}" : String(list[0][k]).slice(0, 30))).join(" ").slice(0, 700) : "");
   return mapSalesRows(list);
 }
 async function fromSalesRun(runId) {
