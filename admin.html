@@ -1936,15 +1936,17 @@ function aiShape(r, d, step) {
   if(!(yuan > 0)) return aiRej("narx yo'q");
   var w = aiWeight(r);
   var fin = aiFinal(yuan, w);
-  if(fin > step.max || fin < (step.min || 0)) return aiRej("narx chegaradan tashqari");
-  if(fin > 150000 && cat !== "tech" && cat !== "home") return aiRej("150k+ kiyim");
+  if(!step.noPrice) {   // mavjud mahsulotni tuzatishda narx qoidasi tekshirilmaydi (faqat hisobotda)
+    if(fin > step.max || fin < (step.min || 0)) return aiRej("narx chegaradan tashqari");
+    if(fin > 150000 && cat !== "tech" && cat !== "home") return aiRej("150k+ kiyim");
+  }
   return { row: Object.assign({}, r, { cat: cat, weight: w }), yuan: yuan, fin: fin, gal: gal,
     colors: colors, sizes: sizes.slice(0, 30), models: colors.length || sizes.length ? [] : models.slice(0, 16), avail: avail, det: d };
 }
 
 // AI ko'zi: yozuvli/muhrli rasmlarni va rasmi boshqa mahsulot yoki boshqa rangdagi ranglarni olib tashlaydi.
 // Asosiy (birinchi) rasm — birinchi toza rang rasmi, shu rang saytda oldindan tanlangan bo'ladi.
-function aiVet(plans) {
+function aiVet(plans, relaxed) {
   var chunks = []; for(var k = 0; k < plans.length; k += 3) chunks.push(plans.slice(k, k + 3));
   return chunks.reduce(function(pr, ch){ return pr.then(function(){
     var items = ch.map(function(p){
@@ -1979,9 +1981,10 @@ function aiVet(plans) {
       colors.forEach(function(c){ if(checked(c.image) && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
       p.gal.forEach(function(u){ if(checked(u) && imgs.indexOf(u) < 0) imgs.push(u); });
       // Rangli mahsulotda birinchi rasm albatta biror rangning toza rasmi bo'lsin (saytda shu rang oldindan tanlanadi)
-      if(colors.length && !colors.some(function(c){ return c.image === imgs[0]; })) return aiRej("toza asosiy rasm yo'q");
+      // (mavjud mahsulotni tuzatishda: toza rang rasmi bo'lmasa, toza galereya rasmi birinchi turadi, rang oldindan tanlanmaydi)
+      if(!relaxed && colors.length && !colors.some(function(c){ return c.image === imgs[0]; })) return aiRej("toza asosiy rasm yo'q");
       imgs = imgs.slice(0, 10);
-      if(imgs.length < 3) return aiRej("rasm kam");
+      if(imgs.length < (relaxed ? 1 : 3)) return aiRej("rasm kam");
       p.colors = colors; p.avail = avail;
       p.imgs = imgs.map(function(u){ return { url: u, on: true }; });
       p.variants = colors.map(function(c){ return { type: "color", value: c.value, color_hex: c.color_hex || null, image: c.image }; })
@@ -2069,9 +2072,9 @@ function aiFix() {
   }).then(function(prods){
     var byId = {}; prods.forEach(function(p){ byId[p.id] = p; });
     return pqDetails(pairs.map(function(p){ return p.ext; }), function(sec){ var el = document.getElementById("aiTick"); if(el) el.textContent = "tuzatish " + sec + " s"; }).then(function(det){
-      var shaped = pairs.map(function(p){ var pr = byId[p.pid]; return pr ? aiShape({ id: 0, cat: pr.cat, weight: pr.weight, price_cny: pr.china / PQ_RATE }, det[p.ext], { cat: pr.cat, max: 99999999, min: 0 }) : null; });
+      var shaped = pairs.map(function(p){ var pr = byId[p.pid]; return pr ? aiShape({ id: 0, cat: pr.cat, weight: pr.weight, price_cny: pr.china / PQ_RATE }, det[p.ext], { cat: pr.cat, max: 99999999, min: 0, noPrice: true }) : null; });
       var live = shaped.filter(Boolean);
-      return aiVet(live).then(function(vp){ live.forEach(function(pl, i){ pl._ok = vp[i]; }); pairs.forEach(function(p, i){ p.plan = shaped[i] && shaped[i]._ok; }); return det; });
+      return aiVet(live, true).then(function(vp){ live.forEach(function(pl, i){ pl._ok = vp[i]; }); pairs.forEach(function(p, i){ p.plan = shaped[i] && shaped[i]._ok; }); return det; });
     }).then(function(det){
       var jobs = pairs.map(function(p){
         var pr = byId[p.pid]; if(!pr) return Promise.resolve();
