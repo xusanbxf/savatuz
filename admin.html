@@ -1946,16 +1946,56 @@ function aiShape(r, d, step) {
 
 // AI ko'zi: yozuvli/muhrli rasmlarni va rasmi boshqa mahsulot yoki boshqa rangdagi ranglarni olib tashlaydi.
 // Asosiy (birinchi) rasm — birinchi toza rang rasmi, shu rang saytda oldindan tanlangan bo'ladi.
+// Rasmlarni AnyModel emas, Claude o'zi ko'rib tekshiradi (Husan tanlovi): sahifada katta ko'rib chiqish oynasi chiqadi.
+// Kiritish: har qatorda "k t1,3 b0,2" (t = yozuvli/shtampli rasm, b = rasmiga mos kelmaydigan rang), "k x" = butunlay rad.
+var AI_MANUAL = true;
+function aiEscH(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function aiReview(plans) {
+  return new Promise(function(res){
+    var box = document.getElementById("aiReview");
+    if(!box) { box = document.createElement("div"); box.id = "aiReview"; document.body.appendChild(box); }
+    box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#fff;overflow:auto;padding:6px;font:12px/1.3 sans-serif;color:#000";
+    var h = "";
+    plans.forEach(function(p, k){
+      if(k % 3 === 0) h += (k ? "</div>" : "") + "<div class='rvg' id='rvg" + (k / 3) + "' style='border-bottom:4px solid #000;padding-bottom:4px'>";
+      h += "<div style='padding:3px 0;border-top:1px solid #bbb'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> " + aiEscH((p.row.name_uz || p.row.name_cn || "").slice(0, 80)) +
+        " · <b>" + (p.fin || 0).toLocaleString() + "</b> so'm · " + aiEscH(p.row.cat) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
+      p._cand.forEach(function(u, i){ h += "<span style='display:inline-block;position:relative;margin:1px'><img src='" + aiEscH(u) + "' style='width:124px;height:124px;object-fit:contain;background:#eee'><b style='position:absolute;left:0;top:0;background:#ff0;padding:0 4px;font-size:14px'>" + i + "</b></span>"; });
+      h += "<br>";
+      p.colors.forEach(function(c, i){ h += "<span style='display:inline-block;width:88px;margin:1px;vertical-align:top;font-size:11px'><img src='" + aiEscH(c.image) + "' style='width:88px;height:88px;object-fit:contain;background:#eee'><br><b style='background:#0ff;padding:0 2px'>c" + i + "</b> " + aiEscH(c.value) + "</span>"; });
+      h += "</div>";
+    });
+    h += "</div><div style='padding:6px 0'><textarea id='rvIn' style='width:90%;height:70px' placeholder='0 t1,3 b0'></textarea> <button id='rvGo' style='font-size:16px;padding:6px 14px'>OK</button></div>";
+    box.innerHTML = h;
+    document.getElementById("rvGo").onclick = function(){
+      var map = {};
+      String(document.getElementById("rvIn").value || "").split(/[\n;]+/).forEach(function(line){
+        var m = line.trim().match(/^(\d+)\s*(.*)$/); if(!m) return;
+        var k = +m[1], r = map[k] = map[k] || { text: [], bad: [] };
+        if(/\bx\b/.test(m[2])) { r.reject = true; return; }
+        (m[2].match(/[tb][\d,]+/g) || []).forEach(function(tok){ tok.slice(1).split(",").forEach(function(n){ if(n !== "") (tok[0] === "t" ? r.text : r.bad).push(+n); }); });
+      });
+      var out = plans.map(function(p, k){
+        var r = map[k] || { text: [], bad: [] };
+        if(r.reject) return { text: p._cand.map(function(u, i){ return i; }), bad: p.colors.map(function(c, i){ return i; }) };
+        return { text: r.text, bad: r.bad };
+      });
+      aiLog("   🧑 ko'rib chiqildi: " + JSON.stringify(map));
+      box.remove(); res(out);
+    };
+  });
+}
 function aiVet(plans, relaxed) {
-  var chunks = []; for(var k = 0; k < plans.length; k += 3) chunks.push(plans.slice(k, k + 3));
+  var chunks = []; var csz = AI_MANUAL ? 1000 : 3; for(var k = 0; k < plans.length; k += csz) chunks.push(plans.slice(k, k + csz));
   return chunks.reduce(function(pr, ch){ return pr.then(function(){
     var items = ch.map(function(p){
-      var cand = []; p.colors.slice(0, 5).forEach(function(c){ if(cand.indexOf(c.image) < 0) cand.push(c.image); });
-      p.gal.forEach(function(u){ if(cand.length < 8 && cand.indexOf(u) < 0) cand.push(u); });
+      var cand = []; p.colors.slice(0, AI_MANUAL ? 12 : 5).forEach(function(c){ if(cand.indexOf(c.image) < 0) cand.push(c.image); });
+      p.gal.forEach(function(u){ if(cand.length < (AI_MANUAL ? 18 : 8) && cand.indexOf(u) < 0) cand.push(u); });
       // Rasmi galereyada yo'q birinchi rang uchun ham joy qoldiramiz (asosiy rasm rang rasmi bo'lishi kerak)
       p._cand = cand;
       return { images: cand, colors: p.colors.map(function(c){ return { value: c.value, image: c.image }; }) };
     });
+    if(AI_MANUAL) return aiReview(ch).then(function(rs){ ch.forEach(function(p, i){ p._vet = rs[i]; }); });
     return aiJson("/api/detail", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ action: "vet", items: items }) })
       .then(function(j){ ch.forEach(function(p, i){ p._vet = (j.results || [])[i] || { error: "javob yo'q" }; }); },
             function(e){ ch.forEach(function(p){ p._vet = { error: e.message }; }); });
