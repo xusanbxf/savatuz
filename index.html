@@ -2076,7 +2076,7 @@ function phoneValid(p) { return p.replace(/\D/g, "").length === 12; }
 /* ---------- Auth modal ---------- */
 // Telefon + SMS/Telegram kod bilan kirish. Supabase'da Send SMS hook va Phone provider
 // yoqilgandan keyin true qilinadi. Shu paytgacha faqat email bilan kirish ko'rinadi.
-const PHONE_LOGIN = false;
+const PHONE_LOGIN = (() => { try { return new URLSearchParams(location.search).get("phone") === "1"; } catch (e) { return false; } })(); // sinov: faqat ?phone=1 bilan ko'rinadi
 // Email bilan kirish. Telefon bilan kirish ishga tushib, sinab ko'rilgach false qilinadi:
 // shunda mijozlar faqat telefon raqam bilan kiradi (admin panel o'z kirishini saqlaydi).
 const EMAIL_LOGIN = true;
