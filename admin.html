@@ -2657,19 +2657,20 @@ function loadUsers() {
         users.map(function(u){
           var name = (u.user_metadata && u.user_metadata.name) ? h(u.user_metadata.name) : "—";
           var date = new Date(u.created_at).toLocaleDateString("ru-RU");
-          var confirmed = u.email_confirmed_at
+          var byPhone = !u.email && u.phone;
+          var confirmed = (u.email_confirmed_at || u.phone_confirmed_at)
             ? '<span style="color:#12a150;font-weight:600">✓ Tasdiqlangan</span>'
             : '<span style="color:#f59e0b;font-weight:600">⏳ Tasdiqlanmagan</span>';
           return '<div class="user-card">'+
             '<div class="uc-main">'+
-              '<div class="uc-email">'+h(u.email)+'</div>'+
+              '<div class="uc-email">'+h(byPhone ? "+"+u.phone : u.email)+'</div>'+
               '<div class="uc-name">'+(name==="—"?'<span style="color:var(--ink-3)">Ism kiritilmagan</span>':name)+'</div>'+
             '</div>'+
             '<div class="uc-meta">'+
               '<div class="uc-row"><span class="uc-lbl">Ro\'yxat</span><span>'+date+'</span></div>'+
               '<div class="uc-row"><span class="uc-lbl">Holat</span><span>'+confirmed+'</span></div>'+
             '</div>'+
-            '<button class="btn btn-sm btn-ghost uc-btn" onclick="resetPassword(\''+h(u.email)+'\')">🔑 Parol reset</button>'+
+            (byPhone ? '' : '<button class="btn btn-sm btn-ghost uc-btn" onclick="resetPassword(\''+h(u.email)+'\')">🔑 Parol reset</button>')+
           '</div>';
         }).join("")+
       '</div>';
