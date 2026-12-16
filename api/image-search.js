@@ -50,7 +50,9 @@ async function handler(req, res) {
       const rows = await r.json();
       const groups = rows.map((p) => ({ id: p.id, imgs: (Array.isArray(p.image_urls) && p.image_urls.length ? p.image_urls : [p.image_url]).filter(Boolean).slice(0, 5) }))
         .filter((g) => g.imgs.length > 1);
-      res.status(200).json({ pick: groups.length ? await pickPhotos(img, groups, 25000) : {} });
+      pickPhotos.lastErr = ""; pickPhotos.lastRaw = null;
+      const pick = groups.length ? await pickPhotos(img, groups, 25000) : {};
+      res.status(200).json({ pick, dbg: { rows: rows.length, groups: groups.map((g) => g.imgs.length), err: pickPhotos.lastErr, raw: pickPhotos.lastRaw } });
     } catch (e) {
       res.status(502).json({ error: e.message || "AI" });
     }
