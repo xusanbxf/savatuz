@@ -1909,7 +1909,7 @@ function aiShape(r, d, step) {
   if(d.rating && d.rating < 4.5) return aiRej("reyting past");
   if(!step.noPrice) {
     // Taobao sotuv sonini doim ham bermaydi: bo'lsa — sotuv, bo'lmasa — sharhlar soni (sotuvning ~1/20) bo'yicha
-    var sd = parseInt(d.sold) || 0, rvn = parseInt(d.reviews) || 0, ms = step.minSold || 100;
+    var sd = Math.max(parseInt(d.sold) || 0, parseInt(r.sold) || 0), rvn = parseInt(d.reviews) || 0, ms = step.minSold || 100;
     if(sd > 0) { if(sd < ms) return aiRej("kam sotilgan"); }
     else if(rvn > 0) { if(rvn < Math.max(20, Math.round(ms / 20))) return aiRej("kam sharh"); }
     else return aiRej("sotuv noma'lum");
@@ -2063,7 +2063,7 @@ function aiStep(step) {
   var maxY = Math.max(3, (step.max - aiCargo(w)) / PQ_RATE);
   aiLog("⏳ " + step.cat + " «" + step.kw + "» ≤" + step.max);
   return aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-    body: JSON.stringify({ source: "taobao", cat: step.cat, keyword: step.kw, count: 30, minPrice: 3, maxPrice: maxY * 1.15, brand: "" }) })
+    body: JSON.stringify({ source: "taobao", cat: step.cat, keyword: step.kw, count: 10, minPrice: 3, maxPrice: maxY * 1.15, brand: "", sales: true, minSales: step.noPrice ? 0 : (step.minSold || 100) }) })
   .then(function(j){
     AI_SUM.pulled += j.added || 0;
     return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&keyword=eq." + encodeURIComponent(j.keyword || step.kw) + "&select=*&order=sold.desc", { headers: aiHdr() });
@@ -2071,7 +2071,7 @@ function aiStep(step) {
     var cand = rows.filter(function(r){
       if(r.bulky && step.cat !== "home" && step.cat !== "tech") return false;
       // Qidiruvda sotuv soni kelmaydi (0) — u holda tafsilotdagi sotuv aiShape da tekshiriladi
-      if((parseInt(r.sold) || 0) > 0 && parseInt(r.sold) < (step.minSold || 100)) return false;
+      if(!step.noPrice && (parseInt(r.sold) || 0) < (step.minSold || 100)) return false;
       var f = aiFinal(parseFloat(r.price_cny) || 0, aiWeight(r));
       return f <= step.max * 1.1 && f >= (step.min || 0) * 0.8;
     }).slice(0, step.take || 12);

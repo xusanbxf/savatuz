@@ -110,6 +110,27 @@ async function fromTaobao(keyword, count, minPrice, maxPrice, brand) {
   }));
 }
 
+// Best sellers with real sales counts: memo23~taobao-scraper sorted by sales gives soldCount/soldText (top 10 per keyword).
+// Rows its own minSales / price filters drop are not billed.
+const SALES_ACTOR = (process.env.APIFY_DETAIL_ACTOR || "memo23~taobao-scraper").replace("/", "~");
+async function fromTaobaoSales(keyword, count, minPrice, maxPrice, minSales) {
+  const input = { searchQueries: [keyword], searchSort: "sales", maxItems: Math.min(count, 10), maxProductsPerKeyword: Math.min(count, 10),
+    translateKeywords: false, scrapeDetails: false, includeVariants: false, priceMin: minPrice };
+  if (maxPrice) input.priceMax = maxPrice;
+  if (minSales > 0) input.minSales = minSales;
+  const rows = await runActor(SALES_ACTOR, input);
+  return rows.filter((x) => x && !x.error && x.title && x.itemId && x.type !== "review").map((x) => ({
+    source: "taobao",
+    ext_id: String(x.itemId),
+    url: x.url || "",
+    name_cn: String(x.title).slice(0, 300),
+    price_cny: parseFloat(x.price) || null,
+    sold: soldNum(x.soldCount, x.soldText),
+    sold_label: String(x.soldText || "").slice(0, 40),
+    images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
+  }));
+}
+
 async function fromPdd(keyword, count, minPrice, maxPrice) {
   const input = { searchQueries: [keyword], maxItemsPerSource: count, maxItems: count, sortBy: "sales", minPriceCny: minPrice };
   if (maxPrice) input.maxPriceCny = maxPrice;
@@ -230,7 +251,11 @@ async function handler(req, res) {
   const errors = [];
   const per = source === "both" && brand !== "brand" ? Math.ceil(count / 2) : count;
   const jobs = [];
-  if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
+  if (source !== "pdd" && body.sales === true && brand !== "brand")
+    jobs.push(fromTaobaoSales(keyword, per, minPrice, maxPrice, parseInt(body.minSales) || 0)
+      .then((rows) => rows.length ? rows : fromTaobao(keyword, per, minPrice, maxPrice, brand))
+      .catch((e) => { errors.push("Taobao (sotuv): " + e.message); return fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e2) => { errors.push("Taobao: " + e2.message); return []; }); }));
+  else if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
   if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
   else if (source !== "taobao") jobs.push(fromPdd(keyword, per, minPrice, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
   // Actors filter by price too, but double-check here: some return the price of a different variant.
@@ -278,6 +303,11 @@ async function handler(req, res) {
   }
   const saved = await r.json().catch(() => []);
   const added = Array.isArray(saved) ? saved.length : 0;
+  // Rows pulled earlier without a sales count get the real one now (status is left as it is)
+  await mapLimit(rows.filter((x) => x.sold > 0), 5, (x) => fetch(SUPABASE_URL + "/rest/v1/import_queue?source=eq." + x.source + "&ext_id=eq." + encodeURIComponent(x.ext_id) + "&sold=eq.0", {
+    method: "PATCH", headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ sold: x.sold, sold_label: x.sold_label }),
+  }).catch(() => null));
   res.status(200).json({ added, skipped: rows.length - added, keyword, errors });
 }
 
