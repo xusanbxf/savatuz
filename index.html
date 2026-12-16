@@ -423,7 +423,7 @@
   .var-chip.color-chip.on::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 
   /* ===== CATEGORY STRIP ===== */
-  .cats { display: flex; gap: 10px; padding: 32px 0 14px; flex-wrap: wrap; }
+  .cats { display: flex; gap: 10px; padding: 32px 0 14px; flex-wrap: wrap; scroll-margin-top: 80px; }
   .cat {
     display: inline-flex; align-items: center; gap: 9px; padding: 5px 16px 5px 5px;
     border-radius: var(--r-pill); background: var(--surface);
@@ -439,7 +439,16 @@
   .cat-emoji svg { display: block; width: 17px; height: 17px; }
 
   /* ===== SECTION HEADER ===== */
-  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 36px 0 20px; }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 36px 0 20px; gap: 16px; flex-wrap: wrap; }
+  .sort-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sort-chip { padding: 8px 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; transition: .15s; }
+  .sort-chip:hover { border-color: var(--brand); color: var(--ink); }
+  .sort-chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .more-row { display: flex; justify-content: center; margin: 28px 0 8px; }
+  .more-btn { height: 48px; padding: 0 28px; border-radius: var(--r-pill); border: 1px solid var(--brand); background: var(--brand-soft); color: var(--brand); font-family: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; transition: .15s; }
+  .more-btn span { font-weight: 500; opacity: .8; }
+  .more-btn:hover { background: var(--brand); color: #fff; }
+  @media (max-width: 560px) { .sort-row { overflow-x: auto; flex-wrap: nowrap; width: 100%; padding-bottom: 2px; } .sort-chip { flex: none; } }
   .sec-title { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -.03em; margin: 0; color: var(--ink); }
   .sec-sub { color: var(--ink-3); font-size: 14px; margin: 5px 0 0; }
   .sec-flame { color: var(--hot); }
@@ -899,6 +908,52 @@
   .co-place { width: 100%; height: 50px; background: var(--brand); color: #fff; border-radius: var(--r); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; transition: .18s; box-shadow: var(--sh-brand); }
   .co-place:hover { background: var(--brand-2); transform: translateY(-2px); }
 
+  .pg { max-width: 760px; padding-top: 20px; padding-bottom: 24px; min-height: calc(100vh - 380px); }
+  .pg-h { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.02em; color: var(--ink); margin: 4px 0 6px; }
+  .pg-sub { color: var(--ink-3); font-size: 14.5px; margin: 0 0 22px; }
+  .mo-list { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  .mo-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+  .mo-card.skeleton { height: 128px; border: none; }
+  .mo-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .mo-num { font-family: var(--display); font-weight: 800; font-size: 16px; color: var(--ink); }
+  .mo-date { font-size: 13px; color: var(--ink-3); }
+  .mo-items { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .mo-item { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--ink-2); }
+  .mo-item span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mo-item span:last-child { flex: none; font-weight: 600; }
+  .mo-bot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+  .mo-total { font-family: var(--display); font-weight: 800; font-size: 18px; color: var(--ink); }
+  .mo-total small { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+  .mo-st { font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); }
+  .mo-st-new { background: var(--brand-soft); color: var(--brand); }
+  .mo-st-ok, .mo-st-go { background: #e8f1ff; color: #2f6fd6; }
+  .mo-st-done { background: #e6f7ee; color: #12a150; }
+  .mo-st-no { background: #fdecec; color: #d33; }
+  .contact-card { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; margin-bottom: 16px; color: var(--ink); text-decoration: none; transition: .15s; }
+  .contact-card:hover { border-color: var(--brand); }
+  .contact-ic { width: 46px; height: 46px; border-radius: 14px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
+  .contact-ic svg { width: 22px; height: 22px; }
+  .contact-t { display: block; font-size: 13px; color: var(--ink-3); margin-bottom: 2px; }
+  .contact-n { display: block; font-family: var(--display); font-weight: 800; font-size: 18px; color: var(--ink); }
+  .contact-go { margin-left: auto; font-weight: 700; font-size: 14px; color: var(--brand); white-space: nowrap; }
+  .ftr-phone { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .ftr-phone:hover { color: var(--brand); }
+  .hdr-phone { display: none; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; color: var(--ink-2); text-decoration: none; padding: 0 8px; white-space: nowrap; }
+  .hdr-phone svg { width: 16px; height: 16px; color: var(--brand); }
+  .hdr-phone:hover { color: var(--brand); }
+  @media (min-width: 1240px) { .hdr-phone { display: inline-flex; } }
+  .mm-phone { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 10px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-weight: 700; text-decoration: none; }
+  .mm-phone svg { width: 18px; height: 18px; color: var(--brand); }
+  .rv { margin-top: 56px; }
+  .rv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 18px; }
+  .rv-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+  .rv-stars { display: flex; gap: 2px; color: #f5a524; margin-bottom: 10px; }
+  .rv-stars svg { width: 16px; height: 16px; fill: currentColor; }
+  .rv-text { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); margin: 0 0 14px; }
+  .rv-who { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+  .rv-who img, .rv-av { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 800; }
+  .rv-who small { display: block; color: var(--ink-3); }
+  @media (max-width: 560px) { .pg-h { font-size: 22px; } .contact-go { display: none; } }
   .login-req { max-width: 440px; margin: 40px auto; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 40px 28px; }
   .login-req-ic { width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 18px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
   .login-req h2 { font-family: var(--display); font-weight: 700; font-size: 22px; margin: 0 0 8px; color: var(--ink); }
@@ -1330,14 +1385,21 @@
       chat_placeholder: "Xabar yozing...",
       myorders_title: "Mening buyurtmalarim",
       myorders_empty: "Hozircha buyurtmalar yo'q",
+      myorders_empty_d: "Birinchi buyurtmangizni bering, u shu yerda ko'rinadi.", myorders_go: "Xarid qilish",
+      myorders_login_t: "Buyurtmalaringizni ko'rish uchun kiring",
+      myorders_login_d: "Telefon raqamingizga kod yuboramiz. Kodni kiritsangiz, buyurtmalaringiz shu yerda chiqadi.",
+      contact_t: "Biz bilan bog'laning", contact_d: "Savolingiz bo'lsa, qo'ng'iroq qiling",
+      reviews_t: "Mijozlar fikri", reviews_d: "Savat.uz orqali xarid qilganlar",
       status_yangi: "🟡 Yangi",
       status_tasdiqlangan: "🔵 Tasdiqlangan",
       status_yetkazilmoqda: "🟣 Yetkazilmoqda",
       status_yakunlangan: "🟢 Yakunlangan",
       status_bekor: "🔴 Bekor",
       cats_title: "Kategoriyalar",
-      best_title: "Hit savdo",
-      best_sub: "Eng ko'p sotilayotgan mahsulotlar",
+      best_title: "Barcha mahsulotlar",
+      best_sub: "ta mahsulot",
+      sort_lbl: "Saralash", sort_rec: "Tavsiya", sort_cheap: "Arzonroq", sort_exp: "Qimmatroq", sort_disc: "Chegirma katta",
+      more_btn: "Yana ko'rsatish", more_left: "ta qoldi",
       sold: "sotilgan", china_sold: "Xitoyda sotilgan", view: "Batafsil", add: "Savatga",
       pc_title: "Narx qanday shakllanadi",
       pc_china: "Xitoy narxi (zavod)", pc_cargo: "Kargo (yetkazish)",
@@ -1433,14 +1495,21 @@
       chat_placeholder: "Введите сообщение...",
       myorders_title: "Мои заказы",
       myorders_empty: "Пока нет заказов",
+      myorders_empty_d: "Оформите первый заказ, он появится здесь.", myorders_go: "К покупкам",
+      myorders_login_t: "Войдите, чтобы увидеть заказы",
+      myorders_login_d: "Отправим код на ваш номер. После ввода кода здесь появятся ваши заказы.",
+      contact_t: "Свяжитесь с нами", contact_d: "Есть вопросы? Позвоните нам",
+      reviews_t: "Отзывы покупателей", reviews_d: "Те, кто покупал через Savat.uz",
       status_yangi: "🟡 Новый",
       status_tasdiqlangan: "🔵 Подтверждён",
       status_yetkazilmoqda: "🟣 Доставляется",
       status_yakunlangan: "🟢 Завершён",
       status_bekor: "🔴 Отменён",
       cats_title: "Категории",
-      best_title: "Хиты продаж",
-      best_sub: "Самые покупаемые товары",
+      best_title: "Все товары",
+      best_sub: "товаров",
+      sort_lbl: "Сортировка", sort_rec: "Рекомендуем", sort_cheap: "Дешевле", sort_exp: "Дороже", sort_disc: "Большая скидка",
+      more_btn: "Показать ещё", more_left: "осталось",
       sold: "продано", china_sold: "продано в Китае", view: "Подробнее", add: "В корзину",
       pc_title: "Из чего складывается цена",
       pc_china: "Цена в Китае (завод)", pc_cargo: "Карго (доставка)",
@@ -1587,6 +1656,13 @@ const Icons = {
 
 window.Icons = Icons;
 
+/* Saytdagi aloqa raqami (Husan bergan). */
+const CONTACT_PHONE = { tel: "+998935617822", show: "+998 93 561 78 22" };
+
+/* Mijozlar fikri. Faqat HAQIQIY sharhlarni qo'shing. Ro'yxat bo'sh bo'lsa, bo'lim saytda ko'rinmaydi.
+   Namuna: { name: "Ism F.", city: "Toshkent", stars: 5, text_uz: "...", text_ru: "...", photo: "https://..." } */
+const REVIEWS = [];
+
 </script>
   <script type="text/babel">
 /* ============ SAVAT.UZ — components ============ */
@@ -1674,10 +1750,11 @@ function Header({ t, lang, setLang, cartCount, onCart, onHome, user, onAccount, 
         <nav className="nav">
           <button onClick={onHome}>{t.nav_home}</button>
           <button onClick={onCatalog}>{t.nav_catalog}</button>
-          {user && <button onClick={onMyOrders}>{t.nav_track}</button>}
+          <button onClick={onMyOrders}>{t.nav_track}</button>
           <button onClick={onHelp}>{t.nav_help}</button>
         </nav>
         <div className="hdr-actions">
+          <a className="hdr-phone" href={"tel:" + CONTACT_PHONE.tel}><I.phone />{CONTACT_PHONE.show}</a>
           <div className="lang">
             <button className={lang === "uz" ? "on" : ""} onClick={() => setLang("uz")}>UZ</button>
             <button className={lang === "ru" ? "on" : ""} onClick={() => setLang("ru")}>RU</button>
@@ -2178,7 +2255,23 @@ function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
 }
 
 /* ---- Grid section ---- */
+const PAGE_SIZE = 20;
 function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, query, onSearch, allProducts, onSelect }) {
+  const [sort, setSort] = useState("rec");
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const bdf = window.SAVAT.breakdown;
+  // Kategoriya, qidiruv yoki saralash o'zgarsa — boshidan 20 ta
+  const sig = products.length + "|" + (products[0] && products[0].id) + "|" + sort + "|" + query;
+  useEffect(() => { setLimit(PAGE_SIZE); }, [sig]);
+  const sorted = sort === "rec" ? products : products.slice().sort((a, b) => {
+    const A = bdf(a), B = bdf(b);
+    if (sort === "cheap") return A.price - B.price;
+    if (sort === "exp") return B.price - A.price;
+    return (B.pct || 0) - (A.pct || 0);
+  });
+  const shown = sorted.slice(0, limit);
+  const left = sorted.length - shown.length;
+  const sorts = [["rec", t.sort_rec], ["cheap", t.sort_cheap], ["exp", t.sort_exp], ["disc", t.sort_disc]];
   return (
     <section className="wrap">
       <div className="big-search-wrap">
@@ -2190,26 +2283,42 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
       <div className="sec-head">
         <div>
           <h2 className="sec-title">
-            {query ? <><I.search style={{ width: 22, height: 22, verticalAlign: "-3px", color: "var(--ink-3)" }} /> "{query}"</> : <><span className="sec-flame"><I.flame style={{ width: 24, height: 24, verticalAlign: "-3px" }} /></span> {t.best_title}</>}
+            {query ? <><I.search style={{ width: 22, height: 22, verticalAlign: "-3px", color: "var(--ink-3)" }} /> "{query}"</> : <>{t.best_title}</>}
           </h2>
-          <p className="sec-sub">{query ? t.search_results_prefix + products.length + t.search_results_suffix : t.best_sub}</p>
+          <p className="sec-sub">{query ? t.search_results_prefix + products.length + t.search_results_suffix : products.length + " " + t.best_sub}</p>
         </div>
+        {products.length > 1 && (
+          <div className="sort-row" role="group" aria-label={t.sort_lbl}>
+            {sorts.map(([id, lbl]) => (
+              <button key={id} className={"sort-chip" + (sort === id ? " on" : "")} onClick={() => setSort(id)}>{lbl}</button>
+            ))}
+          </div>
+        )}
       </div>
       {products.length === 0 ? (
         <div style={{ textAlign:"center", padding:"60px 0", color:"var(--ink-3)" }}>
           <div style={{ width: 72, height: 72, margin: "0 auto 14px", borderRadius: 22, background: "var(--brand-soft)", color: "var(--brand)", display: "grid", placeItems: "center" }}><I.search style={{ width: 32, height: 32 }} /></div>
-          <div style={{ fontFamily:"Sora,sans-serif", fontWeight:800, fontSize:18, color:"var(--ink)", marginBottom:8 }}>
+          <div style={{ fontFamily:"var(--display)", fontWeight:800, fontSize:18, color:"var(--ink)", marginBottom:8 }}>
             {t.not_found}
           </div>
           <div style={{ fontSize:14 }}>"{query}" {t.no_products_for_query}</div>
         </div>
       ) : (
-        <div className="grid">
-          {products.map((p) => (
-            <ProductCard key={p.id} p={p} t={t} lang={lang} qty={qtyFor(p.id)}
-              onView={onView} onAdd={onAdd} onInc={onInc} onDec={onDec} />
-          ))}
-        </div>
+        <>
+          <div className="grid">
+            {shown.map((p) => (
+              <ProductCard key={p.id} p={p} t={t} lang={lang} qty={qtyFor(p.id)}
+                onView={onView} onAdd={onAdd} onInc={onInc} onDec={onDec} />
+            ))}
+          </div>
+          {left > 0 && (
+            <div className="more-row">
+              <button className="more-btn" onClick={() => setLimit(l => l + PAGE_SIZE)}>
+                {t.more_btn} <span>· {left} {t.more_left}</span>
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
@@ -2230,6 +2339,28 @@ function Why({ t }) {
             <div className="why-ic" style={{ "--tint": it.tint }}>{it.ic}</div>
             <h3 className="why-t">{t[it.tk]}</h3>
             <p className="why-d">{t[it.dk]}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---- Mijozlar fikri: faqat REVIEWS ro'yxatida haqiqiy sharh bo'lsa ko'rinadi ---- */
+function Reviews({ t, lang }) {
+  if (!REVIEWS.length) return null;
+  return (
+    <section className="wrap rv">
+      <div className="sec-head"><div><h2 className="sec-title">{t.reviews_t}</h2><p className="sec-sub">{t.reviews_d}</p></div></div>
+      <div className="rv-grid">
+        {REVIEWS.map((r, i) => (
+          <div className="rv-card" key={i}>
+            <div className="rv-stars">{Array.from({ length: Math.max(1, Math.min(5, r.stars || 5)) }).map((_, k) => <I.star key={k} />)}</div>
+            <p className="rv-text">{(lang === "ru" ? r.text_ru : r.text_uz) || r.text_uz || r.text_ru}</p>
+            <div className="rv-who">
+              {r.photo ? <img src={r.photo} alt="" loading="lazy" /> : <span className="rv-av">{(r.name || "?").charAt(0)}</span>}
+              <div><b>{r.name}</b>{r.city && <small>{r.city}</small>}</div>
+            </div>
           </div>
         ))}
       </div>
@@ -2285,6 +2416,7 @@ function Footer({ t, onHome, onCatalog, onHelp, onMyOrders }) {
           {onHelp && <button onClick={onHelp}>{t.nav_help}</button>}
         </nav>
         <div className="ftr-info">
+          <a className="ftr-note ftr-phone" href={"tel:" + CONTACT_PHONE.tel}><span className="ftr-ic" style={{ "--tint": "#6c2bd9" }}><I.phone strokeWidth={1.8} /></span>{CONTACT_PHONE.show}</a>
           <span className="ftr-note"><span className="ftr-ic" style={{ "--tint": "#14a06b" }}><I.why_truck strokeWidth={1.8} /></span>{t.why3_d}</span>
           <span className="ftr-note"><span className="ftr-ic" style={{ "--tint": "#7b4fff" }}><I.why_cash strokeWidth={1.8} /></span>{t.pay_cash}</span>
         </div>
@@ -2301,7 +2433,7 @@ function Footer({ t, onHome, onCatalog, onHelp, onMyOrders }) {
   );
 }
 
-window.SC = { Media, useCountUp, Header, SearchBox, MobileSearch, Hero, Cats, ProductCard, Bestsellers, Why, Footer };
+window.SC = { Media, useCountUp, Header, SearchBox, MobileSearch, Hero, Cats, ProductCard, Bestsellers, Why, Reviews, Footer };
 
 </script>
   <script type="text/babel">
@@ -2788,10 +2920,11 @@ function MobileMenu({ open, t, lang, setLang, onClose, onHome, user, onAccount, 
         <nav className="mm-nav">
           <button onClick={() => { onClose(); onHome(); }}>{t.nav_home}</button>
           <button onClick={() => { onClose(); onCatalog && onCatalog(); onHome(); }}>{t.nav_catalog}</button>
-          {user && <button onClick={() => { onClose(); onMyOrders(); }}>{t.nav_track}</button>}
+          <button onClick={() => { onClose(); onMyOrders(); }}>{t.nav_track}</button>
           <button onClick={() => { onClose(); onHelp(); }}>{t.nav_help}</button>
         </nav>
         <div className="mm-foot">
+          <a className="mm-phone" href={"tel:" + CONTACT_PHONE.tel}><AC_I.phone />{CONTACT_PHONE.show}</a>
           <div className="lang" style={{ width: "fit-content" }}>
             <button className={lang === "uz" ? "on" : ""} onClick={() => setLang("uz")}>UZ</button>
             <button className={lang === "ru" ? "on" : ""} onClick={() => setLang("ru")}>RU</button>
@@ -3035,16 +3168,18 @@ function OrderSuccess({ order, t, onHome }) {
   );
 }
 
-function MyOrders({ user, t, lang, onHome }) {
+function MyOrders({ user, t, lang, onHome, onAuth }) {
   const [orders, setOrders] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const SB_URL = "/api/sb";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NDY5MzAsImV4cCI6MjA5NzAyMjkzMH0.zLx1yBAUdMqtTW61zibbhQts3zVk-aRQTmTjn0L1U9Y";
 
   const STATUS_LABELS = { yangi: t.status_yangi, tasdiqlangan: t.status_tasdiqlangan, yetkazilmoqda: t.status_yetkazilmoqda, yakunlangan: t.status_yakunlangan, bekor: t.status_bekor };
+  const STATUS_TONE = { yangi: "new", tasdiqlangan: "ok", yetkazilmoqda: "go", yakunlangan: "done", bekor: "no" };
 
   useEffect(() => {
     if (!user || !user.email) { setLoading(false); return; }
+    setLoading(true);
     window.savatToken().then(tk => {
       if (!tk) { setOrders([]); setLoading(false); return; }
       return fetch(SB_URL + "/rest/v1/orders?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.desc", {
@@ -3053,27 +3188,55 @@ function MyOrders({ user, t, lang, onHome }) {
     }).catch(() => setLoading(false));
   }, [user]);
 
+  if (!user) return (
+    <div className="wrap pg">
+      <button className="back-link" onClick={onHome}>{t.back_home}</button>
+      <div className="login-req" style={{ marginTop: 12 }}>
+        <div className="login-req-ic"><AC_I.box style={{ width: 30, height: 30 }} /></div>
+        <h2>{t.myorders_login_t}</h2>
+        <p>{t.myorders_login_d}</p>
+        <div style={{ textAlign: "left" }}><PhoneLoginForm t={t} onAuth={onAuth} /></div>
+      </div>
+    </div>
+  );
+
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: "24px 16px", minHeight: "calc(100vh - 140px)" }}>
-      <button onClick={onHome} style={{ background: "none", border: "none", cursor: "pointer", color: "#6c2bd9", fontWeight: 700, fontSize: 14, marginBottom: 16, padding: 0 }}>{t.back_home}</button>
-      <h2 style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 22, margin: "0 0 20px" }}>{t.myorders_title}</h2>
-      {loading && <p style={{ color: "#8a849c" }}>Yuklanmoqda...</p>}
-      {!loading && !orders.length && <p style={{ color: "#8a849c" }}>{t.myorders_empty}</p>}
-      {orders.map(o => (
-        <div key={o.id} style={{ background: "#fff", border: "1px solid #ece8f4", borderRadius: 14, padding: 18, marginBottom: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <span style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 16 }}>{o.order_num}</span>
-            <span style={{ fontSize: 13, color: "#8a849c" }}>{new Date(o.created_at).toLocaleDateString("ru-RU")}</span>
-          </div>
-          <div style={{ fontSize: 14, color: "#4a4360", marginBottom: 8 }}>
-            {(o.items || []).map((it, i) => <div key={i}>{it.qty}× {(lang === "ru" ? it.name_ru : it.name_uz) || it.name_uz || it.name_ru} — {Math.round(it.price * it.qty).toLocaleString()} {t.unit}</div>)}
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 17 }}>{Math.round(o.total).toLocaleString()} {t.unit}</span>
-            <span style={{ fontSize: 13, fontWeight: 700 }}>{STATUS_LABELS[o.status] || o.status}</span>
-          </div>
+    <div className="wrap pg">
+      <button className="back-link" onClick={onHome}>{t.back_home}</button>
+      <h1 className="pg-h">{t.myorders_title}</h1>
+      {loading && <div className="mo-list"><div className="mo-card skeleton" /><div className="mo-card skeleton" /></div>}
+      {!loading && !orders.length && (
+        <div className="login-req" style={{ marginTop: 18 }}>
+          <div className="login-req-ic"><AC_I.box style={{ width: 30, height: 30 }} /></div>
+          <h2>{t.myorders_empty}</h2>
+          <p>{t.myorders_empty_d}</p>
+          <button className="btn-primary" onClick={onHome}>{t.myorders_go}</button>
         </div>
-      ))}
+      )}
+      {!loading && orders.length > 0 && (
+        <div className="mo-list">
+          {orders.map(o => (
+            <div key={o.id} className="mo-card">
+              <div className="mo-top">
+                <span className="mo-num">{o.order_num}</span>
+                <span className="mo-date">{new Date(o.created_at).toLocaleDateString("ru-RU")}</span>
+              </div>
+              <div className="mo-items">
+                {(o.items || []).map((it, i) => (
+                  <div className="mo-item" key={i}>
+                    <span>{it.qty}× {(lang === "ru" ? it.name_ru : it.name_uz) || it.name_uz || it.name_ru}</span>
+                    <span>{Math.round(it.price * it.qty).toLocaleString()} {t.unit}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mo-bot">
+                <span className="mo-total">{Math.round(o.total).toLocaleString()} <small>{t.unit}</small></span>
+                <span className={"mo-st mo-st-" + (STATUS_TONE[o.status] || "new")}>{STATUS_LABELS[o.status] || o.status}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -3146,20 +3309,26 @@ function HelpPage({ t, onHome, user, onLogin }) {
   };
 
   return (
-    <div style={{ maxWidth: 680, margin: "0 auto", padding: "24px 16px 100px" }}>
-      <button onClick={onHome} style={{ background: "none", border: "none", cursor: "pointer", color: "#6c2bd9", fontWeight: 700, fontSize: 14, marginBottom: 20, padding: 0 }}>{t.back_home}</button>
-      <h2 style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 24, margin: "0 0 6px" }}>{t.help_title || "Yordam markazi"}</h2>
-      <p style={{ color: "#8a849c", fontSize: 14, margin: "0 0 24px" }}>{t.help_sub}</p>
+    <div className="wrap pg">
+      <button className="back-link" onClick={onHome}>{t.back_home}</button>
+      <h1 className="pg-h">{t.help_title || "Yordam markazi"}</h1>
+      <p className="pg-sub">{t.help_sub}</p>
+
+      <a className="contact-card" href={"tel:" + CONTACT_PHONE.tel}>
+        <span className="contact-ic"><AC_I.phone /></span>
+        <span><span className="contact-t">{t.contact_d}</span><span className="contact-n">{CONTACT_PHONE.show}</span></span>
+        <span className="contact-go">{t.contact_t}</span>
+      </a>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 32 }}>
         {faqs.map((f, i) => (
-          <div key={i} style={{ background: "#fff", border: "1.5px solid #ece8f4", borderRadius: 14, overflow: "hidden" }}>
+          <div key={i} style={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "var(--r)", overflow: "hidden" }}>
             <button onClick={() => setOpenFaq(openFaq === i ? null : i)}
-              style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "16px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, textAlign: "left", fontFamily: "inherit", fontWeight: 700, fontSize: 14.5, color: "#1b1430" }}>
+              style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "16px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, textAlign: "left", fontFamily: "inherit", fontWeight: 700, fontSize: 14.5, color: "var(--ink)" }}>
               <span>{f.q}</span>
               <span style={{ fontSize: 20, color: "#6c2bd9", flexShrink: 0, display: "inline-block", transform: openFaq === i ? "rotate(45deg)" : "none", transition: ".2s" }}>+</span>
             </button>
-            {openFaq === i && <div style={{ padding: "0 18px 16px", fontSize: 14, color: "#4a4360", lineHeight: 1.6 }}>{f.a}</div>}
+            {openFaq === i && <div style={{ padding: "0 18px 16px", fontSize: 14, color: "var(--ink-2)", lineHeight: 1.6 }}>{f.a}</div>}
           </div>
         ))}
       </div>
@@ -3167,7 +3336,7 @@ function HelpPage({ t, onHome, user, onLogin }) {
       {!user && (
         <div style={{ background: "linear-gradient(135deg,#5b21b6,#7c3aed)", borderRadius: 18, padding: "22px 24px", textAlign: "center", color: "#fff" }}>
           <div style={{ marginBottom: 10, display: "flex", justifyContent: "center" }}><AC_I.chat style={{ width: 30, height: 30 }} /></div>
-          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 16, marginBottom: 8 }}>{t.chat_admin_title}</div>
+          <div style={{ fontFamily: "var(--display)", fontWeight: 800, fontSize: 16, marginBottom: 8 }}>{t.chat_admin_title}</div>
           <div style={{ fontSize: 13.5, opacity: .85, marginBottom: 16 }}>{t.chat_admin_sub}</div>
           <button onClick={onLogin} style={{ background: "#fff", color: "#6c2bd9", border: "none", borderRadius: 10, padding: "12px 28px", fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{t.chat_login_btn}</button>
         </div>
@@ -3186,7 +3355,7 @@ function HelpPage({ t, onHome, user, onLogin }) {
           <div style={{ background: "linear-gradient(135deg,#5b21b6,#7c3aed)", padding: "14px 16px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
             <div style={{ width: 36, height: 36, background: "rgba(255,255,255,.2)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}><AC_I.basket style={{ width: 18, height: 18 }} /></div>
             <div style={{ flex: 1 }}>
-              <div style={{ color: "#fff", fontWeight: 800, fontSize: 14, fontFamily: "Sora, sans-serif" }}>{t.chat_title}</div>
+              <div style={{ color: "#fff", fontWeight: 800, fontSize: 14, fontFamily: "var(--display)" }}>{t.chat_title}</div>
               <div style={{ color: "rgba(255,255,255,.75)", fontSize: 11.5, display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: "50%", background: "#34d399" }} />{t.chat_online}</div>
             </div>
             <button onClick={() => setChatOpen(false)} style={{ background: "rgba(255,255,255,.15)", border: "none", borderRadius: 8, width: 32, height: 32, cursor: "pointer", color: "#fff", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
@@ -3228,7 +3397,7 @@ window.AC = { AuthModal, MobileMenu, Checkout, OrderSuccess, MyOrders, HelpPage 
 </script>
   <script type="text/babel">
 /* ============ SAVAT.UZ — product detail, cart, app ============ */
-const { Media, useCountUp, Header, SearchBox, MobileSearch, Hero, Cats, ProductCard, Bestsellers, Why, Footer } = window.SC;
+const { Media, useCountUp, Header, SearchBox, MobileSearch, Hero, Cats, ProductCard, Bestsellers, Why, Reviews, Footer } = window.SC;
 const { AuthModal, MobileMenu, Checkout, OrderSuccess, MyOrders, HelpPage } = window.AC;
 const Ico = window.Icons;
 const D = window.SAVAT;
@@ -3861,8 +4030,8 @@ function App() {
       {view === "home" && (
         <main>
           {featured ? <Hero t={t} lang={lang} product={featured} list={heroList} onView={openProduct} onAdd={addToCart} /> : (
-            <div style={{ minHeight: 320, padding: "32px 0" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "stretch", minHeight: 240 }}>
+            <div className="wrap" style={{ minHeight: 320, padding: "32px 0" }}>
+              <div className="hero-grid" style={{ alignItems: "stretch", minHeight: 240 }}>
                 <div>
                   <div className="skeleton" style={{ height: 16, width: "30%", marginBottom: 16, borderRadius: 6 }} />
                   <div className="skeleton" style={{ height: 40, width: "80%", marginBottom: 12, borderRadius: 8 }} />
@@ -3880,11 +4049,11 @@ function App() {
           )}
           <Cats cats={D.CATS} lang={lang} active={cat} onPick={setCat} />
           {productsLoading ? (
-            <div style={{ padding: "40px 0" }}>
+            <div className="wrap" style={{ padding: "40px 0" }}>
               <div className="skeleton" style={{ height: 22, width: 180, marginBottom: 8, borderRadius: 8 }} />
               <div className="skeleton" style={{ height: 14, width: 260, marginBottom: 24, borderRadius: 6 }} />
               <div className="grid">
-                {[1,2,3,4].map(i => (
+                {[1,2,3,4,5,6,7,8].map(i => (
                   <div key={i} className="sk-card">
                     <div className="skeleton sk-img" />
                     <div className="sk-body">
@@ -3910,6 +4079,7 @@ function App() {
               onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />
           )}
           <Why t={t} />
+          <Reviews t={t} lang={lang} />
           <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
         </main>
       )}
@@ -3939,12 +4109,14 @@ function App() {
       )}
       {view === "myorders" && (
         <main>
-          <MyOrders user={user} t={t} lang={lang} onHome={goHome} />
+          <MyOrders user={user} t={t} lang={lang} onHome={goHome} onAuth={onAuth} />
+          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
         </main>
       )}
       {view === "help" && (
         <main>
           <HelpPage t={t} onHome={goHome} user={user} onLogin={() => setAuthOpen(true)} />
+          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
         </main>
       )}
 
@@ -3970,17 +4142,14 @@ function App() {
           <Ico.grid style={{ width: 22, height: 22 }} />
           <span>{t.nav_catalog}</span>
         </button>
-        {user ? (
-          <button className={view === "myorders" ? "active" : ""} onClick={() => setView("myorders")}>
-            <Ico.box style={{ width: 22, height: 22 }} />
-            <span>{t.nav_track}</span>
-          </button>
-        ) : (
-          <button className={view === "help" ? "active" : ""} onClick={() => setView("help")}>
-            <Ico.help style={{ width: 22, height: 22 }} />
-            <span>{t.nav_help}</span>
-          </button>
-        )}
+        <button className={view === "myorders" ? "active" : ""} onClick={() => { setView("myorders"); window.scrollTo({ top: 0 }); }}>
+          <Ico.box style={{ width: 22, height: 22 }} />
+          <span>{t.nav_track}</span>
+        </button>
+        <button className={view === "help" ? "active" : ""} onClick={() => { setView("help"); window.scrollTo({ top: 0 }); }}>
+          <Ico.help style={{ width: 22, height: 22 }} />
+          <span>{t.nav_help}</span>
+        </button>
         <button className="bn-cart" onClick={() => setCartOpen(true)}>
           <Ico.cart style={{ width: 22, height: 22 }} />
           {cartCount > 0 && <span className="bn-badge">{cartCount}</span>}
