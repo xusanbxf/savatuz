@@ -2,9 +2,9 @@
 //
 // Supabase Auth calls this function whenever a customer asks for a phone
 // sign-in code. We deliver the code the cheapest way that works:
-//   1. Prelude (prelude.so): Telegram first, Prelude falls back to SMS itself.
-//      Sends Supabase's own code, so Prelude's "custom code" option must be on
-//      for the account (free, ask support@prelude.so).
+//   1. Prelude (prelude.so), Telegram only: no SMS fallback, no automatic retries.
+//      Sends Supabase's own code. Prelude support (support@prelude.so) must turn
+//      on two options for the account: "custom code" and the "channels" option.
 //   2. Telegram Gateway directly (~$0.01 per delivered code; needs a topped-up balance).
 //   3. SMS through Eskiz.uz, only for numbers that have no Telegram.
 // Each channel turns on only when its secrets are set, so the function can go
@@ -43,7 +43,7 @@ async function viaPrelude(phone: string, code: string): Promise<boolean> {
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
         target: { type: "phone_number", value: "+" + phone },
-        options: { custom_code: code, preferred_channel: "telegram" },
+        options: { custom_code: code, channels: ["telegram"], max_auto_fallbacks: 0 },
       }),
       signal: ctl.signal,
     });
@@ -143,5 +143,5 @@ Deno.serve(async (req) => {
   if (await viaPrelude(phone, code)) return json(200, {});
   if (await viaTelegram(phone, code)) return json(200, {});
   if (await viaEskiz(phone, code)) return json(200, {});
-  return fail("Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
+  return fail("Kod faqat Telegram orqali yuboriladi. Bu raqamda Telegram ochilganini tekshiring yoki birozdan keyin qayta urinib ko'ring.");
 });

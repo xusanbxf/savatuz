@@ -1437,8 +1437,8 @@
       auth_continue: "Davom etish", auth_logout: "Chiqish",
       auth_hello: "Salom", auth_note: "Davom etish orqali foydalanish shartlariga rozilik bildirasiz.",
       auth_err_name: "Ismingizni kiriting", auth_err_phone: "To'g'ri raqam kiriting",
-      auth_code_way: "Tasdiqlash kodi SMS yoki Telegram orqali keladi.",
-      auth_code_check: "Kodni SMS yoki Telegramingizdan tekshiring.",
+      auth_code_way: "Tasdiqlash kodi faqat Telegram orqali keladi.",
+      auth_code_check: "Kodni Telegramingizdan tekshiring.",
       // checkout
       checkout: "Rasmiylashtirish",
       co_login_req_t: "Raqamingizni tasdiqlang",
@@ -1547,8 +1547,8 @@
       auth_continue: "Продолжить", auth_logout: "Выйти",
       auth_hello: "Привет", auth_note: "Продолжая, вы соглашаетесь с условиями использования.",
       auth_err_name: "Введите имя", auth_err_phone: "Введите верный номер",
-      auth_code_way: "Код подтверждения придёт по SMS или в Telegram.",
-      auth_code_check: "Проверьте SMS или ваш Telegram.",
+      auth_code_way: "Код подтверждения придёт только в Telegram.",
+      auth_code_check: "Проверьте ваш Telegram.",
       // checkout
       checkout: "Оформить заказ",
       co_login_req_t: "Подтвердите номер",
@@ -2477,7 +2477,7 @@ function maskPhone(raw) {
 function phoneValid(p) { return p.replace(/\D/g, "").length === 12; }
 
 /* ---------- Auth modal ---------- */
-// Telefon + SMS/Telegram kod bilan kirish. Supabase'da Send SMS hook va Phone provider
+// Telefon + Telegram kod bilan kirish. Supabase'da Send SMS hook va Phone provider
 // yoqilgandan keyin true qilinadi. Shu paytgacha faqat email bilan kirish ko'rinadi.
 const PHONE_LOGIN = true;
 // Email bilan kirish. Telefon bilan kirish ishga tushib, sinab ko'rilgach false qilinadi:
@@ -2524,13 +2524,13 @@ function PhoneLoginForm({ t, onAuth }) {
     if (!ok) {
       const msg = (d && (d.msg || d.error_description || d.message)) || "";
       if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
-      else setErr(msg || "Kodni yuborib bo'lmadi");
+      else setErr(/Telegram|O'zbekiston/.test(msg) ? msg : "Kod faqat Telegram orqali yuboriladi. Bu raqamda Telegram ochilganini tekshiring.");
       return;
     }
     sessionStorage.setItem(key, String(sent + 1));
     setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
     setStep("code");
-    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi.");
+    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi. Kelmasa, bu raqamda Telegram ochilganini tekshiring.");
   };
   const doVerifyPhone = async () => {
     const code = otp.replace(/\D/g, "");
@@ -2705,7 +2705,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
     setName(""); setEmail(""); setPassword(""); setOtp("");
   };
 
-  // Telefon raqamga kod yuborish (Telegram yoki SMS — serverdagi hook tanlaydi)
+  // Telefon raqamga kod yuborish (faqat Telegram — serverdagi send-sms hook)
   const phoneDigits = phone.replace(/\D/g, "");
   const doSendCode = async () => {
     if (!phoneValid(phone)) { setErr("Telefon raqamni to'liq kiriting"); return; }
@@ -2719,13 +2719,13 @@ function AuthModal({ open, t, onClose, onAuth }) {
     if (!ok) {
       const msg = (d && (d.msg || d.error_description || d.message)) || "";
       if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
-      else setErr(msg || "Kodni yuborib bo'lmadi");
+      else setErr(/Telegram|O'zbekiston/.test(msg) ? msg : "Kod faqat Telegram orqali yuboriladi. Bu raqamda Telegram ochilganini tekshiring.");
       return;
     }
     sessionStorage.setItem(key, String(sent + 1));
     setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
     setTab("phone-code");
-    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram'dagi \u201cVerification Codes\u201d chatiga yoki SMS orqali keladi.");
+    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi. Kelmasa, bu raqamda Telegram ochilganini tekshiring.");
   };
   const doVerifyPhone = async () => {
     const code = otp.replace(/\D/g, "");
