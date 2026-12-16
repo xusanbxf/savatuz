@@ -195,9 +195,14 @@
   }
   .hero-show-card {
     position: relative; z-index: 1; background: #fff; border: 1px solid var(--line, #ece9e2);
-    border-radius: 24px; padding: 12px; box-shadow: 0 24px 60px -28px rgba(40,24,110,.35);
-    cursor: pointer; transition: transform .25s;
+    border-radius: 24px; padding: 0; overflow: hidden; box-shadow: 0 24px 60px -28px rgba(40,24,110,.35);
+    cursor: pointer; transition: transform .25s; touch-action: pan-y; user-select: none;
   }
+  .hero-track { display: flex; transition: transform .55s cubic-bezier(.22,1,.36,1); will-change: transform; }
+  .hero-slide { flex: 0 0 100%; min-width: 0; padding: 12px; }
+  .hero-dots { display: flex; justify-content: center; gap: 6px; margin-top: 14px; position: relative; z-index: 1; }
+  .hero-dots button { width: 7px; height: 7px; padding: 0; border-radius: 999px; background: rgba(123,79,255,.25); transition: width .25s, background .25s; }
+  .hero-dots button.on { width: 20px; background: var(--brand); }
   .hero-show-card:hover { transform: translateY(-3px); }
   .hero-show-media {
     position: relative; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden;
@@ -899,7 +904,9 @@
     .hero-ticker-num { font-size: 22px; }
     .hero-show { max-width: none; }
     .hero-show::before { display: none; }
-    .hero-show-card { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; box-shadow: 0 10px 30px -18px rgba(40,24,110,.35); }
+    .hero-show-card { border-radius: 18px; box-shadow: 0 10px 30px -18px rgba(40,24,110,.35); }
+    .hero-slide { display: flex; align-items: center; gap: 12px; padding: 10px; }
+    .hero-dots { margin-top: 10px; }
     .hero-show-media { width: 96px; flex: none; border-radius: 12px; }
     .hero-show-media .badge-disc { top: 6px; left: 6px; font-size: 10.5px; padding: 3px 6px; }
     .hero-show-hit { display: none; }
@@ -1892,7 +1899,11 @@ function MobileSearch({ t, query, onSearch, products, onSelect, lang }) {
 }
 
 /* ---- Hero ---- */
-function Hero({ t, lang, product, onView, onAdd }) {
+function Hero({ t, lang, product, list, onView, onAdd }) {
+  const items = list && list.length ? list : [product];
+  const [idx, setIdx] = useState(0);
+  useEffect(() => { if (idx >= items.length) setIdx(0); }, [items.length]);
+  const cur = items[idx] || product;
   return (
     <section className="hero">
       <div className="wrap hero-grid">
@@ -1908,51 +1919,91 @@ function Hero({ t, lang, product, onView, onAdd }) {
             </div>
           </div>
           <div className="hero-cta-row">
-            <button className="btn-primary" onClick={() => onView(product)}>
+            <button className="btn-primary" onClick={() => onView(cur)}>
               {t.hero_cta} <I.arrow style={{ width: 18, height: 18 }} />
             </button>
-            <button className="btn-ghost" onClick={() => onView(product)}>{t.hero_secondary}</button>
+            <button className="btn-ghost" onClick={() => onView(cur)}>{t.hero_secondary}</button>
           </div>
         </div>
-        <HeroShowcase t={t} lang={lang} product={product} onView={onView} />
+        <HeroShowcase t={t} lang={lang} items={items} idx={idx} setIdx={setIdx} onView={onView} />
       </div>
     </section>
   );
 }
 
 /* ---- Hero showcase: the week's featured product ---- */
-function HeroShowcase({ t, lang, product, onView }) {
-  const p = product;
+function HeroSlideImg({ p, lang }) {
   const imgs = (p.image_urls && p.image_urls.length) ? p.image_urls : (p.image_url ? [p.image_url] : []);
-  const [imgIdx, setImgIdx] = useState(0);
-  useEffect(() => { setImgIdx(0); }, [p.id]);
-  const src = imgs[imgIdx];
-  const b = breakdown(p);
+  const [i, setI] = useState(0);
+  const src = imgs[i];
+  return src
+    ? <img src={src} alt={p.name[lang]} decoding="async" draggable={false} onError={() => setI((k) => k + 1)} />
+    : <div className="hero-show-fallback"><I.basket /></div>;
+}
+
+function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
+  const n = items.length;
+  const [paused, setPaused] = useState(false);
+  const touch = useRef(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (n < 2 || paused) return;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    const id = setInterval(() => { if (!document.hidden) setIdx((k) => (k + 1) % n); }, 4000);
+    return () => clearInterval(id);
+  }, [n, paused]);
+  const go = (k) => setIdx(((k % n) + n) % n);
+  const onTouchStart = (e) => { touch.current = e.touches[0].clientX; moved.current = false; setPaused(true); };
+  const onTouchEnd = (e) => {
+    const x0 = touch.current; touch.current = null; setPaused(false);
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) { moved.current = true; go(idx + (dx < 0 ? 1 : -1)); }
+  };
+  const onWheel = (e) => {
+    if (Math.abs(e.deltaX) > 30 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) go(idx + (e.deltaX > 0 ? 1 : -1));
+  };
+  const cur = items[idx] || items[0];
   return (
-    <div className="hero-show up">
-      <div className="hero-show-card" onClick={() => onView(p)} role="button" tabIndex={0}
-        onKeyDown={(e) => { if (e.key === "Enter") onView(p); }}>
-        <div className="hero-show-media">
-          {src ? (
-            <img src={src} alt={p.name[lang]} loading="eager" decoding="async"
-              onError={() => setImgIdx((i) => i + 1)} />
-          ) : (
-            <div className="hero-show-fallback"><I.basket /></div>
-          )}
-          {b.pct > 0 && <span className="badge-disc">−{b.pct}%</span>}
-          <span className="hero-show-hit"><I.flame style={{ width: 12, height: 12 }} />HIT</span>
-        </div>
-        <div className="hero-show-body">
-          <div className="hero-show-info">
-            <p className="hero-show-name">{p.name[lang]}</p>
-            <div>
-              {b.pct > 0 && <span className="hero-show-was">{fmt(b.market)}</span>}
-              <span className="hero-show-price">{fmt(b.price)}<small>{t.unit}</small></span>
-            </div>
-          </div>
-          <span className="hero-show-go"><I.arrow /></span>
+    <div className="hero-show up" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <div className="hero-show-card" role="button" tabIndex={0}
+        onClick={() => { if (moved.current) { moved.current = false; return; } onView(cur); }}
+        onKeyDown={(e) => { if (e.key === "Enter") onView(cur); if (e.key === "ArrowRight") go(idx + 1); if (e.key === "ArrowLeft") go(idx - 1); }}
+        onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onWheel={onWheel}>
+        <div className="hero-track" style={{ transform: "translateX(-" + (idx * 100) + "%)" }}>
+          {items.map((p) => {
+            const b = breakdown(p);
+            return (
+              <div className="hero-slide" key={p.id}>
+                <div className="hero-show-media">
+                  <HeroSlideImg p={p} lang={lang} />
+                  {b.pct > 0 && <span className="badge-disc">−{b.pct}%</span>}
+                  {p.hit && <span className="hero-show-hit"><I.flame style={{ width: 12, height: 12 }} />HIT</span>}
+                </div>
+                <div className="hero-show-body">
+                  <div className="hero-show-info">
+                    <p className="hero-show-name">{p.name[lang]}</p>
+                    <div>
+                      {b.pct > 0 && <span className="hero-show-was">{fmt(b.market)}</span>}
+                      <span className="hero-show-price">{fmt(b.price)}<small>{t.unit}</small></span>
+                    </div>
+                  </div>
+                  <span className="hero-show-go"><I.arrow /></span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
+      {n > 1 && (
+        <div className="hero-dots">
+          {items.map((p, k) => (
+            <button key={p.id} className={k === idx ? "on" : ""} aria-label={String(k + 1)}
+              onClick={() => go(k)} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -3487,6 +3538,14 @@ function App() {
     const src = pool.length ? pool : products;
     return src[Math.floor(Math.random() * src.length)];
   }, [products]);
+  const heroList = React.useMemo(() => {
+    const withImg = products.filter((p) => p.image_url || (p.image_urls && p.image_urls.length));
+    const hits = withImg.filter((p) => p.hit);
+    const rest = withImg.filter((p) => !p.hit).sort((a, b) => breakdown(b).pct - breakdown(a).pct);
+    const out = hits.concat(rest).slice(0, 6);
+    if (featured && out.indexOf(featured) > 0) { out.splice(out.indexOf(featured), 1); out.unshift(featured); }
+    return out;
+  }, [products, featured]);
   const list = products.filter((p) => {
     const matchCat = cat === "all" || p.cat === cat;
     const q = query.trim().toLowerCase();
@@ -3580,7 +3639,7 @@ function App() {
 
       {view === "home" && (
         <main>
-          {featured ? <Hero t={t} lang={lang} product={featured} onView={openProduct} onAdd={addToCart} /> : (
+          {featured ? <Hero t={t} lang={lang} product={featured} list={heroList} onView={openProduct} onAdd={addToCart} /> : (
             <div style={{ minHeight: 320, padding: "32px 0" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "stretch", minHeight: 240 }}>
                 <div>
