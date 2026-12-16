@@ -1754,7 +1754,6 @@ function Header({ t, lang, setLang, cartCount, onCart, onHome, user, onAccount, 
           <button onClick={onHelp}>{t.nav_help}</button>
         </nav>
         <div className="hdr-actions">
-          <a className="hdr-phone" href={"tel:" + CONTACT_PHONE.tel}><I.phone />{CONTACT_PHONE.show}</a>
           <div className="lang">
             <button className={lang === "uz" ? "on" : ""} onClick={() => setLang("uz")}>UZ</button>
             <button className={lang === "ru" ? "on" : ""} onClick={() => setLang("ru")}>RU</button>
@@ -2416,7 +2415,6 @@ function Footer({ t, onHome, onCatalog, onHelp, onMyOrders }) {
           {onHelp && <button onClick={onHelp}>{t.nav_help}</button>}
         </nav>
         <div className="ftr-info">
-          <a className="ftr-note ftr-phone" href={"tel:" + CONTACT_PHONE.tel}><span className="ftr-ic" style={{ "--tint": "#6c2bd9" }}><I.phone strokeWidth={1.8} /></span>{CONTACT_PHONE.show}</a>
           <span className="ftr-note"><span className="ftr-ic" style={{ "--tint": "#14a06b" }}><I.why_truck strokeWidth={1.8} /></span>{t.why3_d}</span>
           <span className="ftr-note"><span className="ftr-ic" style={{ "--tint": "#7b4fff" }}><I.why_cash strokeWidth={1.8} /></span>{t.pay_cash}</span>
         </div>
@@ -2924,7 +2922,6 @@ function MobileMenu({ open, t, lang, setLang, onClose, onHome, user, onAccount, 
           <button onClick={() => { onClose(); onHelp(); }}>{t.nav_help}</button>
         </nav>
         <div className="mm-foot">
-          <a className="mm-phone" href={"tel:" + CONTACT_PHONE.tel}><AC_I.phone />{CONTACT_PHONE.show}</a>
           <div className="lang" style={{ width: "fit-content" }}>
             <button className={lang === "uz" ? "on" : ""} onClick={() => setLang("uz")}>UZ</button>
             <button className={lang === "ru" ? "on" : ""} onClick={() => setLang("ru")}>RU</button>
