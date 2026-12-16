@@ -4,7 +4,7 @@
 //
 // Input (POST JSON): { image: "data:image/jpeg;base64,..." }   (resized in the browser)
 // Output (JSON):     { uz: [...], ru: [...], cat: "shoes" }
-// Second step (POST JSON): { image, pick: [productId, ...] } (max 4)
+// Second step (POST JSON): { image, pick: [productId, ...] } (max 3)
 //   -> { pick: { [productId]: photoIndex } }: which of each product's photos looks most like
 //   the customer's photo, so the result card shows that photo and opens the product on it.
 // Public endpoint, limited per visitor (IMAGE_SEARCH_PER_DAY, default 20).
@@ -36,7 +36,7 @@ async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "x";
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-  const pickIds = Array.isArray(body && body.pick) ? body.pick.map((x) => parseInt(x)).filter((x) => x > 0).slice(0, 4) : null;
+  const pickIds = Array.isArray(body && body.pick) ? body.pick.map((x) => parseInt(x)).filter((x) => x > 0).slice(0, 3) : null;
   if (!allow(ip, pickIds ? pickHits : hits)) { res.status(429).json({ error: "limit" }); return; }
   const img = String((body && body.image) || "");
   if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) { res.status(400).json({ error: "image" }); return; }
@@ -50,7 +50,7 @@ async function handler(req, res) {
       const rows = await r.json();
       const groups = rows.map((p) => ({ id: p.id, imgs: (Array.isArray(p.image_urls) && p.image_urls.length ? p.image_urls : [p.image_url]).filter(Boolean).slice(0, 5) }))
         .filter((g) => g.imgs.length > 1);
-      res.status(200).json({ pick: groups.length ? await pickPhotos(img, groups, 25000) : {} });
+      res.status(200).json({ pick: groups.length ? await pickPhotos(img, groups, 14000) : {} });
     } catch (e) {
       res.status(502).json({ error: e.message || "AI" });
     }
