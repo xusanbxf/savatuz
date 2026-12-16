@@ -1952,22 +1952,34 @@ var AI_MANUAL = true;
 function aiEscH(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
 function aiReview(plans) {
   return new Promise(function(res){
-    var box = document.getElementById("aiReview");
-    if(!box) { box = document.createElement("div"); box.id = "aiReview"; document.body.appendChild(box); }
-    box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#fff;overflow:auto;padding:6px;font:12px/1.3 sans-serif;color:#000";
-    var h = "";
+    var old = document.getElementById("aiReview"); if(old) old.remove();
+    var box = document.createElement("div"); box.id = "aiReview"; document.body.appendChild(box);
+    box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#fff;overflow:hidden;font:12px/1.25 sans-serif;color:#000";
+    var per = 3, pages = Math.ceil(plans.length / per), cur = 0, total = 0, done = 0;
+    var bar = "<div style='height:34px;display:flex;gap:8px;align-items:center;padding:2px 6px;border-bottom:2px solid #000'>" +
+      "<span id='rvSt'>REVIEW " + plans.length + " ta · sahifa <b id='rvPg'>1</b>/" + pages + " · <span id='rvLd'>yuklanmoqda</span></span>" +
+      "<input id='rvIn' style='flex:1;font-size:14px;padding:4px' placeholder='0 t1,3 b0; 1 x'> <button id='rvGo'>OK</button></div>";
+    var h = "<div aria-hidden='true'>";
     plans.forEach(function(p, k){
-      if(k % 3 === 0) h += (k ? "</div>" : "") + "<div class='rvg' id='rvg" + (k / 3) + "' style='border-bottom:4px solid #000;padding-bottom:4px'>";
-      h += "<div style='padding:3px 0;border-top:1px solid #bbb'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> " + aiEscH((p.row.name_uz || p.row.name_cn || "").slice(0, 80)) +
-        " · <b>" + (p.fin || 0).toLocaleString() + "</b> so'm · " + aiEscH(p.row.cat) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
-      p._cand.forEach(function(u, i){ h += "<span style='display:inline-block;position:relative;margin:1px'><img src='" + aiEscH(u) + "' style='width:124px;height:124px;object-fit:contain;background:#eee'><b style='position:absolute;left:0;top:0;background:#ff0;padding:0 4px;font-size:14px'>" + i + "</b></span>"; });
+      if(k % per === 0) h += (k ? "</div>" : "") + "<div class='rvp' data-pg='" + (k / per) + "' style='display:" + (k ? "none" : "block") + "'>";
+      var r = p.row || {};
+      h += "<div style='padding:2px 4px;border-bottom:3px solid #000'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> <b>" + (p.fin || 0).toLocaleString() + "</b> so'm · " + aiEscH(r.cat) +
+        " · ⭐" + aiEscH(r.rating) + " · sotilgan " + aiEscH(r.china_sold || r.sold || "") + " · " + aiEscH((r.name_cn || r.name_uz || "").slice(0, 60)) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
+      p._cand.forEach(function(u, i){ total++; h += "<span style='display:inline-block;position:relative;margin:1px'><img data-rv='1' src='" + aiEscH(u) + "' style='width:101px;height:101px;object-fit:contain;background:#eee'><b style='position:absolute;left:0;top:0;background:#ff0;padding:0 3px;font-size:13px'>" + i + "</b></span>"; });
       h += "<br>";
-      p.colors.forEach(function(c, i){ h += "<span style='display:inline-block;width:88px;margin:1px;vertical-align:top;font-size:11px'><img src='" + aiEscH(c.image) + "' style='width:88px;height:88px;object-fit:contain;background:#eee'><br><b style='background:#0ff;padding:0 2px'>c" + i + "</b> " + aiEscH(c.value) + "</span>"; });
+      p.colors.forEach(function(c, i){ h += "<span style='display:inline-block;width:78px;margin:1px;vertical-align:top;font-size:10px'><img data-rv='1' src='" + aiEscH(c.image) + "' style='width:78px;height:78px;object-fit:contain;background:#eee'><br><b style='background:#0ff'>c" + i + "</b> " + aiEscH(c.value) + "</span>"; total++; });
       h += "</div>";
     });
-    h += "</div><div style='padding:6px 0'><textarea id='rvIn' style='width:90%;height:70px' placeholder='0 t1,3 b0'></textarea> <button id='rvGo' style='font-size:16px;padding:6px 14px'>OK</button></div>";
-    box.innerHTML = h;
-    document.getElementById("rvGo").onclick = function(){
+    h += "</div></div>";
+    box.innerHTML = bar + h;
+    var ld = document.getElementById("rvLd");
+    function tick(){ done++; if(done >= total) ld.textContent = "LOADED"; else ld.textContent = "yuklandi " + done + "/" + total; }
+    Array.prototype.forEach.call(box.querySelectorAll("img[data-rv]"), function(im){ if(im.complete) tick(); else { im.onload = tick; im.onerror = tick; } });
+    setTimeout(function(){ if(ld.textContent !== "LOADED") ld.textContent = "LOADED (vaqt)"; }, 25000);
+    function show(n){ cur = Math.max(0, Math.min(pages - 1, n)); Array.prototype.forEach.call(box.querySelectorAll(".rvp"), function(d){ d.style.display = (+d.getAttribute("data-pg") === cur) ? "block" : "none"; }); document.getElementById("rvPg").textContent = cur + 1; }
+    function key(e){ if(e.target && e.target.id === "rvIn") { if(e.key === "Enter") { e.preventDefault(); go(); } return; } if(e.key === "ArrowRight") show(cur + 1); if(e.key === "ArrowLeft") show(cur - 1); }
+    document.addEventListener("keydown", key);
+    function go(){
       var map = {};
       String(document.getElementById("rvIn").value || "").split(/[\n;]+/).forEach(function(line){
         var m = line.trim().match(/^(\d+)\s*(.*)$/); if(!m) return;
@@ -1981,10 +1993,13 @@ function aiReview(plans) {
         return { text: r.text, bad: r.bad };
       });
       aiLog("   🧑 ko'rib chiqildi: " + JSON.stringify(map));
+      document.removeEventListener("keydown", key);
       box.remove(); res(out);
-    };
+    }
+    document.getElementById("rvGo").onclick = go;
   });
 }
+
 function aiVet(plans, relaxed) {
   var chunks = []; var csz = AI_MANUAL ? 1000 : 3; for(var k = 0; k < plans.length; k += csz) chunks.push(plans.slice(k, k + csz));
   return chunks.reduce(function(pr, ch){ return pr.then(function(){
