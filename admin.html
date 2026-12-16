@@ -345,11 +345,28 @@ function doLogin() {
     if(!r.ok||!r.d.access_token){renderLogin("Email yoki parol noto'g'ri");return;}
     token=r.d.access_token;
     sessionStorage.setItem("savat_admin_token",token);
+    if(r.d.refresh_token) sessionStorage.setItem("savat_admin_refresh",r.d.refresh_token);
     renderMain();
   }).catch(function(){renderLogin("Xatolik yuz berdi");});
 }
 
+// Kirish tokeni 1 soatda eskiradi — uzoq importlar to'xtamasligi uchun har 30 daqiqada yangilanadi
+function refreshAdminToken() {
+  var rt = sessionStorage.getItem("savat_admin_refresh");
+  if(!rt) return Promise.resolve(false);
+  return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:rt})})
+    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); })
+    .then(function(r){
+      if(!r.ok || !r.d.access_token) return false;
+      token = r.d.access_token; sessionStorage.setItem("savat_admin_token", token);
+      if(r.d.refresh_token) sessionStorage.setItem("savat_admin_refresh", r.d.refresh_token);
+      return true;
+    }).catch(function(){ return false; });
+}
+setInterval(refreshAdminToken, 30 * 60 * 1000);
+
 function doLogout() {
+  sessionStorage.removeItem("savat_admin_refresh");
   sessionStorage.removeItem("savat_admin_token");
   token=null; renderLogin();
 }
@@ -1897,8 +1914,26 @@ function aiCargo(w) { return Math.round(w * AI_CARGO / 1000) * 1000; }
 function aiWeight(r) { var w = parseFloat(r.weight); return w > 0 ? w : (PQ_DEF_W[r.cat] || 0.5); }
 function aiFinal(yuan, w) { return Math.round(yuan * PQ_RATE / 100) * 100 + aiCargo(w); }
 function aiBand(p) { return p < 50000 ? "lt50" : p < 100000 ? "b50_100" : p <= 150000 ? "b100_150" : "gt150"; }
-function aiJson(url, opts) {
-  return fetch(url, opts).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j && (j.error || j.message)) || r.status); return j; }); });
+function aiJson(url, opts, retried) {
+  return fetch(url, opts).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j && (j.error || j.message)) || r.status); return j; }); })
+  .catch(function(e){
+    // Token eskirgan bo'lsa — yangilab bir marta qayta urinamiz
+    if(retried || !/JWT|Ruxsat|401|expired/i.test(e.message) || typeof refreshAdminToken !== "function") throw e;
+    return refreshAdminToken().then(function(ok){
+      if(!ok) throw e;
+      var o = Object.assign({}, opts || {}); o.headers = Object.assign({}, o.headers || {}, {"Authorization": "Bearer " + token});
+      return aiJson(url, o, true);
+    });
+  });
+}
+// Sotuv bo'yicha qidiruv Apify'da ~1 daqiqa ishlaydi: server "pending" qaytarsa, tayyor bo'lguncha qayta so'raymiz
+function aiPull(body, tries) {
+  return aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify(body) })
+  .then(function(j){
+    if(!j.pending) return j;
+    if((tries || 0) > 10) return { added: 0, keyword: body.keyword, errors: ["Taobao (sotuv): juda uzoq kutildi"] };
+    return new Promise(function(res){ setTimeout(res, 2000); }).then(function(){ return aiPull(Object.assign({}, body, { run: j.pending }), (tries || 0) + 1); });
+  });
 }
 function aiHdr() { return {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"}; }
 
@@ -2062,8 +2097,7 @@ function aiStep(step) {
   var w = PQ_DEF_W[step.cat] || 0.5;
   var maxY = Math.max(3, (step.max - aiCargo(w)) / PQ_RATE);
   aiLog("⏳ " + step.cat + " «" + step.kw + "» ≤" + step.max);
-  return aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
-    body: JSON.stringify({ source: "taobao", cat: step.cat, keyword: step.kw, count: 10, minPrice: 3, maxPrice: maxY * 1.15, brand: "", sales: true, minSales: step.noPrice ? 0 : (step.minSold || 100) }) })
+  return aiPull({ source: "taobao", cat: step.cat, keyword: step.kw, count: 10, minPrice: 3, maxPrice: maxY * 1.15, brand: "", sales: true, minSales: step.noPrice ? 0 : (step.minSold || 100) })
   .then(function(j){
     AI_SUM.pulled += j.added || 0;
     aiLog("  tortildi: +" + (j.added || 0) + " · sotuv " + (j.sold || []).join(",") + (j.errors && j.errors.length ? " · " + j.errors.join("; ") : ""));
@@ -3288,7 +3322,13 @@ function sendAdminMsg(email) {
   });
 }
 
-if(token) renderMain(); else renderLogin();
+// Eskirgan token bilan ochilmasin: avval yangilaymiz, bo'lmasa qayta kirish
+(function(){
+  var exp = 0; try { exp = JSON.parse(atob(String(token||"").split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp || 0; } catch(e) {}
+  var fresh = token && exp * 1000 > Date.now() + 5 * 60 * 1000;
+  if(fresh) { renderMain(); return; }
+  refreshAdminToken().then(function(ok){ if(ok) renderMain(); else { sessionStorage.removeItem("savat_admin_token"); token = null; renderLogin(token === null && exp ? "Sessiya tugadi, qayta kiring" : ""); } });
+})();
 </script>
 </body>
 </html>

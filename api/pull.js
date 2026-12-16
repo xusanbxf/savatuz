@@ -118,7 +118,28 @@ async function fromTaobaoSales(keyword, count, minPrice, maxPrice, minSales) {
     translateKeywords: false, scrapeDetails: false, includeVariants: false, priceMin: Math.max(0, Math.floor(minPrice)) };
   if (maxPrice) input.priceMax = Math.ceil(maxPrice);
   if (minSales > 0) input.minSales = minSales;
-  const rows = await runActor(SALES_ACTOR, input);
+  // Async: start the run and wait up to 40 s; if it is still running, the admin asks again with { run }
+  const run = await apifyApi("/acts/" + SALES_ACTOR + "/runs?waitForFinish=30", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+  return salesRowsOf(run);
+}
+async function apifyApi(path, opts) {
+  const sep = path.includes("?") ? "&" : "?";
+  const r = await fetch("https://api.apify.com/v2" + path + sep + "token=" + encodeURIComponent(APIFY_TOKEN), Object.assign({ signal: AbortSignal.timeout(45000) }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("Apify " + r.status + ((j.error && j.error.message) ? " — " + j.error.message : ""));
+  return j.data || j;
+}
+async function salesRowsOf(run) {
+  if (!run || !run.id) throw new Error("Apify: run yo'q");
+  if (run.status === "READY" || run.status === "RUNNING") { const e = new Error("pending"); e.pending = run.id; throw e; }
+  if (run.status !== "SUCCEEDED") throw new Error("Apify run " + run.status);
+  const rows = await apifyApi("/datasets/" + run.defaultDatasetId + "/items?clean=true&format=json", {});
+  return mapSalesRows(Array.isArray(rows) ? rows : []);
+}
+async function fromSalesRun(runId) {
+  return salesRowsOf(await apifyApi("/actor-runs/" + encodeURIComponent(runId) + "?waitForFinish=30", {}));
+}
+function mapSalesRows(rows) {
   return rows.filter((x) => x && !x.error && x.title && x.itemId && x.type !== "review").map((x) => ({
     source: "taobao",
     ext_id: String(x.itemId),
@@ -252,10 +273,11 @@ async function handler(req, res) {
   let salesRows = -1;
   const per = source === "both" && brand !== "brand" ? Math.ceil(count / 2) : count;
   const jobs = [];
+  let pending = null;
   if (source !== "pdd" && body.sales === true && brand !== "brand")
-    jobs.push(fromTaobaoSales(keyword, per, minPrice, maxPrice, parseInt(body.minSales) || 0)
+    jobs.push((body.run ? fromSalesRun(String(body.run)) : fromTaobaoSales(keyword, per, minPrice, maxPrice, parseInt(body.minSales) || 0))
       .then((rows) => { salesRows = rows.length; return rows.length ? rows : (errors.push("Taobao (sotuv): 0 ta"), []); })
-      .catch((e) => { errors.push("Taobao (sotuv): " + e.message); return []; }));
+      .catch((e) => { if (e.pending) pending = e.pending; else errors.push("Taobao (sotuv): " + e.message); return []; }));
   else if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
   if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
   else if (source !== "taobao") jobs.push(fromPdd(keyword, per, minPrice, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
@@ -263,6 +285,7 @@ async function handler(req, res) {
   const items = (await Promise.all(jobs)).flat().filter((x) => x.images.length &&
     !(x.price_cny && x.price_cny < minPrice) && !(maxPrice && x.price_cny && x.price_cny > maxPrice));
 
+  if (pending) { res.status(200).json({ pending, keyword }); return; }
   if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, salesRows, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
 
   // Names UZ/RU (free) and weights (one AI call) in parallel.
