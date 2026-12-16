@@ -223,12 +223,6 @@
     display: grid; place-items: center; box-shadow: var(--sh-brand);
   }
   .hero-show-go svg { width: 18px; height: 18px; }
-  .hero-show-chip {
-    position: absolute; z-index: 2; left: -22px; bottom: 74px; display: inline-flex; align-items: center; gap: 8px;
-    background: #fff; border-radius: 14px; padding: 9px 13px 9px 9px; font-size: 12.5px; font-weight: 600; color: var(--ink);
-    box-shadow: 0 12px 30px -12px rgba(20,20,40,.28);
-  }
-  .hero-show-chip .ftr-ic { width: 28px; height: 28px; }
 
   .hero-left {
     background: none; border: none; border-radius: 0;
@@ -908,7 +902,7 @@
     .hero-show-card { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; box-shadow: 0 10px 30px -18px rgba(40,24,110,.35); }
     .hero-show-media { width: 96px; flex: none; border-radius: 12px; }
     .hero-show-media .badge-disc { top: 6px; left: 6px; font-size: 10.5px; padding: 3px 6px; }
-    .hero-show-hit, .hero-show-chip { display: none; }
+    .hero-show-hit { display: none; }
     .hero-show-body { flex: 1; min-width: 0; padding: 0; }
     .hero-show-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13.5px; }
     .hero-show-price { font-size: 17px; }
@@ -1958,10 +1952,6 @@ function HeroShowcase({ t, lang, product, onView }) {
           </div>
           <span className="hero-show-go"><I.arrow /></span>
         </div>
-      </div>
-      <div className="hero-show-chip">
-        <span className="ftr-ic" style={{ "--tint": "#14a06b" }}><I.why_truck /></span>
-        {t.why3_d.replace(/\.$/, "")}
       </div>
     </div>
   );
