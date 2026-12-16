@@ -167,12 +167,23 @@ async function shape(row) {
   // Real sales / rating from the shop page (field names differ between scraper versions)
   const num = (...vals) => { for (const v of vals) { const n = parseFloat(String(v == null ? "" : v).replace(/[^\d.]/g, "")); if (n > 0) return n; } return 0; };
   let sold = num(row.sold, row.soldCount, row.sales, row.salesCount, row.totalSold, row.sellCount, row.sold30d);
-  const soldText = String(row.soldLabel || row.sold30dLabel || row.salesText || "");
-  if (!sold && /万/.test(soldText)) sold = Math.round(parseFloat(soldText.replace(/[^\d.]/g, "")) * 10000) || 0;
+  const soldText = String(row.soldText || row.soldLabel || row.sold30dLabel || row.salesText || "");
+  if (!sold && soldText) {
+    const m = soldText.match(/([\d.]+)\s*(万)?/);
+    if (m) sold = Math.round(parseFloat(m[1]) * (m[2] ? 10000 : 1)) || 0;
+  }
   let rating = num(row.rating, row.score, row.itemScore, row.ratingScore, row.averageRating);
+  // memo23 actor: no item rating — use the shop's own scores (description / service / shipping, 0–5)
+  const shop = row.shop || {};
+  if (!rating && Array.isArray(shop.ratings)) {
+    const sc = shop.ratings.map((x) => parseFloat(x && x.score)).filter((n) => n > 0 && n <= 5);
+    if (sc.length) rating = sc.reduce((a, b) => a + b, 0) / sc.length;
+  }
+  if (!rating) rating = num(shop.descriptionMatchScore);
   if (rating > 5 && rating <= 100) rating = rating / 20;   // some shops give 0-100
   if (!(rating >= 1 && rating <= 5)) rating = 0;
-  const reviews = num(row.commentCount, row.reviewCount, row.reviewsCount, row.rateCount, row.totalReviews);
+  const rv = row.reviews && typeof row.reviews === "object" ? row.reviews : {};
+  const reviews = num(rv.reviewCount, rv.count, row.commentCount, row.reviewCount, row.reviewsCount, row.rateCount, row.totalReviews);
   return {
     sold: Math.round(sold) || 0,
     rating: rating ? Math.round(rating * 10) / 10 : null,

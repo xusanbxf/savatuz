@@ -1907,7 +1907,13 @@ function aiShape(r, d, step) {
   if(!d) return aiRej("tafsilot kelmadi");
   var cat = step.cat || r.cat || "home";
   if(d.rating && d.rating < 4.5) return aiRej("reyting past");
-  if(!step.noPrice && (parseInt(d.sold) || 0) > 0 && parseInt(d.sold) < (step.minSold || 100)) return aiRej("kam sotilgan");
+  if(!step.noPrice) {
+    // Taobao sotuv sonini doim ham bermaydi: bo'lsa — sotuv, bo'lmasa — sharhlar soni (sotuvning ~1/20) bo'yicha
+    var sd = parseInt(d.sold) || 0, rvn = parseInt(d.reviews) || 0, ms = step.minSold || 100;
+    if(sd > 0) { if(sd < ms) return aiRej("kam sotilgan"); }
+    else if(rvn > 0) { if(rvn < Math.max(20, Math.round(ms / 20))) return aiRej("kam sharh"); }
+    else return aiRej("sotuv noma'lum");
+  }
   var gal = (d.images || []).filter(Boolean);
   var vars = (d.variants || []).filter(function(v){ return v && v.value && !/[一-鿿]{2,}/.test(v.value); });
   var colors = vars.filter(function(v){ return v.type === "color"; });
@@ -1965,7 +1971,7 @@ function aiReview(plans) {
       if(k % per === 0) h += (k ? "</div>" : "") + "<div class='rvp' data-pg='" + (k / per) + "' style='display:" + (k ? "none" : "block") + "'>";
       var r = p.row || {};
       h += "<div style='padding:2px 4px;border-bottom:3px solid #000'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> <b>" + (p.fin || 0).toLocaleString() + "</b> so'm · " + aiEscH(r.cat) +
-        " · ⭐" + aiEscH(r.rating) + " · sotilgan " + aiEscH(r.china_sold || r.sold || "") + " · " + aiEscH((r.name_cn || r.name_uz || "").slice(0, 60)) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
+        " · ⭐" + aiEscH((p.det && p.det.rating) || r.rating || "") + " · sotilgan " + aiEscH((p.det && p.det.sold) || r.china_sold || r.sold || "") + " · sharh " + aiEscH((p.det && p.det.reviews) || "") + " · " + aiEscH((r.name_cn || r.name_uz || "").slice(0, 60)) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
       p._cand.forEach(function(u, i){ total++; h += "<span style='display:inline-block;position:relative;margin:1px'><img data-rv='1' src='" + aiEscH(u) + "' style='width:101px;height:101px;object-fit:contain;background:#eee'><b style='position:absolute;left:0;top:0;background:#ff0;padding:0 3px;font-size:13px'>" + i + "</b></span>"; });
       h += "<br>";
       p.colors.forEach(function(c, i){ h += "<span style='display:inline-block;width:78px;margin:1px;vertical-align:top;font-size:10px'><img data-rv='1' src='" + aiEscH(c.image) + "' style='width:78px;height:78px;object-fit:contain;background:#eee'><br><b style='background:#0ff'>c" + i + "</b> " + aiEscH(c.value) + "</span>"; total++; });
