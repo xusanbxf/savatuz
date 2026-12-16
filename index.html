@@ -697,6 +697,31 @@
 
   /* CTA */
   .pd-cta { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .pd-pick { border-radius: 14px; transition: box-shadow .25s, background .25s; }
+  .pd-pick.nudge { box-shadow: 0 0 0 3px rgba(224,92,0,.35); background: rgba(224,92,0,.05); }
+  .pick-warn { font-size: 13px; color: #e05c00; font-weight: 700; margin-bottom: 10px; }
+  .look-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .look-opt { position: relative; width: 58px; height: 58px; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--line-2); background: var(--surface-2); cursor: pointer; transition: .15s; }
+  .look-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .look-opt:hover { border-color: var(--brand); }
+  .look-opt.on { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .look-ok { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(108,43,217,.18); color: var(--brand); font-size: 18px; font-weight: 800; }
+  .pd-sticky { display: none; }
+  @media (max-width: 560px) {
+    .pd { padding-bottom: 84px; }
+    .pd-sticky {
+      display: flex; align-items: center; gap: 8px; position: fixed; left: 0; right: 0;
+      bottom: calc(60px + env(safe-area-inset-bottom, 0px)); z-index: 79;
+      padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--line);
+      box-shadow: 0 -6px 20px rgba(20,20,40,.08);
+    }
+    .pd-sticky-price { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; margin-right: auto; }
+    .pd-sticky-price s { font-size: 11.5px; color: var(--ink-3); }
+    .pd-sticky-price b { font-size: 18px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .pd-sticky-price small { font-size: 11px; font-weight: 600; color: var(--ink-3); }
+    .pd-sticky-add { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; border: 1px solid var(--brand); background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; cursor: pointer; }
+    .pd-sticky-order { height: 46px; padding: 0 18px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14.5px; border: none; cursor: pointer; white-space: nowrap; font-family: inherit; }
+  }
   .pd-cta .order {
     flex: 1 1 180px; height: 52px; background: var(--brand); color: #fff;
     border-radius: var(--r); font-weight: 700; font-size: 15px;
@@ -806,6 +831,12 @@
   .auth-submit { width: 100%; height: 50px; background: var(--brand); color: #fff; border-radius: var(--r); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: .18s; box-shadow: var(--sh-brand); }
   .auth-submit:hover { background: var(--brand-2); transform: translateY(-1px); }
   .auth-note { text-align: center; color: var(--ink-3); font-size: 12px; line-height: 1.5; margin: 12px 0 0; }
+  .plf-hint { text-align: center; color: var(--ink-2); font-size: 13px; line-height: 1.5; margin: 12px 0 0; }
+  .plf-sent { text-align: center; margin-bottom: 16px; }
+  .plf-sent-ic { width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 16px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
+  .plf-sent-t { font-weight: 700; font-size: 17px; margin-bottom: 6px; color: var(--ink); }
+  .plf-sent-d { color: var(--ink-3); font-size: 13.5px; }
+  .plf-sent .plf-hint { margin-top: 8px; color: var(--ink); }
 
   /* ===== MOBILE MENU ===== */
   .mm-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(4px); z-index: 110; opacity: 0; pointer-events: none; transition: .25s; }
@@ -1313,6 +1344,9 @@
       pc_service: "Savat xizmati", pc_total: "Bizda jami",
       pc_market: "O'zbek bozorida", pc_save: "Tejaysiz",
       detail_order: "Buyurtma berish", detail_add: "Savatga qo'shish",
+      var_look: "Rangi / ko'rinishi", var_color: "Rangi", var_size: "O'lchami", var_model: "Modeli",
+      var_pick_look: "Avval rangini (ko'rinishini) tanlang", var_pick: "Avval variantni tanlang",
+      var_chosen: "Tanlandi",
       back: "Orqaga", weight: "Og'irligi", delivery_days: "kunda yetkazamiz",
       service_q: "Xizmat haqi qanday hisoblanadi?",
       service_r1: "1 kg gacha", service_r1v: "20 000 so'm",
@@ -1341,10 +1375,12 @@
       auth_continue: "Davom etish", auth_logout: "Chiqish",
       auth_hello: "Salom", auth_note: "Davom etish orqali foydalanish shartlariga rozilik bildirasiz.",
       auth_err_name: "Ismingizni kiriting", auth_err_phone: "To'g'ri raqam kiriting",
+      auth_code_way: "Tasdiqlash kodi SMS yoki Telegram orqali keladi.",
+      auth_code_check: "Kodni SMS yoki Telegramingizdan tekshiring.",
       // checkout
       checkout: "Rasmiylashtirish",
-      co_login_req_t: "Avval hisobga kiring",
-      co_login_req_d: "Buyurtmani rasmiylashtirish uchun ro'yxatdan o'ting yoki kiring.",
+      co_login_req_t: "Raqamingizni tasdiqlang",
+      co_login_req_d: "Buyurtma berish uchun telefon raqamingizga kod yuboramiz. Kodni kiritsangiz, shu yerda davom etasiz.",
       co_delivery: "Yetkazib berish manzili", co_region: "Viloyat",
       co_region_ph: "Viloyatni tanlang", co_city: "Shahar / tuman",
       co_address: "Ko'cha, uy, kvartira", co_comment: "Izoh (ixtiyoriy)",
@@ -1411,6 +1447,9 @@
       pc_service: "Сервис Savat", pc_total: "У нас итого",
       pc_market: "На рынке Узбекистана", pc_save: "Вы экономите",
       detail_order: "Оформить заказ", detail_add: "Добавить в корзину",
+      var_look: "Цвет / вид", var_color: "Цвет", var_size: "Размер", var_model: "Модель",
+      var_pick_look: "Сначала выберите цвет (вид)", var_pick: "Сначала выберите вариант",
+      var_chosen: "Выбрано",
       back: "Назад", weight: "Вес", delivery_days: "дней доставка",
       service_q: "Как считается сервисный сбор?",
       service_r1: "До 1 кг", service_r1v: "20 000 сум",
@@ -1439,10 +1478,12 @@
       auth_continue: "Продолжить", auth_logout: "Выйти",
       auth_hello: "Привет", auth_note: "Продолжая, вы соглашаетесь с условиями использования.",
       auth_err_name: "Введите имя", auth_err_phone: "Введите верный номер",
+      auth_code_way: "Код подтверждения придёт по SMS или в Telegram.",
+      auth_code_check: "Проверьте SMS или ваш Telegram.",
       // checkout
       checkout: "Оформить заказ",
-      co_login_req_t: "Сначала войдите",
-      co_login_req_d: "Для оформления заказа зарегистрируйтесь или войдите.",
+      co_login_req_t: "Подтвердите номер",
+      co_login_req_d: "Для заказа отправим код на ваш номер. Введите его и продолжайте здесь же.",
       co_delivery: "Адрес доставки", co_region: "Регион",
       co_region_ph: "Выберите регион", co_city: "Город / район",
       co_address: "Улица, дом, квартира", co_comment: "Комментарий (необяз.)",
@@ -2294,6 +2335,128 @@ const OTP_COOLDOWN = 60;     // qayta yuborishdan oldin kutish, soniya
 const OTP_MAX_SENDS = 3;     // bir raqamga bir seansda nechta kod
 const OTP_MAX_TRIES = 5;     // bitta kodga nechta noto'g'ri urinish
 
+/* Telefon + kod bilan kirish formasi: kirish oynasida ham, rasmiylashtirish sahifasida ham ishlatiladi */
+function PhoneLoginForm({ t, onAuth }) {
+  const [step, setStep] = useState("phone"); // phone | code
+  const [phone, setPhone] = useState("+998");
+  const [name, setName] = useState("");
+  const [otp, setOtp] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+  const [tries, setTries] = useState(0);
+  const [err, setErr] = useState("");
+  const [info, setInfo] = useState("");
+  const [loading, setLoading] = useState(false);
+  const SB_URL = "/api/sb";
+  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NDY5MzAsImV4cCI6MjA5NzAyMjkzMH0.zLx1yBAUdMqtTW61zibbhQts3zVk-aRQTmTjn0L1U9Y";
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
+  const sb = (path, body) => fetch(SB_URL + path, {
+    method: "POST",
+    headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  }).then(r => r.json().then(d => ({ ok: r.ok, d })));
+  const phoneDigits = phone.replace(/\D/g, "");
+
+  const doSendCode = async () => {
+    if (!phoneValid(phone)) { setErr("Telefon raqamni to'liq kiriting"); return; }
+    if (cooldown > 0) return;
+    const key = "savat_otp_" + phoneDigits;
+    const sent = Number(sessionStorage.getItem(key) || 0);
+    if (sent >= OTP_MAX_SENDS) { setErr("Kod ko'p marta so'raldi. Birozdan keyin qayta urinib ko'ring."); return; }
+    setLoading(true); setErr("");
+    const { ok, d } = await sb("/auth/v1/otp", { phone: "+" + phoneDigits, create_user: true, data: name.trim() ? { name: name.trim() } : undefined });
+    setLoading(false);
+    if (!ok) {
+      const msg = (d && (d.msg || d.error_description || d.message)) || "";
+      if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
+      else setErr(msg || "Kodni yuborib bo'lmadi");
+      return;
+    }
+    sessionStorage.setItem(key, String(sent + 1));
+    setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
+    setStep("code");
+    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi.");
+  };
+  const doVerifyPhone = async () => {
+    const code = otp.replace(/\D/g, "");
+    if (code.length < 4) { setErr("Kodni to'liq kiriting"); return; }
+    if (tries >= OTP_MAX_TRIES) { setErr("Urinishlar tugadi. Yangi kod so'rang."); return; }
+    setLoading(true); setErr("");
+    const { ok, d } = await sb("/auth/v1/verify", { type: "sms", phone: "+" + phoneDigits, token: code });
+    setLoading(false);
+    if (!ok) { setTries(n => n + 1); setErr("Kod noto'g'ri yoki muddati o'tgan"); return; }
+    const uPhone = (d.user && d.user.phone) || phoneDigits;
+    const finalName = d.user?.user_metadata?.name || name.trim() || maskPhone(uPhone);
+    sessionStorage.removeItem("savat_otp_" + phoneDigits);
+    // email maydoni buyurtma va chatlarda kalit sifatida ishlatiladi: telefon foydalanuvchida bu raqam (998...)
+    onAuth({ name: finalName, email: uPhone, phone: "+" + uPhone, token: d.access_token, refresh: d.refresh_token, exp: Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
+    setName(""); setOtp(""); setPhone("+998"); setInfo(""); setErr(""); setTries(0); setStep("phone");
+  };
+
+  if (step === "code") return (
+    <div className="plf">
+      <div className="plf-sent">
+        <div className="plf-sent-ic"><AC_I.chat style={{ width: 26, height: 26 }} /></div>
+        <div className="plf-sent-t">Kodni kiriting</div>
+        <div className="plf-sent-d">{info}</div>
+        <div className="plf-hint"><b>{t.auth_code_check}</b></div>
+      </div>
+      <div className="auth-fields">
+        <label className="field">
+          <span>Tasdiqlash kodi</span>
+          <div className="field-in">
+            <AC_I.lock style={{ width: 18, height: 18 }} />
+            <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="123456"
+              inputMode="numeric" autoComplete="one-time-code" maxLength={8} autoFocus
+              onKeyDown={e => { if (e.key === "Enter") doVerifyPhone(); }} />
+          </div>
+        </label>
+        {err && <p className="field-err">{err}</p>}
+      </div>
+      <button className="auth-submit" onClick={doVerifyPhone} disabled={loading}>
+        {loading ? "Tekshirilmoqda..." : "Tasdiqlash"} {!loading && <AC_I.arrow style={{ width: 18, height: 18 }} />}
+      </button>
+      <p className="auth-note" style={{ cursor: cooldown > 0 ? "default" : "pointer", color: cooldown > 0 ? "var(--ink-3)" : "var(--brand)" }}
+        onClick={() => { if (cooldown <= 0) doSendCode(); }}>
+        {cooldown > 0 ? "Kodni qayta yuborish: " + cooldown + " s" : "Kodni qayta yuborish"}
+      </p>
+      <p className="auth-note" style={{ cursor: "pointer", color: "var(--brand)" }}
+        onClick={() => { setStep("phone"); setErr(""); }}>← Raqamni o'zgartirish</p>
+    </div>
+  );
+
+  return (
+    <div className="plf">
+      <div className="auth-fields">
+        <label className="field">
+          <span>{t.auth_phone}</span>
+          <div className="field-in">
+            <AC_I.phone style={{ width: 18, height: 18 }} />
+            <input value={phone} onChange={e => setPhone(maskPhone(e.target.value))} placeholder="+998 90 123 45 67"
+              inputMode="tel" autoComplete="tel" onKeyDown={e => { if (e.key === "Enter") doSendCode(); }} />
+          </div>
+        </label>
+        <label className="field">
+          <span>{t.auth_name} <span style={{ color: "var(--ink-3)", fontWeight: 500 }}>(ixtiyoriy)</span></span>
+          <div className="field-in">
+            <AC_I.user style={{ width: 18, height: 18 }} />
+            <input value={name} onChange={e => setName(e.target.value)} placeholder={t.auth_name} />
+          </div>
+        </label>
+        {err && <p className="field-err">{err}</p>}
+      </div>
+      <button className="auth-submit" onClick={doSendCode} disabled={loading || cooldown > 0}>
+        {loading ? "Yuborilmoqda..." : cooldown > 0 ? "Qayta yuborish " + cooldown + " s" : "Kod olish"} {!loading && !cooldown && <AC_I.arrow style={{ width: 18, height: 18 }} />}
+      </button>
+      <p className="plf-hint">{t.auth_code_way}</p>
+      <p className="auth-note">Kirish va ro'yxatdan o'tish bir xil: raqamingizga kelgan kodni kiritasiz. {t.auth_note}</p>
+    </div>
+  );
+}
+
 function AuthModal({ open, t, onClose, onAuth }) {
   const [tab, setTab] = useState(PHONE_LOGIN || !EMAIL_LOGIN ? "phone" : "login"); // phone | phone-code | login | register | verify | forgot | reset-sent
   const [phone, setPhone] = useState("+998");
@@ -2497,69 +2660,13 @@ function AuthModal({ open, t, onClose, onAuth }) {
     </div>
   ) : null;
 
-  if (tab === "phone") return (
+  if (tab === "phone" || tab === "phone-code") return (
     <div className="modal-scrim on" onClick={onClose}>
       <div className="modal pop" onClick={e => e.stopPropagation()}>
         <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
         <Brand />
         <ModeSwitch />
-        <div className="auth-fields">
-          <label className="field">
-            <span>Telefon raqam</span>
-            <div className="field-in">
-              <AC_I.phone style={{ width: 18, height: 18 }} />
-              <input value={phone} onChange={e => setPhone(maskPhone(e.target.value))} placeholder="+998 90 123 45 67"
-                inputMode="tel" autoComplete="tel" onKeyDown={e => { if (e.key === "Enter") doSendCode(); }} />
-            </div>
-          </label>
-          <label className="field">
-            <span>{t.auth_name} <span style={{ color: "#8a849c", fontWeight: 500 }}>(ixtiyoriy)</span></span>
-            <div className="field-in">
-              <AC_I.user style={{ width: 18, height: 18 }} />
-              <input value={name} onChange={e => setName(e.target.value)} placeholder={t.auth_name} />
-            </div>
-          </label>
-          {err && <p className="field-err">{err}</p>}
-        </div>
-        <button className="auth-submit" onClick={doSendCode} disabled={loading || cooldown > 0}>
-          {loading ? "Yuborilmoqda..." : cooldown > 0 ? "Qayta yuborish " + cooldown + " s" : "Kod olish"} {!loading && !cooldown && <AC_I.arrow style={{ width: 18, height: 18 }} />}
-        </button>
-        <p className="auth-note">Kirish va ro'yxatdan o'tish bir xil: raqamingizga kelgan kodni kiritasiz. {t.auth_note}</p>
-      </div>
-    </div>
-  );
-
-  if (tab === "phone-code") return (
-    <div className="modal-scrim on" onClick={onClose}>
-      <div className="modal pop" onClick={e => e.stopPropagation()}>
-        <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
-        <Brand />
-        <div style={{ textAlign: "center", marginBottom: 16 }}>
-          <div style={{ width: 60, height: 60, margin: "0 auto 10px", borderRadius: 18, background: "#f1ecff", color: "#6c2bd9", display: "grid", placeItems: "center" }}><AC_I.chat style={{ width: 28, height: 28 }} /></div>
-          <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Kodni kiriting</div>
-          <div style={{ color: "#8a849c", fontSize: 13.5 }}>{info}</div>
-        </div>
-        <div className="auth-fields">
-          <label className="field">
-            <span>Tasdiqlash kodi</span>
-            <div className="field-in">
-              <AC_I.lock style={{ width: 18, height: 18 }} />
-              <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="123456"
-                inputMode="numeric" autoComplete="one-time-code" maxLength={8}
-                onKeyDown={e => { if (e.key === "Enter") doVerifyPhone(); }} />
-            </div>
-          </label>
-          {err && <p className="field-err">{err}</p>}
-        </div>
-        <button className="auth-submit" onClick={doVerifyPhone} disabled={loading}>
-          {loading ? "Tekshirilmoqda..." : "Kirish"} {!loading && <AC_I.arrow style={{ width: 18, height: 18 }} />}
-        </button>
-        <p className="auth-note" style={{ textAlign: "center", cursor: cooldown > 0 ? "default" : "pointer", color: cooldown > 0 ? "#8a849c" : "#6c2bd9" }}
-          onClick={() => { if (cooldown <= 0) doSendCode(); }}>
-          {cooldown > 0 ? "Kodni qayta yuborish: " + cooldown + " s" : "Kodni qayta yuborish"}
-        </p>
-        <p className="auth-note" style={{ textAlign: "center", cursor: "pointer", color: "#6c2bd9" }}
-          onClick={() => { setTab("phone"); setErr(""); }}>← Raqamni o'zgartirish</p>
+        <PhoneLoginForm t={t} onAuth={onAuth} />
       </div>
     </div>
   );
@@ -2720,7 +2827,7 @@ function PaymentCard({ m, t, selected, onSelect }) {
   );
 }
 
-function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemove, onQty, cargoType, onCargoType }) {
+function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onLoginInline, onRemove, onQty, cargoType, onCargoType }) {
   const Media = window.SC.Media;
   const [region, setRegion] = useState("");
   const [city, setCity] = useState("");
@@ -2758,9 +2865,9 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemo
           <div className="login-req-ic"><AC_I.lock style={{ width: 30, height: 30 }} /></div>
           <h2>{t.co_login_req_t}</h2>
           <p>{t.co_login_req_d}</p>
-          <button className="auth-submit" style={{ maxWidth: 320, margin: "8px auto 0" }} onClick={onRequireAuth}>
-            {t.login} / {t.auth_reg_tab}
-          </button>
+          <div style={{ textAlign: "left" }}>
+            <PhoneLoginForm t={t} onAuth={onLoginInline || onRequireAuth} />
+          </div>
         </div>
       </div>
     );
@@ -3140,6 +3247,12 @@ function ImageSwiper({ p, lang, onThumbChange, onImgSelect, selectedImg, imgRequ
   const idxRef = React.useRef(idx);
   const movedRef = React.useRef(false);
   React.useEffect(() => { idxRef.current = idx; }, [idx]);
+  // Tashqaridan (rang/ko'rinish tanlagichidan) rasm tanlansa, galereya shu rasmga o'tadi
+  React.useEffect(() => {
+    if (!selectedImg) return;
+    const i = imgs.indexOf(selectedImg);
+    if (i >= 0 && i !== idxRef.current) setIdx(i);
+  }, [selectedImg]);
 
   const goTo = (i) => { if(i < 0 || i >= total) return; setIdx(i); if(onThumbChange) onThumbChange(i); if(onImgSelect) onImgSelect(imgs[i], i); };
   // Loop around at the ends: next() from the last image goes to the first, prev() from the first goes to the last.
@@ -3301,7 +3414,7 @@ function ImageSwiper({ p, lang, onThumbChange, onImgSelect, selectedImg, imgRequ
 }
 
 /* ---- Variant Picker ---- */
-function VariantPicker({ variants, selected, onSelect, productImages }) {
+function VariantPicker({ variants, selected, onSelect, productImages, t }) {
   if (!variants || variants.length === 0) return null;
 
   const groups = {};
@@ -3310,7 +3423,7 @@ function VariantPicker({ variants, selected, onSelect, productImages }) {
     groups[v.type].push(v);
   });
 
-  const typeLabels = { color: "Rang", size: "Razmer", model: "Model" };
+  const typeLabels = { color: (t && t.var_color) || "Rangi", size: (t && t.var_size) || "O'lchami", model: (t && t.var_model) || "Modeli" };
 
   return (
     <div style={{ margin: "16px 0" }}>
@@ -3394,6 +3507,8 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const total = useCountUp(b.price, true);
   const [variants, setVariants] = useState([]);
   const [selVars, setSelVars] = useState({});
+  const [nudge, setNudge] = useState(false);
+  const pickRef = useRef(null);
 
   useEffect(() => {
     if(!p || !p.id) return;
@@ -3413,6 +3528,14 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const imgRequired = pdImgs.length > 1 && !types.includes("color");
   const colorImg = selVars.color && selVars.color.image_url ? selVars.color.image_url : null;
   const canOrder = allSelected && (!imgRequired || selImg !== null);
+  // Tanlanmagan bo'lsa tugma jim turmaydi: tanlagichga olib boradi va ko'rsatadi
+  const askPick = () => {
+    setNudge(true);
+    if (pickRef.current) pickRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => setNudge(false), 1600);
+  };
+  const doOrder = () => { if (!canOrder) { askPick(); return; } onOrder(p, varLabel, selImg || colorImg || pdImgs[0] || null); };
+  const doAdd = (e) => { if (!canOrder) { askPick(); return; } onAdd(p, e, varLabel, selImg || colorImg || pdImgs[0] || null); };
   const under = p.weight < 1;
 
   const wLabel = p.weight < 1 ? Math.round(p.weight * 1000) + " g" : p.weight + " kg";
@@ -3459,24 +3582,39 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
             </div>
           </div>
 
-          <VariantPicker
-            variants={variants}
-            selected={selVars}
-            onSelect={(type, v) => setSelVars(prev => ({...prev, [type]: v}))}
-            productImages={p.image_urls || (p.image_url ? [p.image_url] : [])}
-          />
-          {variants.length > 0 && !allSelected && (
-            <div style={{fontSize:13,color:"#e05c00",fontWeight:700,marginBottom:10}}>
-              <Ico.alert style={{width:15,height:15,display:"inline-block",verticalAlign:"-3px",marginRight:5}} />Variantni tanlang
-            </div>
-          )}
-          {imgRequired && selImg === null && (
-            <div style={{fontSize:13,color:"#e05c00",fontWeight:700,marginBottom:10}}>
-              <Ico.alert style={{width:15,height:15,display:"inline-block",verticalAlign:"-3px",marginRight:5}} />Rasmni tanlang
-            </div>
-          )}
+          <div ref={pickRef} className={"pd-pick" + (nudge ? " nudge" : "")}>
+            <VariantPicker
+              t={t}
+              variants={variants}
+              selected={selVars}
+              onSelect={(type, v) => setSelVars(prev => ({...prev, [type]: v}))}
+              productImages={p.image_urls || (p.image_url ? [p.image_url] : [])}
+            />
+            {imgRequired && (
+              <div style={{ margin: "16px 0" }}>
+                <div className="var-label">
+                  {t.var_look}
+                  {selImg !== null && <span> — {t.var_chosen} {pdImgs.indexOf(selImg) + 1}</span>}
+                </div>
+                <div className="look-pick">
+                  {pdImgs.map((url, i) => (
+                    <button key={i} className={"look-opt" + (selImg === url ? " on" : "")} onClick={() => { setSelImg(url); setThumb(i); }} aria-label={"" + (i + 1)}>
+                      <img src={url} alt={"" + (i + 1)} />
+                      {selImg === url && <span className="look-ok">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {variants.length > 0 && !allSelected && (
+              <div className="pick-warn"><Ico.alert style={{width:15,height:15,display:"inline-block",verticalAlign:"-3px",marginRight:5}} />{t.var_pick}</div>
+            )}
+            {imgRequired && selImg === null && (
+              <div className="pick-warn"><Ico.alert style={{width:15,height:15,display:"inline-block",verticalAlign:"-3px",marginRight:5}} />{t.var_pick_look}</div>
+            )}
+          </div>
           <div className="pd-cta">
-            <button className="order" onClick={() => { if(!canOrder) return; onOrder(p, varLabel, selImg || colorImg || pdImgs[0] || null); }} style={!canOrder ? {opacity:.5} : {}}>{t.detail_order} <Ico.arrow style={{ width: 18, height: 18 }} /></button>
+            <button className="order" onClick={doOrder} style={!canOrder ? {opacity:.6} : {}}>{t.detail_order} <Ico.arrow style={{ width: 18, height: 18 }} /></button>
             {qty > 0 ? (
               <div className="stepper stepper-lg">
                 <button onClick={() => onDec(p.id, varLabel)} aria-label="-"><Ico.minus /></button>
@@ -3484,10 +3622,27 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
                 <button onClick={() => onInc(p, varLabel)} aria-label="+"><Ico.plus /></button>
               </div>
             ) : (
-              <button className="addc" onClick={(e) => { if(!canOrder) return; onAdd(p, e, varLabel, selImg || colorImg || pdImgs[0] || null); }} style={!canOrder ? {opacity:.5} : {}}><Ico.cart style={{ width: 19, height: 19 }} />{t.detail_add}</button>
+              <button className="addc" onClick={doAdd} style={!canOrder ? {opacity:.6} : {}}><Ico.cart style={{ width: 19, height: 19 }} />{t.detail_add}</button>
             )}
           </div>
         </div>
+      </div>
+      {/* Telefonda: narx va tugmalar pastda doim ko'rinadi */}
+      <div className="pd-sticky">
+        <div className="pd-sticky-price">
+          {b.pct > 0 && <s>{D.fmt(b.market)}</s>}
+          <b>{D.fmt(b.price)} <small>{t.unit}</small></b>
+        </div>
+        {qty > 0 ? (
+          <div className="stepper">
+            <button onClick={() => onDec(p.id, varLabel)} aria-label="-"><Ico.minus /></button>
+            <span>{qty}</span>
+            <button onClick={() => onInc(p, varLabel)} aria-label="+"><Ico.plus /></button>
+          </div>
+        ) : (
+          <button className="pd-sticky-add" onClick={doAdd} aria-label={t.detail_add} style={!canOrder ? {opacity:.6} : {}}><Ico.cart style={{ width: 20, height: 20 }} /></button>
+        )}
+        <button className="pd-sticky-order" onClick={doOrder} style={!canOrder ? {opacity:.6} : {}}>{t.detail_order}</button>
       </div>
     </div>
   );
@@ -3770,7 +3925,7 @@ function App() {
         <main>
           <Checkout items={cart} t={t} lang={lang} user={user}
             onBack={() => (current ? openProduct(current) : goHome())}
-            onPlace={placeOrder} onRequireAuth={() => setAuthOpen(true)}
+            onPlace={placeOrder} onRequireAuth={() => setAuthOpen(true)} onLoginInline={onAuth}
             onRemove={removeItem} onQty={changeQty}
             cargoType={cargoType} onCargoType={setCargoType} />
           <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
