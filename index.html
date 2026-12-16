@@ -2215,7 +2215,8 @@ function AuthModal({ open, t, onClose, onAuth }) {
     // email maydoni buyurtma va chatlarda kalit sifatida ishlatiladi: telefon foydalanuvchida bu raqam (998...)
     onAuth({ name: finalName, email: uPhone, phone: "+" + uPhone, token: d.access_token, refresh: d.refresh_token, exp: Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
     sessionStorage.removeItem("savat_otp_" + phoneDigits);
-    setName(""); setOtp(""); setPhone("+998");
+    setName(""); setOtp(""); setPhone("+998"); setInfo(""); setErr(""); setTries(0);
+    setTab(PHONE_LOGIN || !EMAIL_LOGIN ? "phone" : "login");
   };
 
   // Parolni tiklash
