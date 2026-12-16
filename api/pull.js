@@ -115,8 +115,8 @@ async function fromTaobao(keyword, count, minPrice, maxPrice, brand) {
 const SALES_ACTOR = (process.env.APIFY_DETAIL_ACTOR || "memo23~taobao-scraper").replace("/", "~");
 async function fromTaobaoSales(keyword, count, minPrice, maxPrice, minSales) {
   const input = { searchQueries: [keyword], searchSort: "sales", maxItems: Math.min(count, 10), maxProductsPerKeyword: Math.min(count, 10),
-    translateKeywords: false, scrapeDetails: false, includeVariants: false, priceMin: minPrice };
-  if (maxPrice) input.priceMax = maxPrice;
+    translateKeywords: false, scrapeDetails: false, includeVariants: false, priceMin: Math.max(0, Math.floor(minPrice)) };
+  if (maxPrice) input.priceMax = Math.ceil(maxPrice);
   if (minSales > 0) input.minSales = minSales;
   const rows = await runActor(SALES_ACTOR, input);
   return rows.filter((x) => x && !x.error && x.title && x.itemId && x.type !== "review").map((x) => ({
