@@ -18,7 +18,8 @@
   body { font-family: var(--font); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; min-height: 100vh; }
 
   .header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 10; }
-  .logo { font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--brand); text-decoration: none; }
+  .logo { font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--brand); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+  .logo-mark { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(140deg, var(--brand) 0%, #a855f7 100%); display: grid; place-items: center; }
   .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--r-pill); padding: 8px 16px; transition: .15s; margin-left: auto; }
   .back:hover { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
 
@@ -78,7 +79,7 @@
 <body>
 
 <div class="header">
-  <a href="https://www.savatmarket.uz" class="logo">🛒 SAVAT.UZ</a>
+  <a href="https://www.savatmarket.uz" class="logo"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" width="25" height="25"><path d="M7.6 8.4 V6.8 A4.4 4.4 0 0 1 16.4 6.8 V8.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4.6 7.8h14.8q.7 0 .62.82l-1.5 10.1a1.9 1.9 0 0 1-1.88 1.68H7.34a1.9 1.9 0 0 1-1.88-1.68L3.98 8.62Q3.9 7.8 4.6 7.8Z" fill="#fff"/><text x="12" y="17.4" font-family="Arial Black, Arial, sans-serif" font-size="9.5" font-weight="900" fill="#8b2fd6" text-anchor="middle">S</text></svg></span>SAVAT.UZ</a>
   <a href="https://www.savatmarket.uz" class="back">← Bosh sahifa</a>
 </div>
 
@@ -94,21 +95,24 @@
 <script>
 var SB = "/api/sb";
 var KEY = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
-var CARGO_PER_KG = 120000;
-var SERVICE_UNDER = 20000;
-var SERVICE_PER_KG = 15000;
+// Zaxira qiymatlar; haqiqiy raqamlar admin paneldagi settings jadvalidan olinadi (bosh sahifa bilan bir xil)
+var SET = { cargo_avto: 83000, service_under: 20000, service_per_kg: 15000 };
 
-var CATS = { shoes: "👟 Oyoq kiyim", tech: "📱 Texnika", fashion: "👗 Kiyim", home: "🏠 Uy-ro'zg'or" };
+var CATS = { shoes: "Oyoq kiyim", tech: "Texnika", fashion: "Kiyim", home: "Uy-ro'zg'or" };
+function svg(d, sz) { return '<svg width="'+(sz||16)+'" height="'+(sz||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px">'+d+'</svg>'; }
+var IC_BAG = '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>';
+var IC_TRUCK = '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>';
 
 function fmt(n) { return Math.round(n).toLocaleString("ru-RU").replace(/\u00A0/g, " "); }
 function h(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function serviceFee(w) { return w < 1 ? SERVICE_UNDER : Math.ceil(w) * SERVICE_PER_KG; }
-function cargoFee(w) { return Math.round(w * CARGO_PER_KG / 1000) * 1000; }
+function serviceFee(w) { return w < 1 ? SET.service_under : Math.ceil(w) * SET.service_per_kg; }
+function cargoFee(w) { return Math.round(w * SET.cargo_avto / 1000) * 1000; }
 function breakdown(p) {
   var cargo = cargoFee(p.weight);
   var service = serviceFee(p.weight);
   var total = p.china + cargo + service;
-  var save = Math.max(0, p.market - total);
+  // Chegirma bosh sahifadagidek: ko'rsatilgan narxga (mahsulot + avto kargo) nisbatan
+  var save = Math.max(0, p.market - (p.china + cargo));
   var pct = p.market > 0 ? Math.max(0, Math.round(save / p.market * 100)) : 0;
   // Ko'rsatiladigan narx: mahsulot + avto kargo. Xizmat haqi savatda, buyurtmaga bir marta.
   return { china: p.china, cargo: cargo, service: service, total: total, price: p.china + cargo, market: p.market, save: save, pct: pct };
@@ -118,7 +122,7 @@ function renderProduct(p, variants) {
   var b = breakdown(p);
   var imgHtml = p.image_url
     ? '<img src="'+h(p.image_url)+'" alt="'+h(p.name_uz)+'" />'
-    : '<div class="ph"><span>🛒</span></div>';
+    : '<div class="ph"><span>'+svg(IC_BAG, 48)+'</span></div>';
 
   // Variants
   var varHtml = "";
@@ -152,19 +156,19 @@ function renderProduct(p, variants) {
           '</div>'+
           (b.pct > 0 ? '<div class="price-was">Bozor narxi: '+fmt(b.market)+' so\'m</div>' : '')+
           '<div class="breakdown">'+
-            '<div class="bd-row"><span>🚚 Avto kargo</span><b style="color:#12a150">narxga kiritilgan</b></div>'+
+            '<div class="bd-row"><span>'+svg(IC_TRUCK)+' Avto kargo</span><b style="color:#12a150">narxga kiritilgan</b></div>'+
             '<div class="bd-row" style="font-size:12px;color:#8a849c"><span>Avia kargo va Savat xizmati savatda qo\'shiladi</span></div>'+
           '</div>'+
         '</div>'+
         varHtml+
         '<div class="meta">'+
-          (p.rating && Number(p.rating) !== 4.5 ? '<div class="meta-item"><span class="meta-label">Reyting</span><span class="meta-val">⭐ '+p.rating+'</span></div>' : '')+
+          (p.rating && Number(p.rating) !== 4.5 ? '<div class="meta-item"><span class="meta-label">Reyting</span><span class="meta-val">★ '+p.rating+'</span></div>' : '')+
           (p.sold ? '<div class="meta-item"><span class="meta-label">Sotilgan</span><span class="meta-val">'+fmt(p.sold)+' ta</span></div>' : '')+
-          (p.china_sold ? '<div class="meta-item"><span class="meta-label">Xitoyda sotilgan</span><span class="meta-val">🇨🇳 '+fmt(p.china_sold)+'+</span></div>' : '')+
+          (p.china_sold ? '<div class="meta-item"><span class="meta-label">Xitoyda sotilgan</span><span class="meta-val">'+fmt(p.china_sold)+'+</span></div>' : '')+
           (p.days ? '<div class="meta-item"><span class="meta-label">Yetkazish</span><span class="meta-val">'+p.days+' kun</span></div>' : '')+
           (p.weight ? '<div class="meta-item"><span class="meta-label">Og\'irligi</span><span class="meta-val">'+p.weight+' kg</span></div>' : '')+
         '</div>'+
-        '<a href="https://www.savatmarket.uz?p='+p.id+'" class="btn-order">🛒 Buyurtma berish</a>'+
+        '<a href="https://www.savatmarket.uz?p='+p.id+'" class="btn-order">'+svg(IC_BAG, 20)+' Buyurtma berish</a>'+
       '</div>'+
     '</div>';
 
@@ -174,7 +178,7 @@ function renderProduct(p, variants) {
 function renderNotFound() {
   document.getElementById("root").innerHTML =
     '<div class="not-found">'+
-      '<div style="font-size:48px;margin-bottom:16px;">😕</div>'+
+      '<div style="margin-bottom:16px;color:var(--ink-3)">'+svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', 48)+'</div>'+
       '<h2>Mahsulot topilmadi</h2>'+
       '<p>Bu mahsulot mavjud emas yoki o\'chirilgan</p>'+
       '<a href="https://www.savatmarket.uz" style="display:inline-block;margin-top:20px;color:var(--brand);font-weight:700;">← Bosh sahifaga qaytish</a>'+
@@ -188,13 +192,24 @@ var pid = params.get("p");
 if (!pid) {
   renderNotFound();
 } else {
+  var setP = fetch(SB+"/rest/v1/settings?id=eq.1&select=*", {
+    headers: { "apikey": KEY, "Authorization": "Bearer "+KEY }
+  }).then(function(r){ return r.json(); }).then(function(rows){
+    var st = Array.isArray(rows) && rows[0];
+    if (st) {
+      if (st.cargo_avto > 0) SET.cargo_avto = st.cargo_avto;
+      if (st.service_under > 0) SET.service_under = st.service_under;
+      if (st.service_per_kg > 0) SET.service_per_kg = st.service_per_kg;
+    }
+  }).catch(function(){});
   Promise.all([
     fetch(SB+"/rest/v1/products?id=eq."+pid+"&select=*", {
       headers: { "apikey": KEY, "Authorization": "Bearer "+KEY }
     }).then(function(r){ return r.json(); }),
     fetch(SB+"/rest/v1/product_variants?product_id=eq."+pid+"&order=id", {
       headers: { "apikey": KEY, "Authorization": "Bearer "+KEY }
-    }).then(function(r){ return r.json(); }).catch(function(){ return []; })
+    }).then(function(r){ return r.json(); }).catch(function(){ return []; }),
+    setP
   ]).then(function(res) {
     var rows = res[0];
     var variants = res[1] || [];
