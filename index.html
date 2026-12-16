@@ -1093,18 +1093,15 @@
     // Products va variantlarni parallel yuklaymiz
     return Promise.all([
       fetchSettings(),
-      fetch(SUPABASE_URL + "/rest/v1/products?select=*&order=id&or=(hidden.is.null,hidden.is.false)", {
+      fetch(SUPABASE_URL + "/rest/v1/products?select=*,product_variants(count)&order=id&or=(hidden.is.null,hidden.is.false)", {
         headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
-      }).then(function(res){ return res.json(); }),
-      fetch(SUPABASE_URL + "/rest/v1/product_variants?select=product_id", {
-        headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
-      }).then(function(res){ return res.json(); }).catch(function(){ return []; })
+      }).then(function(res){ return res.json(); })
     ]).then(function(results) {
       var rows = results[1];
-      var varRows = results[2] || [];
       // Supabase xato qaytarsa (array emas object), fallback
       if (!Array.isArray(rows)) return [];
-      var varIds = new Set(varRows.map(function(v){ return Number(v.product_id); }));
+      // Variant soni mahsulot bilan birga keladi (alohida so'rov 1000 qatordan keyin kesilardi)
+      var varCount = function(r){ var v = r.product_variants; return Array.isArray(v) && v[0] ? Number(v[0].count) || 0 : 0; };
       var mapped = rows.map(function (r) {
         return {
           id: r.id,
@@ -1127,7 +1124,7 @@
           hit: r.hit,
           image_url: r.image_url || null,
           image_urls: r.image_urls || (r.image_url ? [r.image_url] : []),
-          _hasVariants: varIds.has(r.id)
+          _hasVariants: varCount(r) > 0
         };
       });
       for (var i = mapped.length - 1; i > 0; i--) {

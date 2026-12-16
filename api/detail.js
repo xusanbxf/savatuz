@@ -12,6 +12,17 @@ const SUPABASE_URL = "https://gjsaelqqubmlwnmfyuso.supabase.co";
 const SB_PUBLISHABLE = "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
 
 function clean(v) { return String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); }
+// Typical price of a product with several variant prices: the most common one; if none repeats, the middle one.
+function typicalPrice(prices) {
+  if (!prices.length) return null;
+  const cnt = new Map();
+  for (const p of prices) cnt.set(p, (cnt.get(p) || 0) + 1);
+  let best = null, n = 1;
+  for (const [p, c] of cnt) if (c > n || (c === n && n > 1 && p < best)) { best = p; n = c; }
+  if (best != null) return best;
+  const s = prices.slice().sort((a, b) => a - b);
+  return s[Math.floor((s.length - 1) / 2)];
+}
 function https(u) { u = String(u || ""); return u.startsWith("//") ? "https:" + u : u; }
 
 async function isAllowed(req) {
@@ -153,6 +164,7 @@ async function shape(row) {
     extra: extra.slice(0, 16),         // description pictures (size charts, promo text) — shown unselected
     price_min: prices.length ? Math.min.apply(null, prices) : parseFloat(row.price) || null,
     price_max: prices.length ? Math.max.apply(null, prices) : parseFloat(row.price) || null,
+    price_typ: typicalPrice(prices) || parseFloat(row.price) || null,   // most common variant price, else the middle one
     variants: list.map((x, i) => ({
       type: x.type,
       value: jinToKg(values[i] || x.cn).slice(0, 80),

@@ -1750,8 +1750,8 @@ function pqPublishRun(rows, need) {
     var plans = rows.map(function(r, ri){
       var nm = names[ri] || {};
       var d = det[r.ext_id] || r.detail || null;
-      // Narx: variantlar ichida eng qimmati — mijoz qaysi rangni tanlasa ham zarar qilmaysiz
-      var yuan = d && d.price_max ? d.price_max : parseFloat(r.price_cny);
+      // Narx: variantlarning odatiy narxi (eng ko'p uchraydigani, bo'lmasa o'rtachasi) — Husan qoidasi
+      var yuan = d && (d.price_typ || d.price_max) ? (d.price_typ || d.price_max) : parseFloat(r.price_cny);
       var gallery = (d && d.images && d.images.length) ? d.images : (r.images || []);
       var extra = (d && d.extra) || [];
       var imgs = gallery.map(function(u){ return { url: u, on: true }; })
