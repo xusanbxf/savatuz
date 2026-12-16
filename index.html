@@ -2076,10 +2076,10 @@ function phoneValid(p) { return p.replace(/\D/g, "").length === 12; }
 /* ---------- Auth modal ---------- */
 // Telefon + SMS/Telegram kod bilan kirish. Supabase'da Send SMS hook va Phone provider
 // yoqilgandan keyin true qilinadi. Shu paytgacha faqat email bilan kirish ko'rinadi.
-const PHONE_LOGIN = (() => { try { return new URLSearchParams(location.search).get("phone") === "1"; } catch (e) { return false; } })(); // sinov: faqat ?phone=1 bilan ko'rinadi
+const PHONE_LOGIN = true;
 // Email bilan kirish. Telefon bilan kirish ishga tushib, sinab ko'rilgach false qilinadi:
 // shunda mijozlar faqat telefon raqam bilan kiradi (admin panel o'z kirishini saqlaydi).
-const EMAIL_LOGIN = true;
+const EMAIL_LOGIN = false;
 const OTP_COOLDOWN = 60;     // qayta yuborishdan oldin kutish, soniya
 const OTP_MAX_SENDS = 3;     // bir raqamga bir seansda nechta kod
 const OTP_MAX_TRIES = 5;     // bitta kodga nechta noto'g'ri urinish
