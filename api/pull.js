@@ -249,12 +249,13 @@ async function handler(req, res) {
   if (!keyword) keyword = pick(CAT_KEYWORDS[cat]);
 
   const errors = [];
+  let salesRows = -1;
   const per = source === "both" && brand !== "brand" ? Math.ceil(count / 2) : count;
   const jobs = [];
   if (source !== "pdd" && body.sales === true && brand !== "brand")
     jobs.push(fromTaobaoSales(keyword, per, minPrice, maxPrice, parseInt(body.minSales) || 0)
-      .then((rows) => rows.length ? rows : fromTaobao(keyword, per, minPrice, maxPrice, brand))
-      .catch((e) => { errors.push("Taobao (sotuv): " + e.message); return fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e2) => { errors.push("Taobao: " + e2.message); return []; }); }));
+      .then((rows) => { salesRows = rows.length; return rows.length ? rows : (errors.push("Taobao (sotuv): 0 ta"), []); })
+      .catch((e) => { errors.push("Taobao (sotuv): " + e.message); return []; }));
   else if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
   if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
   else if (source !== "taobao") jobs.push(fromPdd(keyword, per, minPrice, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
@@ -262,7 +263,7 @@ async function handler(req, res) {
   const items = (await Promise.all(jobs)).flat().filter((x) => x.images.length &&
     !(x.price_cny && x.price_cny < minPrice) && !(maxPrice && x.price_cny && x.price_cny > maxPrice));
 
-  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
+  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, salesRows, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
 
   // Names UZ/RU (free) and weights (one AI call) in parallel.
   const [uz, ru, guesses] = await Promise.all([
@@ -308,7 +309,7 @@ async function handler(req, res) {
     method: "PATCH", headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=minimal" },
     body: JSON.stringify({ sold: x.sold, sold_label: x.sold_label }),
   }).catch(() => null));
-  res.status(200).json({ added, skipped: rows.length - added, keyword, errors });
+  res.status(200).json({ added, skipped: rows.length - added, keyword, errors, salesRows, sold: rows.map((x) => x.sold) });
 }
 
 module.exports = handler;

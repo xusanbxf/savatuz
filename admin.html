@@ -2066,6 +2066,7 @@ function aiStep(step) {
     body: JSON.stringify({ source: "taobao", cat: step.cat, keyword: step.kw, count: 10, minPrice: 3, maxPrice: maxY * 1.15, brand: "", sales: true, minSales: step.noPrice ? 0 : (step.minSold || 100) }) })
   .then(function(j){
     AI_SUM.pulled += j.added || 0;
+    aiLog("  tortildi: +" + (j.added || 0) + " · sotuv " + (j.sold || []).join(",") + (j.errors && j.errors.length ? " · " + j.errors.join("; ") : ""));
     return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&keyword=eq." + encodeURIComponent(j.keyword || step.kw) + "&select=*&order=sold.desc", { headers: aiHdr() });
   }).then(function(rows){
     var cand = rows.filter(function(r){
