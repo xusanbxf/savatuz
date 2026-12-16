@@ -1916,7 +1916,16 @@ function PhotoSearch({ products, onSelect, lang }) {
       const r = await fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setRes({ error: r.status === 429 ? L.lim : L.err, why: j.error || r.status, preview }); return; }
-      setRes({ items: rankByKeywords(products, j.uz || [], j.ru || [], j.cat), words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], zh: j.zh || "", cat: j.cat || "", preview });
+      const items = rankByKeywords(products, j.uz || [], j.ru || [], j.cat);
+      setRes({ items, words: (lang === "ru" ? j.ru : j.uz) || [], uz: j.uz || [], ru: j.ru || [], zh: j.zh || "", cat: j.cat || "", preview, match: {} });
+      // Ikkinchi qadam: har mahsulotning qaysi rasmi mijoz rasmiga eng o'xshash — kartada o'sha rasm chiqadi
+      const multi = items.filter(p => p.image_urls && p.image_urls.length > 1).slice(0, 4).map(p => p.id);
+      if (multi.length) {
+        fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview, pick: multi }) })
+          .then(r => r.ok ? r.json() : null)
+          .then(m => { if (m && m.pick) setRes(prev => (prev && prev.preview === preview && prev.items) ? Object.assign({}, prev, { match: m.pick }) : prev); })
+          .catch(() => {});
+      }
     } catch (err) {
       setRes({ error: L.err, why: err.message, preview });
     }
@@ -1945,9 +1954,11 @@ function PhotoSearch({ products, onSelect, lang }) {
           {res.items && res.items.length > 0 && (
             <div className="ps-grid">
               {res.items.map(p => {
-                const img = (p.image_urls && p.image_urls[0]) || p.image_url;
+                const mi = res.match ? res.match[p.id] : undefined;
+                const hit = (mi != null && p.image_urls && p.image_urls[mi]) || null;
+                const img = hit || (p.image_urls && p.image_urls[0]) || p.image_url;
                 return (
-                  <div className="ps-item" key={p.id} onClick={() => { onSelect(p); setRes(null); }}>
+                  <div className="ps-item" key={p.id} onClick={() => { onSelect(p, hit); setRes(null); }}>
                     {img ? <img src={img} alt="" /> : <span style={{ display: "block", aspectRatio: 1, background: p.tile || "#ede9ff" }} />}
                     <div>{p.name[lang || "uz"]}</div>
                     <b>{fmt(bd(p).price)} {L.unit}</b>
@@ -3667,8 +3678,9 @@ function VariantPicker({ variants, selected, onSelect, productImages, t }) {
 /* ---------- Product Detail ---------- */
 function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDec }) {
   const b = D.breakdown(p);
-  const [thumb, setThumb] = useState(0);
-  const [selImg, setSelImg] = useState(null);
+  const startIdx = p._startImg && p.image_urls ? p.image_urls.indexOf(p._startImg) : -1;
+  const [thumb, setThumb] = useState(startIdx > 0 ? startIdx : 0);
+  const [selImg, setSelImg] = useState(startIdx >= 0 ? p._startImg : null);
   const [open, setOpen] = useState(false);
   const total = useCountUp(b.price, true);
   const [variants, setVariants] = useState([]);
@@ -3682,7 +3694,13 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
     const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NDY5MzAsImV4cCI6MjA5NzAyMjkzMH0.zLx1yBAUdMqtTW61zibbhQts3zVk-aRQTmTjn0L1U9Y";
     fetch(SB + "/rest/v1/product_variants?product_id=eq." + p.id + "&order=id", {
       headers: { apikey: KEY }
-    }).then(r => r.json()).then(rows => setVariants(rows || [])).catch(() => {});
+    }).then(r => r.json()).then(rows => {
+      setVariants(rows || []);
+      if (p._startImg && Array.isArray(rows)) {
+        const c = rows.find(v => v.type === "color" && v.image_url && v.image_url === p._startImg);
+        if (c) setSelVars(prev => prev.color ? prev : Object.assign({}, prev, { color: c }));
+      }
+    }).catch(() => {});
   }, [p && p.id]);
 
   const types = [...new Set(variants.map(v => v.type))];
@@ -3960,7 +3978,7 @@ function App() {
   const removeItem = (id, variant) => { const v = variant || ""; setCart((c) => c.filter((it) => !(it.p.id === id && (it.variant || "") === v))); };
   const decItem = (id, variant) => { const v = variant || ""; setCart((c) => c.flatMap((it) => (it.p.id === id && (it.variant || "") === v) ? (it.q > 1 ? [{ ...it, q: it.q - 1 }] : []) : [it])); };
   const cartQty = (id, variant) => { const v = variant || ""; const it = cart.find((i) => i.p.id === id && (i.variant || "") === v); return it ? it.q : 0; };
-  const openProduct = (p) => { setCurrent(p); setView("product"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", "?p="+p.id); };
+  const openProduct = (p, startImg) => { setCurrent(startImg ? Object.assign({}, p, { _startImg: startImg }) : p); setView("product"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", "?p="+p.id); };
 
   useEffect(() => {
     if (!productsLoading && window.__savatOpenProduct) {
@@ -4082,7 +4100,7 @@ function App() {
       )}
       {view === "product" && (
         <main>
-          <ProductDetail p={current} t={t} lang={lang} qtyFor={cartQty} onBack={goHome}
+          <ProductDetail key={current.id + "|" + (current._startImg || "")} p={current} t={t} lang={lang} qtyFor={cartQty} onBack={goHome}
             onAdd={(p, e, v, imgUrl) => addToCart(p, e, v, imgUrl)} onOrder={(p, v, imgUrl) => { if (cartQty(p.id, v) === 0) addToCart(p, null, v, imgUrl); setCartOpen(false); setView("checkout"); window.scrollTo({ top: 0 }); }}
             onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />
           <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
