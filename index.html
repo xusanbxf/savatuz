@@ -1922,8 +1922,8 @@ function PhotoSearch({ products, onSelect, lang }) {
       const multi = items.filter(p => p.image_urls && p.image_urls.length > 1).slice(0, 4).map(p => p.id);
       if (multi.length) {
         fetch("/api/image-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: preview, pick: multi }) })
-          .then(r => r.json().catch(() => ({ error: "status " + r.status })))
-          .then(m => { if (/pickdbg/.test(location.search)) { const d = document.createElement("pre"); d.id = "pickdbg"; d.textContent = JSON.stringify(m); document.body.appendChild(d); } if (m && m.pick) setRes(prev => (prev && prev.preview === preview && prev.items) ? Object.assign({}, prev, { match: m.pick }) : prev); })
+          .then(r => r.ok ? r.json() : null)
+          .then(m => { if (m && m.pick) setRes(prev => (prev && prev.preview === preview && prev.items) ? Object.assign({}, prev, { match: m.pick }) : prev); })
           .catch(() => {});
       }
     } catch (err) {
