@@ -2,7 +2,9 @@
 //
 // Supabase Auth calls this function whenever a customer asks for a phone
 // sign-in code. We deliver the code the cheapest way that works:
-//   1. Telegram Gateway through i-digital (i-dgtl.ru, paid in rubles, no $100 minimum).
+//   1. Prelude (prelude.so): Telegram first, Prelude falls back to SMS itself.
+//      Sends Supabase's own code, so Prelude's "custom code" option must be on
+//      for the account (free, ask support@prelude.so).
 //   2. Telegram Gateway directly (~$0.01 per delivered code; needs a topped-up balance).
 //   3. SMS through Eskiz.uz, only for numbers that have no Telegram.
 // Each channel turns on only when its secrets are set, so the function can go
@@ -10,8 +12,7 @@
 //
 // Secrets (Supabase > Edge Functions > Secrets):
 //   SEND_SMS_HOOK_SECRET      the secret Supabase shows when you enable the hook ("v1,whsec_...")
-//   I_DIGITAL_API_KEY         API key from the i-digital cabinet, as issued (optional)
-//   I_DIGITAL_SENDER          sender name shown in Telegram, default "Savat.uz" (optional)
+//   PRELUDE_API_KEY           API key from the Prelude dashboard (optional)
 //   TELEGRAM_GATEWAY_TOKEN    token from gateway.telegram.org (optional)
 //   ESKIZ_EMAIL, ESKIZ_PASSWORD   Eskiz.uz cabinet login (optional)
 //   ESKIZ_FROM                sender id, default "4546"
@@ -29,35 +30,29 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const fail = (message: string, http_code = 500) => json(http_code, { error: { http_code, message } });
 
-// ---- Telegram Gateway through i-digital ----
-// Docs: https://api.docs.direct.i-dgtl.ru/messages/otpravka-telegram-gateway/
-// The key i-digital issues is already base64("key_id:password") and goes after
-// "Basic" as is; a raw "key_id:password" pair is encoded here instead.
-async function viaIDigital(phone: string, code: string): Promise<boolean> {
-  const key = (Deno.env.get("I_DIGITAL_API_KEY") || "").trim();
+// ---- Prelude ----
+// Docs: https://docs.prelude.so/verify/v2/documentation/custom-codes
+async function viaPrelude(phone: string, code: string): Promise<boolean> {
+  const key = (Deno.env.get("PRELUDE_API_KEY") || "").trim();
   if (!key) return false;
-  const auth = key.includes(":") ? btoa(key) : key;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 4500); // Supabase waits ~5 s for the hook
   try {
-    const r = await fetch("https://direct.i-dgtl.ru/api/v1/message", {
+    const r = await fetch("https://api.prelude.dev/v2/verification", {
       method: "POST",
-      headers: { "Authorization": "Basic " + auth, "Content-Type": "application/json" },
-      body: JSON.stringify([{
-        channelType: "TELEGRAM_GATEWAY",
-        senderName: Deno.env.get("I_DIGITAL_SENDER") || "Savat.uz",
-        destination: phone,
-        content: code,
-        ttl: 300,
-      }]),
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        target: { type: "phone_number", value: "+" + phone },
+        options: { custom_code: code, preferred_channel: "telegram" },
+      }),
       signal: ctl.signal,
     });
     const d = await r.json().catch(() => ({}));
-    const ok = r.ok && d?.errors === false && d?.items?.[0]?.code === 201;
-    if (!ok) console.log("i-digital: send failed", r.status, JSON.stringify(d).slice(0, 300));
+    const ok = r.ok && (d?.status === "success" || d?.status === "retry");
+    if (!ok) console.log("prelude: send failed", r.status, d?.code || d?.status || "", d?.message || d?.reason || "");
     return ok;
   } catch (e) {
-    console.log("i-digital: error", String(e));
+    console.log("prelude: error", String(e));
     return false;
   } finally {
     clearTimeout(timer);
@@ -145,7 +140,7 @@ Deno.serve(async (req) => {
   if (!/^998\d{9}$/.test(phone)) return fail("Faqat O'zbekiston raqamlari (+998) qabul qilinadi", 400);
   if (!/^\d{4,8}$/.test(code)) return fail("bad code", 400);
 
-  if (await viaIDigital(phone, code)) return json(200, {});
+  if (await viaPrelude(phone, code)) return json(200, {});
   if (await viaTelegram(phone, code)) return json(200, {});
   if (await viaEskiz(phone, code)) return json(200, {});
   return fail("Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
