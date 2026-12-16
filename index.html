@@ -492,8 +492,8 @@
     border-radius: var(--r); padding: 28px; position: relative; overflow: hidden;
     box-shadow: var(--sh-1);
   }
-  .why-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; margin-bottom: 16px; }
-  .why-ic svg { width: 21px; height: 21px; }
+  .why-ic { width: 46px; height: 46px; border-radius: 14px; background: color-mix(in srgb, var(--tint, #7b4fff) 13%, #fff); color: var(--tint, #7b4fff); display: grid; place-items: center; margin-bottom: 16px; }
+  .why-ic svg { width: 24px; height: 24px; }
   .why-t { font-family: var(--display); font-weight: 700; font-size: 16px; margin: 0 0 6px; color: var(--ink); }
   .why-d { color: var(--ink-3); font-size: 13.5px; line-height: 1.55; margin: 0; }
 
@@ -510,7 +510,9 @@
   .ftr-nav button:hover { color: var(--ink); background: var(--surface-2); border-color: var(--line); }
   .ftr-info { display: flex; align-items: center; gap: 20px; margin-left: auto; }
   .ftr-note { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13.5px; }
-  .ftr-note svg { flex-shrink: 0; opacity: .8; }
+  .ftr-note svg { flex-shrink: 0; }
+  .ftr-ic { width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 13%, #fff); }
+  .ftr-ic svg { width: 15px; height: 15px; display: block; }
   .ftr-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 28px; gap: 20px; flex-wrap: wrap; }
   .ftr small { color: var(--ink-3); font-size: 13px; }
   @media (max-width: 760px) {
@@ -1453,6 +1455,10 @@ const Icons = {
   home: (p) => <S {...p}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></S>,
   grid: (p) => <S {...p}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></S>,
   box: (p) => <S {...p}><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12M3.3 7l7.7 4.73a2 2 0 0 0 2 0L20.7 7M7.5 4.27l9 5.15"/></S>,
+  why_factory: (p) => <S {...p}><path d="M3.5 20.5V10.2l4.8 3V10.2l4.8 3V10.2l4.8 3V5a1.5 1.5 0 0 1 1.5-1.5h0A1.5 1.5 0 0 1 20.9 5v15.5z" fill="currentColor" fillOpacity=".22"/><path d="M7 17.2h1.6M11.2 17.2h1.6M15.4 17.2h1.6M2 20.5h20"/></S>,
+  why_tag: (p) => <S {...p}><path d="M3 4.6v6.1a2 2 0 0 0 .6 1.4l8.3 8.3a2 2 0 0 0 2.8 0l5.8-5.8a2 2 0 0 0 0-2.8L12.2 3.5a2 2 0 0 0-1.4-.6H4.6A1.6 1.6 0 0 0 3 4.6z" fill="currentColor" fillOpacity=".22"/><circle cx="7.8" cy="7.8" r="1.6"/><path d="m10.8 15.2 4.4-4.4"/></S>,
+  why_truck: (p) => <S {...p}><path d="M2.5 6.6A1.6 1.6 0 0 1 4.1 5h9.3A1.6 1.6 0 0 1 15 6.6V17H2.5z" fill="currentColor" fillOpacity=".22"/><path d="M15 9h3.5a1.5 1.5 0 0 1 1.2.6l1.9 2.6a1.5 1.5 0 0 1 .3.9V17h-1.6M15 17h-3.6M5 17H2.5"/><circle cx="7.5" cy="17.5" r="2.1" fill="#fff"/><circle cx="17.5" cy="17.5" r="2.1" fill="#fff"/></S>,
+  why_cash: (p) => <S {...p}><rect width="19.5" height="12.5" x="2.25" y="5.75" rx="2.2" fill="currentColor" fillOpacity=".22"/><circle cx="12" cy="12" r="2.6"/><path d="M5.8 12h.01M18.2 12h.01"/></S>,
   cat_all: (p) => <S {...p}><rect width="7.5" height="7.5" x="3" y="3" rx="2.2" fill="currentColor" fillOpacity=".22"/><rect width="7.5" height="7.5" x="13.5" y="3" rx="2.2"/><rect width="7.5" height="7.5" x="3" y="13.5" rx="2.2"/><rect width="7.5" height="7.5" x="13.5" y="13.5" rx="2.2" fill="currentColor" fillOpacity=".22"/></S>,
   cat_tech: (p) => <S {...p}><rect width="13" height="19" x="5.5" y="2.5" rx="3" fill="currentColor" fillOpacity=".22"/><path d="M10.5 5.5h3M11.2 18.5h1.6"/></S>,
   cat_fashion: (p) => <S {...p}><path d="M15.5 3.2 19.9 5a1.6 1.6 0 0 1 .95 1.8l-.6 3a1 1 0 0 1-1 .8H17.5v9.2a1.7 1.7 0 0 1-1.7 1.7H8.2a1.7 1.7 0 0 1-1.7-1.7v-9.2H4.8a1 1 0 0 1-1-.8l-.6-3A1.6 1.6 0 0 1 4.1 5l4.4-1.8a3.6 3.6 0 0 0 7 0z" fill="currentColor" fillOpacity=".22"/></S>,
@@ -1967,16 +1973,16 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
 /* ---- Why strip ---- */
 function Why({ t }) {
   const items = [
-    { ic: <I.factory />, tk: "why1_t", dk: "why1_d" },
-    { ic: <I.tag />, tk: "why2_t", dk: "why2_d" },
-    { ic: <I.truck />, tk: "why3_t", dk: "why3_d" },
+    { ic: <I.why_factory strokeWidth={1.8} />, tint: "#2f7bf5", tk: "why1_t", dk: "why1_d" },
+    { ic: <I.why_tag strokeWidth={1.8} />, tint: "#f27a1a", tk: "why2_t", dk: "why2_d" },
+    { ic: <I.why_truck strokeWidth={1.8} />, tint: "#14a06b", tk: "why3_t", dk: "why3_d" },
   ];
   return (
     <section className="wrap">
       <div className="why">
         {items.map((it, i) => (
           <div className="why-card" key={i}>
-            <div className="why-ic">{it.ic}</div>
+            <div className="why-ic" style={{ "--tint": it.tint }}>{it.ic}</div>
             <h3 className="why-t">{t[it.tk]}</h3>
             <p className="why-d">{t[it.dk]}</p>
           </div>
@@ -2034,8 +2040,8 @@ function Footer({ t, onHome, onCatalog, onHelp, onMyOrders }) {
           {onHelp && <button onClick={onHelp}>{t.nav_help}</button>}
         </nav>
         <div className="ftr-info">
-          <span className="ftr-note"><I.truck style={{ width: 15, height: 15 }} />{t.why3_d}</span>
-          <span className="ftr-note"><I.card style={{ width: 15, height: 15 }} />{t.pay_cash}</span>
+          <span className="ftr-note"><span className="ftr-ic" style={{ "--tint": "#14a06b" }}><I.why_truck strokeWidth={1.8} /></span>{t.why3_d}</span>
+          <span className="ftr-note"><span className="ftr-ic" style={{ "--tint": "#7b4fff" }}><I.why_cash strokeWidth={1.8} /></span>{t.pay_cash}</span>
         </div>
       </div>
       <div className="wrap ftr-row">
