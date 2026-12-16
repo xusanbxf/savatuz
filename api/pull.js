@@ -133,8 +133,10 @@ async function salesRowsOf(run) {
   if (!run || !run.id) throw new Error("Apify: run yo'q");
   if (run.status === "READY" || run.status === "RUNNING") { const e = new Error("pending"); e.pending = run.id; throw e; }
   if (run.status !== "SUCCEEDED") throw new Error("Apify run " + run.status);
-  const rows = await apifyApi("/datasets/" + run.defaultDatasetId + "/items?clean=true&format=json", {});
-  return mapSalesRows(Array.isArray(rows) ? rows : []);
+  const rows = await apifyApi("/datasets/" + run.defaultDatasetId + "/items?format=json", {});
+  const list = Array.isArray(rows) ? rows : [];
+  lastSalesKeys = "run: " + String(run.statusMessage || "").slice(0, 200) + " · qator " + list.length + (list[0] ? " · " + Object.keys(list[0]).map((k) => k + "=" + (typeof list[0][k] === "object" ? "{}" : String(list[0][k]).slice(0, 30))).join(" ").slice(0, 700) : "");
+  return mapSalesRows(list);
 }
 async function fromSalesRun(runId) {
   return salesRowsOf(await apifyApi("/actor-runs/" + encodeURIComponent(runId) + "?waitForFinish=30", {}));
@@ -151,7 +153,7 @@ function salesOf(x) {
 }
 let lastSalesKeys = "";
 function mapSalesRows(rows) {
-  if (rows[0]) lastSalesKeys = Object.keys(rows[0]).map((k) => k + "=" + (typeof rows[0][k] === "object" ? "{}" : String(rows[0][k]).slice(0, 20))).join(" ").slice(0, 900);
+
   return rows.filter((x) => x && !x.error && x.title && x.itemId && x.type !== "review").map((x) => ({
     source: "taobao",
     ext_id: String(x.itemId),
@@ -282,7 +284,7 @@ async function handler(req, res) {
   if (!keyword) keyword = pick(CAT_KEYWORDS[cat]);
 
   const errors = [];
-  let salesRows = -1;
+  let salesRows = -1; lastSalesKeys = "";
   const per = source === "both" && brand !== "brand" ? Math.ceil(count / 2) : count;
   const jobs = [];
   let pending = null;
