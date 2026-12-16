@@ -131,7 +131,7 @@
     box-shadow: var(--sh-brand);
     display: grid; place-items: center; flex: none;
   }
-  .brand-mark svg { width: 27px; height: 27px; }
+  .brand-mark svg { width: 21px; height: 21px; }
   .brand-name { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: -.03em; line-height: 1; color: var(--ink); }
   .brand-name .uz { color: var(--brand); }
   .brand-tag { font-size: 10px; color: var(--ink-3); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
@@ -1413,14 +1413,10 @@ const S = (p) => React.createElement("svg", Object.assign({
 }, p));
 
 const Icons = {
-  camera: (p) => <S {...p}><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.4-2h6.8l1.4 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.6"/></S>,
-  basket: (p) => <svg viewBox="0 0 24 24" fill="none" {...p}>
-    <path d="M7.6 8.4 V6.8 A4.4 4.4 0 0 1 16.4 6.8 V8.4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/>
-    <path d="M4.6 7.8h14.8q.7 0 .62.82l-1.5 10.1a1.9 1.9 0 0 1-1.88 1.68H7.34a1.9 1.9 0 0 1-1.88-1.68L3.98 8.62Q3.9 7.8 4.6 7.8Z" fill="#fff"/>
-    <text x="12" y="17.4" fontFamily="Arial Black, Arial, sans-serif" fontSize="9.5" fontWeight="900" fill="#8b2fd6" textAnchor="middle">S</text>
-  </svg>,
-  search: (p) => <S {...p}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></S>,
-  cart: (p) => <S {...p}><path d="M3 4h2l2.3 11.5a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.2L21 8H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></S>,
+  camera: (p) => <S {...p}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></S>,
+  basket: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
+  search: (p) => <S {...p}><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></S>,
+  cart: (p) => <S {...p}><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></S>,
   plus: (p) => <S {...p}><path d="M12 5v14M5 12h14"/></S>,
   minus: (p) => <S {...p}><path d="M5 12h14"/></S>,
   arrow: (p) => <S {...p}><path d="M5 12h14M13 6l6 6-6 6"/></S>,
@@ -1428,32 +1424,36 @@ const Icons = {
   chevron: (p) => <S {...p}><path d="m6 9 6 6 6-6"/></S>,
   x: (p) => <S {...p}><path d="M6 6l12 12M18 6 6 18"/></S>,
   check: (p) => <S strokeWidth="2.4" {...p}><path d="M4 12.5 9 17.5 20 6.5"/></S>,
-  factory: (p) => <S {...p}><path d="M3 21h18M4 21V10l5 3V10l5 3V6l5 2.5V21"/><path d="M8 21v-3M13 21v-3"/></S>,
-  plane: (p) => <S {...p}><path d="M21 5.5 3 12l6 2 2 6 3-5 5 4 2-13.5Z"/></S>,
-  tag: (p) => <S {...p}><path d="M12 3H5a2 2 0 0 0-2 2v7l9 9 9-9-9-9Z" transform="rotate(0)"/><circle cx="8" cy="8" r="1.4"/></S>,
-  truck: (p) => <S {...p}><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></S>,
-  weight: (p) => <S {...p}><path d="M12 3a2.2 2.2 0 1 1-2.2 2.2A2.2 2.2 0 0 1 12 3Z"/><path d="M8.5 7.5h7l2.5 11.5a1 1 0 0 1-1 1.2H7a1 1 0 0 1-1-1.2L8.5 7.5Z"/></S>,
-  shield: (p) => <S {...p}><path d="M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/><path d="m9.2 12 2 2 3.6-3.8"/></S>,
-  eye: (p) => <S {...p}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></S>,
+  factory: (p) => <S {...p}><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/></S>,
+  plane: (p) => <S {...p}><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></S>,
+  tag: (p) => <S {...p}><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/></S>,
+  truck: (p) => <S {...p}><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></S>,
+  weight: (p) => <S {...p}><circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.9 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.93-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/></S>,
+  shield: (p) => <S {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></S>,
+  eye: (p) => <S {...p}><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></S>,
   star: (p) => <svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.2l1-5.8-4.3-4.1 5.9-.9L12 3Z"/></svg>,
-  globe: (p) => <S {...p}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></S>,
-  flame: (p) => <svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M12 2c1 3-2 4-2 7a3 3 0 0 0 6 0c0-1-.4-1.8-.4-1.8C18 9 19 12 19 14a7 7 0 0 1-14 0c0-4 4-6 4-9 0-1.5 1-2.5 3-3Z"/></svg>,
-  user: (p) => <S {...p}><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5"/></S>,
+  globe: (p) => <S {...p}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></S>,
+  flame: (p) => <svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>,
+  user: (p) => <S {...p}><circle cx="12" cy="8" r="4.2"/><path d="M19.5 21a7.5 7.5 0 0 0-15 0"/></S>,
   menu: (p) => <S {...p}><path d="M4 7h16M4 12h16M4 17h16"/></S>,
-  lock: (p) => <S {...p}><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></S>,
-  pin: (p) => <S {...p}><path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></S>,
-  phone: (p) => <S {...p}><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 5 5L19 16l1.5 3.5V20a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/></S>,
-  card: (p) => <S {...p}><rect x="3" y="6" width="18" height="12" rx="2.4"/><path d="M3 10h18"/></S>,
-  spark: (p) => <S {...p}><path d="M12 4v16M4 12h16M6.5 6.5l11 11M17.5 6.5l-11 11"/></S>,
-  home: (p) => <S {...p}><path d="M3 12L12 4l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z"/></S>,
+  lock: (p) => <S {...p}><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></S>,
+  pin: (p) => <S {...p}><path d="M20 10c0 5-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></S>,
+  phone: (p) => <S {...p}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></S>,
+  card: (p) => <S {...p}><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></S>,
+  spark: (p) => <S {...p}><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></S>,
+  home: (p) => <S {...p}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></S>,
   grid: (p) => <S {...p}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></S>,
-  box: (p) => <S {...p}><path d="M12 3L3 8v8l9 5 9-5V8L12 3Z"/><path d="M3 8l9 5 9-5M12 13v8"/></S>,
-  cat_all: (p) => <S {...p}><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></S>,
-  cat_tech: (p) => <S {...p}><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></S>,
-  cat_fashion: (p) => <S {...p}><path d="M8.5 3 6 6l2 2v13h8V8l2-2-2.5-3-1.5 2h-2L8.5 3Z"/></S>,
-  cat_shoes: (p) => <S {...p}><path d="M2.5 15.5c3-.3 4.5-1.2 6-3l1.5 1.5 3 .8c2 .5 5 .7 8.5.7v2.5H2.5v-2.5Z"/><path d="M8.5 12.5c-.3-1.5.3-3 1.5-4"/></S>,
-  cat_home: (p) => <S {...p}><path d="M4 11 12 4l8 7"/><path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9"/><path d="M10 20v-5h4v5"/></S>,
-  help: (p) => <S {...p}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17" strokeWidth="3"/></S>,
+  box: (p) => <S {...p}><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12M3.3 7l7.7 4.73a2 2 0 0 0 2 0L20.7 7M7.5 4.27l9 5.15"/></S>,
+  cat_all: (p) => <S {...p}><rect width="7" height="7" x="3" y="3" rx="1.6"/><rect width="7" height="7" x="14" y="3" rx="1.6"/><rect width="7" height="7" x="14" y="14" rx="1.6"/><rect width="7" height="7" x="3" y="14" rx="1.6"/></S>,
+  cat_tech: (p) => <S {...p}><rect width="14" height="20" x="5" y="2" rx="2.5"/><path d="M12 18h.01"/></S>,
+  cat_fashion: (p) => <S {...p}><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></S>,
+  cat_shoes: (p) => <S {...p}><path d="M2 17.5V14c0-.6.4-1 1-1h1.3c1 0 1.9-.6 2.3-1.5l1.2-2.9c.2-.5.8-.7 1.3-.4l1.7 1.1c.5.3 1.1.3 1.6-.1l.4-.3c.4-.3 1-.2 1.3.2l2.2 2.9c.6.8 1.5 1.3 2.5 1.5l2.4.4c1 .2 1.8 1.1 1.8 2.1v1.5c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z"/><path d="M2 16h20M10 11.6l1-.9M12.3 13.2l1-.9"/></S>,
+  cat_home: (p) => <S {...p}><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2M20 18v2"/></S>,
+  chat: (p) => <S {...p}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></S>,
+  mail: (p) => <S {...p}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></S>,
+  wave: (p) => <S {...p}><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></S>,
+  arrowsort: (p) => <S {...p}><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></S>,
+  help: (p) => <S {...p}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></S>,
 };
 
 window.Icons = Icons;
@@ -1618,8 +1618,8 @@ function GlobalSearch({ words, lang, cat }) {
   const [sort, setSort] = React.useState("sold");   // "sold" | "cheap"
   const ru = lang === "ru";
   const L = ru
-    ? { btn: "Глобальный поиск (Taobao)", sub: "Не нашли? Поищем в Китае — 20–40 сек.", load: "🌏 Ищем на Taobao... 20–40 секунд", tag: "Под заказ · 15–20 дней", order: "Заказать это", sentT: "✓ Запрос отправлен", login: "Войдите в аккаунт, чтобы искать в Китае", lim: "Лимит глобального поиска на сегодня исчерпан (3 раза)", none: "На Taobao тоже не нашли", err: "Ошибка поиска", unit: "сум", done: "Ответ придёт в чат (раздел «Помощь»)" }
-    : { btn: "Global qidiruv (Taobao)", sub: "Topilmadimi? Xitoydan qidiramiz — 20–40 soniya", load: "🌏 Taobao'dan qidirilmoqda... 20–40 soniya", tag: "Buyurtma asosida · 15–20 kun", order: "Shuni buyurtma qilish", sentT: "✓ So'rov yuborildi", login: "Xitoydan qidirish uchun akkauntga kiring", lim: "Bugungi global qidiruv limiti tugadi (3 marta)", none: "Taobao'da ham topilmadi", err: "Qidiruvda xato", unit: "so'm", done: "Javob chatga keladi (Yordam bo'limi)" };
+    ? { btn: "Глобальный поиск (Taobao)", sub: "Не нашли? Поищем в Китае — 20–40 сек.", load: "Ищем на Taobao... 20–40 секунд", tag: "Под заказ · 15–20 дней", order: "Заказать это", sentT: "✓ Запрос отправлен", login: "Войдите в аккаунт, чтобы искать в Китае", lim: "Лимит глобального поиска на сегодня исчерпан (3 раза)", none: "На Taobao тоже не нашли", err: "Ошибка поиска", unit: "сум", done: "Ответ придёт в чат (раздел «Помощь»)" }
+    : { btn: "Global qidiruv (Taobao)", sub: "Topilmadimi? Xitoydan qidiramiz — 20–40 soniya", load: "Taobao'dan qidirilmoqda... 20–40 soniya", tag: "Buyurtma asosida · 15–20 kun", order: "Shuni buyurtma qilish", sentT: "✓ So'rov yuborildi", login: "Xitoydan qidirish uchun akkauntga kiring", lim: "Bugungi global qidiruv limiti tugadi (3 marta)", none: "Taobao'da ham topilmadi", err: "Qidiruvda xato", unit: "so'm", done: "Javob chatga keladi (Yordam bo'limi)" };
   const me = () => { try { return JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) { return null; } };
   // Taxminiy vazn (kargo uchun): AI rasmdan aniqlagan kategoriya bo'yicha. Kiyim yengil, poyabzal og'irroq.
   const DEF_W = { tech: 0.3, shoes: 0.9, fashion: 0.3, home: 0.6 };
@@ -1651,7 +1651,7 @@ function GlobalSearch({ words, lang, cat }) {
   if (!words || !words.length) return null;
   if (!st) return (
     <button className="gl-btn" onClick={run}>
-      <span style={{ fontSize: 22 }}>🌏</span>
+      <span style={{ width: 38, height: 38, flex: "none", borderRadius: 11, background: "var(--brand-soft)", color: "var(--brand)", display: "grid", placeItems: "center" }}><I.globe style={{ width: 20, height: 20 }} /></span>
       <span>{L.btn}<small>{L.sub}</small></span>
     </button>
   );
@@ -1661,9 +1661,9 @@ function GlobalSearch({ words, lang, cat }) {
       {st.error && <div className="ps-msg">⚠️ {st.error}{st.login && <> · <a href="#" onClick={(e) => { e.preventDefault(); const b = document.querySelector(".acct-btn"); if (b) b.click(); }}>{ru ? "Войти" : "Kirish"}</a></>}</div>}
       {st.items && (st.items.length === 0 ? <div className="ps-msg">{L.none}</div> : <>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-          <span className="gl-tag" style={{ marginBottom: 0 }}>🌏 {L.tag}</span>
+          <span className="gl-tag" style={{ marginBottom: 0 }}>{L.tag}</span>
           <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
-            {[["sold", ru ? "🔥 Популярные" : "🔥 Ko'p sotilgan"], ["cheap", ru ? "💸 Дешевле" : "💸 Arzonlari"]].map(([k, lbl]) => (
+            {[["sold", ru ? "Популярные" : "Ko'p sotilgan"], ["cheap", ru ? "Дешевле" : "Arzonlari"]].map(([k, lbl]) => (
               <button key={k} onClick={() => setSort(k)} style={{ border: "1px solid var(--line)", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
                 background: sort === k ? "var(--brand)" : "var(--surface)", color: sort === k ? "#fff" : "var(--ink-2)" }}>{lbl}</button>
             ))}
@@ -1795,7 +1795,7 @@ function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
       {open && query.trim().length > 0 && (
         <div className="search-dropdown">
           {suggestions.length === 0 ? (
-            <div className="sd-empty" onMouseDown={(e) => e.preventDefault()}>🔍 {t.not_found}
+            <div className="sd-empty" onMouseDown={(e) => e.preventDefault()}>{t.not_found}
               {query.trim().length >= 3 && <div style={{ textAlign: "left" }}><GlobalSearch key={query.trim()} words={query.trim().split(/\s+/).slice(0, 4)} lang={lang} /></div>}
             </div>
           ) : suggestions.map(p => {
@@ -1928,14 +1928,14 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
       <div className="sec-head">
         <div>
           <h2 className="sec-title">
-            {query ? <><span style={{fontSize:22}}>🔍</span> "{query}"</> : <><span className="sec-flame">🔥</span> {t.best_title}</>}
+            {query ? <><I.search style={{ width: 22, height: 22, verticalAlign: "-3px", color: "var(--ink-3)" }} /> "{query}"</> : <><span className="sec-flame"><I.flame style={{ width: 24, height: 24, verticalAlign: "-3px" }} /></span> {t.best_title}</>}
           </h2>
           <p className="sec-sub">{query ? t.search_results_prefix + products.length + t.search_results_suffix : t.best_sub}</p>
         </div>
       </div>
       {products.length === 0 ? (
         <div style={{ textAlign:"center", padding:"60px 0", color:"var(--ink-3)" }}>
-          <div style={{ fontSize:48, marginBottom:12 }}>🔍</div>
+          <div style={{ width: 72, height: 72, margin: "0 auto 14px", borderRadius: 22, background: "var(--brand-soft)", color: "var(--brand)", display: "grid", placeItems: "center" }}><I.search style={{ width: 32, height: 32 }} /></div>
           <div style={{ fontFamily:"Sora,sans-serif", fontWeight:800, fontSize:18, color:"var(--ink)", marginBottom:8 }}>
             {t.not_found}
           </div>
@@ -2170,7 +2170,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
 
   const Brand = () => (
     <div className="modal-brand">
-      <div className="brand-mark" style={{ width: 44, height: 44 }}><AC_I.basket style={{ width: 25, height: 25 }} /></div>
+      <div className="brand-mark" style={{ width: 44, height: 44 }}><AC_I.basket style={{ width: 23, height: 23 }} /></div>
       <div className="brand-name" style={{ fontSize: 22 }}>SAVAT<span className="uz">.UZ</span></div>
     </div>
   );
@@ -2182,7 +2182,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
         <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
         <Brand />
         <div style={{ textAlign: "center", marginBottom: 16 }}>
-          <div style={{ fontSize: 36, marginBottom: 8 }}>📧</div>
+          <div style={{ width: 60, height: 60, margin: "0 auto 10px", borderRadius: 18, background: "#f1ecff", color: "#6c2bd9", display: "grid", placeItems: "center" }}><AC_I.mail style={{ width: 28, height: 28 }} /></div>
           <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Emailni tasdiqlang</div>
           <div style={{ color: "#8a849c", fontSize: 13.5 }}>{info}</div>
           <div style={{ color: "#8a849c", fontSize: 12.5, marginTop: 8 }}>Agar xat kelmasa — avval ro'yxatdan o'tgan bo'lishingiz mumkin. "Kirishga qaytish" tugmasini bosing.</div>
@@ -2215,7 +2215,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
         <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
         <Brand />
         <div style={{ textAlign: "center", padding: "16px 0" }}>
-          <div style={{ fontSize: 36, marginBottom: 8 }}>✉️</div>
+          <div style={{ width: 60, height: 60, margin: "0 auto 10px", borderRadius: 18, background: "#f1ecff", color: "#6c2bd9", display: "grid", placeItems: "center" }}><AC_I.mail style={{ width: 28, height: 28 }} /></div>
           <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 8 }}>Xat yuborildi</div>
           <div style={{ color: "#8a849c", fontSize: 13.5 }}><b>{email}</b> manziliga parolni tiklash havolasi yuborildi. Pochtangizni tekshiring.</div>
         </div>
@@ -2702,7 +2702,7 @@ function HelpPage({ t, onHome, user, onLogin }) {
 
       {!user && (
         <div style={{ background: "linear-gradient(135deg,#5b21b6,#7c3aed)", borderRadius: 18, padding: "22px 24px", textAlign: "center", color: "#fff" }}>
-          <div style={{ fontSize: 28, marginBottom: 10 }}>💬</div>
+          <div style={{ marginBottom: 10, display: "flex", justifyContent: "center" }}><AC_I.chat style={{ width: 30, height: 30 }} /></div>
           <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 16, marginBottom: 8 }}>{t.chat_admin_title}</div>
           <div style={{ fontSize: 13.5, opacity: .85, marginBottom: 16 }}>{t.chat_admin_sub}</div>
           <button onClick={onLogin} style={{ background: "#fff", color: "#6c2bd9", border: "none", borderRadius: 10, padding: "12px 28px", fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{t.chat_login_btn}</button>
@@ -2712,7 +2712,7 @@ function HelpPage({ t, onHome, user, onLogin }) {
       {user && (
         <button onClick={() => setChatOpen(true)}
           style={{ position: "fixed", bottom: 80, right: 20, width: 58, height: 58, borderRadius: "50%", background: "linear-gradient(135deg,#7c3aed,#a855f7)", border: "none", cursor: "pointer", boxShadow: "0 4px 20px rgba(124,58,237,.4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, zIndex: 90 }}>
-          💬
+          <AC_I.chat style={{ width: 26, height: 26, color: "#fff" }} />
           {unread > 0 && <span style={{ position: "absolute", top: 0, right: 0, background: "#e11d48", color: "#fff", fontSize: 11, fontWeight: 800, width: 20, height: 20, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>{unread}</span>}
         </button>
       )}
@@ -2720,24 +2720,24 @@ function HelpPage({ t, onHome, user, onLogin }) {
       {chatOpen && (
         <div style={{ position: "fixed", bottom: 80, right: 16, width: "calc(100% - 32px)", maxWidth: 420, height: 500, background: "#fff", borderRadius: 20, boxShadow: "0 8px 40px rgba(0,0,0,.18)", display: "flex", flexDirection: "column", overflow: "hidden", zIndex: 100 }}>
           <div style={{ background: "linear-gradient(135deg,#5b21b6,#7c3aed)", padding: "14px 16px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            <div style={{ width: 36, height: 36, background: "rgba(255,255,255,.2)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🛍️</div>
+            <div style={{ width: 36, height: 36, background: "rgba(255,255,255,.2)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}><AC_I.basket style={{ width: 18, height: 18 }} /></div>
             <div style={{ flex: 1 }}>
               <div style={{ color: "#fff", fontWeight: 800, fontSize: 14, fontFamily: "Sora, sans-serif" }}>{t.chat_title}</div>
-              <div style={{ color: "rgba(255,255,255,.75)", fontSize: 11.5 }}>🟢 {t.chat_online}</div>
+              <div style={{ color: "rgba(255,255,255,.75)", fontSize: 11.5, display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: "50%", background: "#34d399" }} />{t.chat_online}</div>
             </div>
             <button onClick={() => setChatOpen(false)} style={{ background: "rgba(255,255,255,.15)", border: "none", borderRadius: 8, width: 32, height: 32, cursor: "pointer", color: "#fff", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: "14px", background: "#f7f5fb", display: "flex", flexDirection: "column", gap: 8 }}>
             {messages.length === 0 && (
               <div style={{ textAlign: "center", color: "#8a849c", padding: "20px 0", fontSize: 13.5 }}>
-                <div style={{ fontSize: 30, marginBottom: 6 }}>👋</div>{t.chat_greeting}
+                <div style={{ marginBottom: 8, display: "flex", justifyContent: "center", color: "#7c3aed" }}><AC_I.wave style={{ width: 30, height: 30 }} /></div>{t.chat_greeting}
               </div>
             )}
             {messages.map((m, i) => {
               const isUser = m.sender === "user";
               return (
                 <div key={i} style={{ display: "flex", justifyContent: isUser ? "flex-end" : "flex-start", alignItems: "flex-end", gap: 6 }}>
-                  {!isUser && <div style={{ width: 26, height: 26, background: "linear-gradient(135deg,#5b21b6,#7c3aed)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }}>🛍️</div>}
+                  {!isUser && <div style={{ width: 26, height: 26, background: "linear-gradient(135deg,#5b21b6,#7c3aed)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }}><AC_I.basket style={{ width: 14, height: 14 }} /></div>}
                   <div style={{ maxWidth: "75%", padding: "9px 13px", borderRadius: isUser ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isUser ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "#fff", color: isUser ? "#fff" : "#1b1430", fontSize: 14, lineHeight: 1.5, boxShadow: "0 1px 4px rgba(0,0,0,.07)" }}>
                     {m.message}
                   </div>
