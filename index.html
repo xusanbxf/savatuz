@@ -2074,8 +2074,18 @@ function maskPhone(raw) {
 function phoneValid(p) { return p.replace(/\D/g, "").length === 12; }
 
 /* ---------- Auth modal ---------- */
+// Telefon + SMS/Telegram kod bilan kirish. Supabase'da Send SMS hook va Phone provider
+// yoqilgandan keyin true qilinadi. Shu paytgacha faqat email bilan kirish ko'rinadi.
+const PHONE_LOGIN = false;
+const OTP_COOLDOWN = 60;     // qayta yuborishdan oldin kutish, soniya
+const OTP_MAX_SENDS = 3;     // bir raqamga bir seansda nechta kod
+const OTP_MAX_TRIES = 5;     // bitta kodga nechta noto'g'ri urinish
+
 function AuthModal({ open, t, onClose, onAuth }) {
-  const [tab, setTab] = useState("login"); // login | register | verify | forgot | reset-sent
+  const [tab, setTab] = useState(PHONE_LOGIN ? "phone" : "login"); // phone | phone-code | login | register | verify | forgot | reset-sent
+  const [phone, setPhone] = useState("+998");
+  const [cooldown, setCooldown] = useState(0);
+  const [tries, setTries] = useState(0);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -2088,6 +2098,11 @@ function AuthModal({ open, t, onClose, onAuth }) {
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdqc2FlbHFxdWJtbHdubWZ5dXNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NDY5MzAsImV4cCI6MjA5NzAyMjkzMH0.zLx1yBAUdMqtTW61zibbhQts3zVk-aRQTmTjn0L1U9Y";
 
   useEffect(() => { if (open) { setErr(""); setInfo(""); setLoading(false); } }, [open, tab]);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
   if (!open) return null;
 
   const sb = (path, body) => fetch(SB_URL + path, {
@@ -2162,6 +2177,44 @@ function AuthModal({ open, t, onClose, onAuth }) {
     setName(""); setEmail(""); setPassword(""); setOtp("");
   };
 
+  // Telefon raqamga kod yuborish (Telegram yoki SMS — serverdagi hook tanlaydi)
+  const phoneDigits = phone.replace(/\D/g, "");
+  const doSendCode = async () => {
+    if (!phoneValid(phone)) { setErr("Telefon raqamni to'liq kiriting"); return; }
+    if (cooldown > 0) return;
+    const key = "savat_otp_" + phoneDigits;
+    const sent = Number(sessionStorage.getItem(key) || 0);
+    if (sent >= OTP_MAX_SENDS) { setErr("Kod ko'p marta so'raldi. Birozdan keyin qayta urinib ko'ring."); return; }
+    setLoading(true); setErr("");
+    const { ok, d } = await sb("/auth/v1/otp", { phone: "+" + phoneDigits, create_user: true, data: name.trim() ? { name: name.trim() } : undefined });
+    setLoading(false);
+    if (!ok) {
+      const msg = (d && (d.msg || d.error_description || d.message)) || "";
+      if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
+      else setErr(msg || "Kodni yuborib bo'lmadi");
+      return;
+    }
+    sessionStorage.setItem(key, String(sent + 1));
+    setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
+    setTab("phone-code");
+    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram'dagi \u201cVerification Codes\u201d chatiga yoki SMS orqali keladi.");
+  };
+  const doVerifyPhone = async () => {
+    const code = otp.replace(/\D/g, "");
+    if (code.length < 4) { setErr("Kodni to'liq kiriting"); return; }
+    if (tries >= OTP_MAX_TRIES) { setErr("Urinishlar tugadi. Yangi kod so'rang."); return; }
+    setLoading(true); setErr("");
+    const { ok, d } = await sb("/auth/v1/verify", { type: "sms", phone: "+" + phoneDigits, token: code });
+    setLoading(false);
+    if (!ok) { setTries(n => n + 1); setErr("Kod noto'g'ri yoki muddati o'tgan"); return; }
+    const uPhone = (d.user && d.user.phone) || phoneDigits;
+    const finalName = d.user?.user_metadata?.name || name.trim() || maskPhone(uPhone);
+    // email maydoni buyurtma va chatlarda kalit sifatida ishlatiladi: telefon foydalanuvchida bu raqam (998...)
+    onAuth({ name: finalName, email: uPhone, phone: "+" + uPhone, token: d.access_token, refresh: d.refresh_token, exp: Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
+    sessionStorage.removeItem("savat_otp_" + phoneDigits);
+    setName(""); setOtp(""); setPhone("+998");
+  };
+
   // Parolni tiklash
   const doForgot = async () => {
     if (!email.includes("@")) { setErr("To'g'ri email kiriting"); return; }
@@ -2219,6 +2272,81 @@ function AuthModal({ open, t, onClose, onAuth }) {
     </div>
   );
 
+  // Telefon bilan kirish
+  const ModeSwitch = () => PHONE_LOGIN ? (
+    <div className="auth-tabs">
+      <button className={tab.startsWith("phone") ? "on" : ""} onClick={() => { setTab("phone"); setErr(""); }}>Telefon</button>
+      <button className={!tab.startsWith("phone") ? "on" : ""} onClick={() => { setTab("login"); setErr(""); }}>Email</button>
+    </div>
+  ) : null;
+
+  if (tab === "phone") return (
+    <div className="modal-scrim on" onClick={onClose}>
+      <div className="modal pop" onClick={e => e.stopPropagation()}>
+        <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
+        <Brand />
+        <ModeSwitch />
+        <div className="auth-fields">
+          <label className="field">
+            <span>Telefon raqam</span>
+            <div className="field-in">
+              <AC_I.phone style={{ width: 18, height: 18 }} />
+              <input value={phone} onChange={e => setPhone(maskPhone(e.target.value))} placeholder="+998 90 123 45 67"
+                inputMode="tel" autoComplete="tel" onKeyDown={e => { if (e.key === "Enter") doSendCode(); }} />
+            </div>
+          </label>
+          <label className="field">
+            <span>{t.auth_name} <span style={{ color: "#8a849c", fontWeight: 500 }}>(ixtiyoriy)</span></span>
+            <div className="field-in">
+              <AC_I.user style={{ width: 18, height: 18 }} />
+              <input value={name} onChange={e => setName(e.target.value)} placeholder={t.auth_name} />
+            </div>
+          </label>
+          {err && <p className="field-err">{err}</p>}
+        </div>
+        <button className="auth-submit" onClick={doSendCode} disabled={loading || cooldown > 0}>
+          {loading ? "Yuborilmoqda..." : cooldown > 0 ? "Qayta yuborish " + cooldown + " s" : "Kod olish"} {!loading && !cooldown && <AC_I.arrow style={{ width: 18, height: 18 }} />}
+        </button>
+        <p className="auth-note">Kirish va ro'yxatdan o'tish bir xil: raqamingizga kelgan kodni kiritasiz. {t.auth_note}</p>
+      </div>
+    </div>
+  );
+
+  if (tab === "phone-code") return (
+    <div className="modal-scrim on" onClick={onClose}>
+      <div className="modal pop" onClick={e => e.stopPropagation()}>
+        <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
+        <Brand />
+        <div style={{ textAlign: "center", marginBottom: 16 }}>
+          <div style={{ width: 60, height: 60, margin: "0 auto 10px", borderRadius: 18, background: "#f1ecff", color: "#6c2bd9", display: "grid", placeItems: "center" }}><AC_I.chat style={{ width: 28, height: 28 }} /></div>
+          <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Kodni kiriting</div>
+          <div style={{ color: "#8a849c", fontSize: 13.5 }}>{info}</div>
+        </div>
+        <div className="auth-fields">
+          <label className="field">
+            <span>Tasdiqlash kodi</span>
+            <div className="field-in">
+              <AC_I.lock style={{ width: 18, height: 18 }} />
+              <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="123456"
+                inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+                onKeyDown={e => { if (e.key === "Enter") doVerifyPhone(); }} />
+            </div>
+          </label>
+          {err && <p className="field-err">{err}</p>}
+        </div>
+        <button className="auth-submit" onClick={doVerifyPhone} disabled={loading}>
+          {loading ? "Tekshirilmoqda..." : "Kirish"} {!loading && <AC_I.arrow style={{ width: 18, height: 18 }} />}
+        </button>
+        <p className="auth-note" style={{ textAlign: "center", cursor: cooldown > 0 ? "default" : "pointer", color: cooldown > 0 ? "#8a849c" : "#6c2bd9" }}
+          onClick={() => { if (cooldown <= 0) doSendCode(); }}>
+          {cooldown > 0 ? "Kodni qayta yuborish: " + cooldown + " s" : "Kodni qayta yuborish"}
+        </p>
+        <p className="auth-note" style={{ textAlign: "center", cursor: "pointer", color: "#6c2bd9" }}
+          onClick={() => { setTab("phone"); setErr(""); }}>← Raqamni o'zgartirish</p>
+      </div>
+    </div>
+  );
+
   // Parol tiklash yuborildi
   if (tab === "reset-sent") return (
     <div className="modal-scrim on" onClick={onClose}>
@@ -2271,6 +2399,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
       <div className="modal pop" onClick={(e) => e.stopPropagation()}>
         <button className="modal-x" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
         <Brand />
+        <ModeSwitch />
         <div className="auth-tabs">
           <button className={tab === "login" ? "on" : ""} onClick={() => { setTab("login"); setErr(""); }}>{t.auth_login_tab}</button>
           <button className={tab === "register" ? "on" : ""} onClick={() => { setTab("register"); setErr(""); }}>{t.auth_reg_tab}</button>
@@ -2329,7 +2458,7 @@ function MobileMenu({ open, t, lang, setLang, onClose, onHome, user, onAccount, 
           <div className="mm-acct-ic"><AC_I.user style={{ width: 20, height: 20 }} /></div>
           <div>
             <div className="mm-acct-name">{user ? `${t.auth_hello}, ${user.name.split(" ")[0]}` : t.login}</div>
-            <div className="mm-acct-sub">{user ? user.email : t.auth_reg_tab}</div>
+            <div className="mm-acct-sub">{user ? (user.phone || user.email) : t.auth_reg_tab}</div>
           </div>
         </div>
         <nav className="mm-nav">
