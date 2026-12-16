@@ -139,15 +139,27 @@ async function salesRowsOf(run) {
 async function fromSalesRun(runId) {
   return salesRowsOf(await apifyApi("/actor-runs/" + encodeURIComponent(runId) + "?waitForFinish=30", {}));
 }
+// The actor's sales field name varies by mode; take the first field that looks like a sales count.
+function salesOf(x) {
+  const direct = soldNum(x.soldCount, x.soldText) || soldNum(x.salesCount, x.salesText) || soldNum(x.sold, x.sold) || soldNum(x.sales, x.sales)
+    || soldNum(x.realSales, x.realSales) || soldNum(x.monthSales, x.monthSales) || soldNum(x.sellCount, x.sellCount);
+  if (direct) return direct;
+  for (const k of Object.keys(x || {})) {
+    if (/sold|sale|sell|deal|付款|销量/i.test(k) && x[k] != null && typeof x[k] !== "object") { const v = soldNum(x[k], x[k]); if (v) return v; }
+  }
+  return 0;
+}
+let lastSalesKeys = "";
 function mapSalesRows(rows) {
+  if (rows[0]) lastSalesKeys = Object.keys(rows[0]).map((k) => k + "=" + (typeof rows[0][k] === "object" ? "{}" : String(rows[0][k]).slice(0, 20))).join(" ").slice(0, 900);
   return rows.filter((x) => x && !x.error && x.title && x.itemId && x.type !== "review").map((x) => ({
     source: "taobao",
     ext_id: String(x.itemId),
     url: x.url || "",
     name_cn: String(x.title).slice(0, 300),
     price_cny: parseFloat(x.price) || null,
-    sold: soldNum(x.soldCount, x.soldText),
-    sold_label: String(x.soldText || "").slice(0, 40),
+    sold: salesOf(x),
+    sold_label: String(x.soldText || x.salesText || x.sold || x.sales || "").slice(0, 40),
     images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
   }));
 }
@@ -286,7 +298,7 @@ async function handler(req, res) {
     !(x.price_cny && x.price_cny < minPrice) && !(maxPrice && x.price_cny && x.price_cny > maxPrice));
 
   if (pending) { res.status(200).json({ pending, keyword }); return; }
-  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, salesRows, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
+  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, salesRows, salesKeys: lastSalesKeys, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
 
   // Names UZ/RU (free) and weights (one AI call) in parallel.
   const [uz, ru, guesses] = await Promise.all([
@@ -332,7 +344,7 @@ async function handler(req, res) {
     method: "PATCH", headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=minimal" },
     body: JSON.stringify({ sold: x.sold, sold_label: x.sold_label }),
   }).catch(() => null));
-  res.status(200).json({ added, skipped: rows.length - added, keyword, errors, salesRows, sold: rows.map((x) => x.sold) });
+  res.status(200).json({ added, skipped: rows.length - added, keyword, errors, salesRows, salesKeys: lastSalesKeys, sold: rows.map((x) => x.sold) });
 }
 
 module.exports = handler;
