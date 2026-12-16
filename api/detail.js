@@ -211,8 +211,8 @@ async function handler(req, res) {
     // AI photo check before publishing: overlaid text on gallery photos, colour options that don't match. Max 4 products per call.
     res.setHeader("Access-Control-Allow-Origin", "*");
     if (!(await isAllowed(req))) { res.status(401).json({ error: "Ruxsat yo'q" }); return; }
-    const items = (Array.isArray(pre.items) ? pre.items : []).slice(0, 4);
-    const out = await Promise.all(items.map((it) => vet(it, 45000).catch((e) => ({ error: e.message }))));
+    const items = (Array.isArray(pre.items) ? pre.items : []).slice(0, 3);
+    const out = await Promise.all(items.map((it) => vet(it, 20000).catch((e) => ({ error: e.message }))));
     res.status(200).json({ results: out });
     return;
   }

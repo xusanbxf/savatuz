@@ -1945,7 +1945,7 @@ function aiShape(r, d, step) {
 // AI ko'zi: yozuvli/muhrli rasmlarni va rasmi boshqa mahsulot yoki boshqa rangdagi ranglarni olib tashlaydi.
 // Asosiy (birinchi) rasm — birinchi toza rang rasmi, shu rang saytda oldindan tanlangan bo'ladi.
 function aiVet(plans) {
-  var chunks = []; for(var k = 0; k < plans.length; k += 4) chunks.push(plans.slice(k, k + 4));
+  var chunks = []; for(var k = 0; k < plans.length; k += 3) chunks.push(plans.slice(k, k + 3));
   return chunks.reduce(function(pr, ch){ return pr.then(function(){
     var items = ch.map(function(p){
       var cand = []; p.colors.slice(0, 5).forEach(function(c){ if(cand.indexOf(c.image) < 0) cand.push(c.image); });
@@ -1960,6 +1960,7 @@ function aiVet(plans) {
   }); }, Promise.resolve()).then(function(){
     return plans.map(function(p){
       var v = p._vet;
+      aiLog("   👁 " + (p.row.name_cn || p.row.name_uz || "").slice(0, 14) + " " + JSON.stringify(v));
       if(!v || v.error) return aiRej("AI tekshiruv xato");
       var textImg = {}; (v.text || []).forEach(function(i){ if(p._cand[i]) textImg[p._cand[i]] = 1; });
       var badCol = {}; (v.bad || []).forEach(function(i){ badCol[i] = 1; });
