@@ -131,7 +131,7 @@
     box-shadow: var(--sh-brand);
     display: grid; place-items: center; flex: none;
   }
-  .brand-mark svg { width: 21px; height: 21px; }
+  .brand-mark svg { width: 27px; height: 27px; }
   .brand-name { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: -.03em; line-height: 1; color: var(--ink); }
   .brand-name .uz { color: var(--brand); }
   .brand-tag { font-size: 10px; color: var(--ink-3); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
@@ -975,12 +975,13 @@
   }
 
   // Yangi buyurtmani Supabase'ning "orders" jadvaliga yozadi
-  function saveOrder(o) {
+  async function saveOrder(o) {
+    const tk = (window.savatToken && await window.savatToken()) || SUPABASE_KEY;
     return fetch(SUPABASE_URL + "/rest/v1/orders", {
       method: "POST",
       headers: {
         "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Authorization": "Bearer " + tk,
         "Content-Type": "application/json",
         "Prefer": "return=minimal"
       },
@@ -1414,7 +1415,11 @@ const S = (p) => React.createElement("svg", Object.assign({
 
 const Icons = {
   camera: (p) => <S {...p}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></S>,
-  basket: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
+  basket: (p) => <svg viewBox="0 0 24 24" fill="none" {...p}>
+    <path d="M7.6 8.4 V6.8 A4.4 4.4 0 0 1 16.4 6.8 V8.4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/>
+    <path d="M4.6 7.8h14.8q.7 0 .62.82l-1.5 10.1a1.9 1.9 0 0 1-1.88 1.68H7.34a1.9 1.9 0 0 1-1.88-1.68L3.98 8.62Q3.9 7.8 4.6 7.8Z" fill="#fff"/>
+    <text x="12" y="17.4" fontFamily="Arial Black, Arial, sans-serif" fontSize="9.5" fontWeight="900" fill="#8b2fd6" textAnchor="middle">S</text>
+  </svg>,
   search: (p) => <S {...p}><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></S>,
   cart: (p) => <S {...p}><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></S>,
   plus: (p) => <S {...p}><path d="M12 5v14M5 12h14"/></S>,
@@ -2170,7 +2175,7 @@ function AuthModal({ open, t, onClose, onAuth }) {
 
   const Brand = () => (
     <div className="modal-brand">
-      <div className="brand-mark" style={{ width: 44, height: 44 }}><AC_I.basket style={{ width: 23, height: 23 }} /></div>
+      <div className="brand-mark" style={{ width: 44, height: 44 }}><AC_I.basket style={{ width: 25, height: 25 }} /></div>
       <div className="brand-name" style={{ fontSize: 22 }}>SAVAT<span className="uz">.UZ</span></div>
     </div>
   );
