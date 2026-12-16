@@ -2520,7 +2520,7 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onRemo
   const [sendErr, setSendErr] = useState(false);
 
   useEffect(() => {
-    if (user && user.phone && phone.replace(/\D/g, "").length <= 3) setPhone(user.phone);
+    if (user && user.phone && phone.replace(/\D/g, "").length <= 3) setPhone(maskPhone(user.phone));
   }, [user]);
 
   const totals = AC_D.cartTotals(items, cargoType);
