@@ -1950,6 +1950,7 @@ function aiVet(plans) {
     var items = ch.map(function(p){
       var cand = []; p.colors.slice(0, 5).forEach(function(c){ if(cand.indexOf(c.image) < 0) cand.push(c.image); });
       p.gal.forEach(function(u){ if(cand.length < 8 && cand.indexOf(u) < 0) cand.push(u); });
+      // Rasmi galereyada yo'q birinchi rang uchun ham joy qoldiramiz (asosiy rasm rang rasmi bo'lishi kerak)
       p._cand = cand;
       return { images: cand, colors: p.colors.map(function(c){ return { value: c.value, image: c.image }; }) };
     });
@@ -1972,8 +1973,10 @@ function aiVet(plans) {
         if((p.row.cat === "shoes" || p.row.cat === "fashion") && p.sizes.length < 2) return aiRej("o'lcham yo'q");
       }
       var imgs = [];
-      colors.forEach(function(c){ if(!textImg[c.image] && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
-      p.gal.forEach(function(u){ if(!textImg[u] && imgs.indexOf(u) < 0) imgs.push(u); });
+      // Faqat AI ko'rib chiqqan va yozuvsiz rasmlar galereyaga tushadi
+      var checked = function(u){ return p._cand.indexOf(u) >= 0 && !textImg[u]; };
+      colors.forEach(function(c){ if(checked(c.image) && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
+      p.gal.forEach(function(u){ if(checked(u) && imgs.indexOf(u) < 0) imgs.push(u); });
       // Rangli mahsulotda birinchi rasm albatta biror rangning toza rasmi bo'lsin (saytda shu rang oldindan tanlanadi)
       if(colors.length && !colors.some(function(c){ return c.image === imgs[0]; })) return aiRej("toza asosiy rasm yo'q");
       imgs = imgs.slice(0, 10);
