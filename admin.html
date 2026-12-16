@@ -2146,6 +2146,7 @@ function aiStep(step) {
 
 // Kunlik Apify chegarasi (bepul tarifda ~10 ishga tushirish) uchun: hamma kalit so'zlar narx guruhi bo'yicha bitta qidiruvda,
 // tanlanganlarning rang/o'lcham tafsilotlari ham 120 tadan bitta ishga tushirishda olinadi. Keyin qadamlar faqat bazadan o'qiydi.
+var AI_LIMIT = false;
 function aiWait(ms) { return new Promise(function(res){ setTimeout(res, ms); }); }
 function aiBatchPull(group) {
   var off = 0, total = null, added = 0, runId = null, tries = 0;
@@ -2161,6 +2162,7 @@ function aiBatchPull(group) {
         return aiWait(2000).then(page);
       }
       if(j.salesKeys && !(j.total > 0)) aiLog("   maydonlar: " + j.salesKeys);
+      if(/free Apify plan allows/i.test(j.salesKeys || "")) { AI_LIMIT = true; aiLog("🛑 Apify kunlik chegarasi: to'xtatildi"); return 0; }
       total = j.total || 0; added += j.added || 0; off += 40;
       if(j.errors && j.errors.length) aiLog("   " + j.errors.join("; "));
       if(off < total) return page();
@@ -2209,7 +2211,9 @@ function aiBatchPrep(plan) {
     g.priceMin = Math.min(g.priceMin, Math.floor(lo)); g.priceMax = Math.max(g.priceMax, Math.ceil(hi)); g.minSales = Math.min(g.minSales, st.minSold || 100);
   });
   var list = Object.keys(groups).map(function(k){ return groups[k]; });
-  return list.reduce(function(pr, g){ return pr.then(function(){ return aiBatchPull(g); }); }, Promise.resolve()).then(function(){
+  AI_LIMIT = false;
+  return list.reduce(function(pr, g){ return pr.then(function(){ return AI_LIMIT ? 0 : aiBatchPull(g); }); }, Promise.resolve()).then(function(){
+    if(AI_LIMIT) return [];
     var kws = plan.map(function(st){ return st.kw; });
     return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&select=id,ext_id,keyword,cat,price_cny,weight,sold,bulky,detail&order=sold.desc&limit=2000", { headers: aiHdr() });
   }).then(function(rows){
@@ -2248,7 +2252,7 @@ function aiRun() {
     if(bt && bt.checked) { plan.forEach(function(st){ st.prepped = true; }); return aiBatchPrep(plan); }
   }).then(function(){
     (function next(){
-      if(k >= plan.length || AI_SUM.added - start >= limit) { btn.disabled = false; aiLog("🏁 Tugadi: shu safar +" + (AI_SUM.added - start)); document.getElementById("aiState").textContent = "DONE"; pqUsage(); return; }
+      if(k >= plan.length || AI_SUM.added - start >= limit || AI_LIMIT) { btn.disabled = false; aiLog("🏁 Tugadi: shu safar +" + (AI_SUM.added - start)); document.getElementById("aiState").textContent = "DONE"; pqUsage(); return; }
       document.getElementById("aiState").textContent = "RUNNING " + (k + 1) + "/" + plan.length;
       aiStep(plan[k++]).then(next, next);
     })();
