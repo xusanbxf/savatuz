@@ -2486,12 +2486,13 @@ const EMAIL_LOGIN = false;
 const OTP_COOLDOWN = 60;     // qayta yuborishdan oldin kutish, soniya
 const OTP_MAX_SENDS = 3;     // bir raqamga bir seansda nechta kod
 const OTP_MAX_TRIES = 5;     // bitta kodga nechta noto'g'ri urinish
-// Prelude orqali kod yuborilganda: kirgandan keyin kodni Prelude'ga "tasdiqlandi" deb bildiramiz
-// (prelude-confirm funksiyasi). Funksiya Supabase'ga qo'yilgach true qilinadi.
+// Prelude orqali kod yuborilganda: foydalanuvchi kiritgan HAR BIR kodni (to'g'ri yoki noto'g'ri)
+// Prelude'ga /v2/verification/check orqali bildiramiz (prelude-confirm funksiyasi), Prelude shartlari shunday.
+// Kodni baribir Supabase tekshiradi. Funksiya Supabase'ga qo'yilgach true qilinadi.
 const PRELUDE_CONFIRM = false;
-const preludeConfirm = (token, code) => {
-  if (!PRELUDE_CONFIRM || !token) return;
-  fetch("/api/sb/functions/v1/prelude-confirm", { method: "POST", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => {});
+const preludeConfirm = (phoneDigits, code, anonKey) => {
+  if (!PRELUDE_CONFIRM) return;
+  fetch("/api/sb/functions/v1/prelude-confirm", { method: "POST", headers: { "apikey": anonKey, "Authorization": "Bearer " + anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ phone: phoneDigits, code }) }).catch(() => {});
 };
 
 /* Telefon + kod bilan kirish formasi: kirish oynasida ham, rasmiylashtirish sahifasida ham ishlatiladi */
@@ -2544,10 +2545,10 @@ function PhoneLoginForm({ t, onAuth }) {
     if (code.length < 4) { setErr("Kodni to'liq kiriting"); return; }
     if (tries >= OTP_MAX_TRIES) { setErr("Urinishlar tugadi. Yangi kod so'rang."); return; }
     setLoading(true); setErr("");
+    preludeConfirm(phoneDigits, code, SB_KEY);
     const { ok, d } = await sb("/auth/v1/verify", { type: "sms", phone: "+" + phoneDigits, token: code });
     setLoading(false);
     if (!ok) { setTries(n => n + 1); setErr("Kod noto'g'ri yoki muddati o'tgan"); return; }
-    preludeConfirm(d.access_token, code);
     const uPhone = (d.user && d.user.phone) || phoneDigits;
     const finalName = d.user?.user_metadata?.name || name.trim() || maskPhone(uPhone);
     sessionStorage.removeItem("savat_otp_" + phoneDigits);
@@ -2740,10 +2741,10 @@ function AuthModal({ open, t, onClose, onAuth }) {
     if (code.length < 4) { setErr("Kodni to'liq kiriting"); return; }
     if (tries >= OTP_MAX_TRIES) { setErr("Urinishlar tugadi. Yangi kod so'rang."); return; }
     setLoading(true); setErr("");
+    preludeConfirm(phoneDigits, code, SB_KEY);
     const { ok, d } = await sb("/auth/v1/verify", { type: "sms", phone: "+" + phoneDigits, token: code });
     setLoading(false);
     if (!ok) { setTries(n => n + 1); setErr("Kod noto'g'ri yoki muddati o'tgan"); return; }
-    preludeConfirm(d.access_token, code);
     const uPhone = (d.user && d.user.phone) || phoneDigits;
     const finalName = d.user?.user_metadata?.name || name.trim() || maskPhone(uPhone);
     // email maydoni buyurtma va chatlarda kalit sifatida ishlatiladi: telefon foydalanuvchida bu raqam (998...)

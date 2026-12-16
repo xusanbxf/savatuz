@@ -2,10 +2,15 @@
 //
 // Supabase Auth calls this function whenever a customer asks for a phone
 // sign-in code. We deliver the code the cheapest way that works:
-//   1. Prelude (prelude.so): sends Supabase's own code ("custom code", on for the
-//      account), Telegram preferred. Prelude may fall back to SMS if Telegram fails;
-//      Prelude support is confirming whether that can be turned off for Uzbekistan.
-//      After sign-in the site reports the code to Prelude (function prelude-confirm).
+//   1. Prelude (prelude.so): sends Supabase's own code ("custom code", which Prelude
+//      support must enable for the account), Telegram preferred. On the current plan
+//      Prelude may still fall back to SMS; Telegram-only needs a licence plan.
+//      Prelude's terms for custom codes, both met here:
+//      - a different code for every request and every resend: Supabase Auth makes a
+//        fresh random code on every /auth/v1/otp call (the site's "send again" button
+//        makes a new call), and this hook only delivers it, never reuses one;
+//      - /v2/verification/check on every code the user types: the site calls the
+//        prelude-confirm function on each entry, right or wrong.
 //   2. Telegram Gateway directly (~$0.01 per delivered code; needs a topped-up balance).
 //   3. SMS through Eskiz.uz, only for numbers that have no Telegram.
 // Each channel turns on only when its secrets are set, so the function can go
