@@ -1907,6 +1907,7 @@ function aiShape(r, d, step) {
   if(!d) return aiRej("tafsilot kelmadi");
   var cat = step.cat || r.cat || "home";
   if(d.rating && d.rating < 4.5) return aiRej("reyting past");
+  if(!step.noPrice && (parseInt(d.sold) || 0) > 0 && parseInt(d.sold) < (step.minSold || 100)) return aiRej("kam sotilgan");
   var gal = (d.images || []).filter(Boolean);
   var vars = (d.variants || []).filter(function(v){ return v && v.value && !/[一-鿿]{2,}/.test(v.value); });
   var colors = vars.filter(function(v){ return v.type === "color"; });
@@ -2063,7 +2064,8 @@ function aiStep(step) {
   }).then(function(rows){
     var cand = rows.filter(function(r){
       if(r.bulky && step.cat !== "home" && step.cat !== "tech") return false;
-      if((parseInt(r.sold) || 0) < (step.minSold || 100)) return false;
+      // Qidiruvda sotuv soni kelmaydi (0) — u holda tafsilotdagi sotuv aiShape da tekshiriladi
+      if((parseInt(r.sold) || 0) > 0 && parseInt(r.sold) < (step.minSold || 100)) return false;
       var f = aiFinal(parseFloat(r.price_cny) || 0, aiWeight(r));
       return f <= step.max * 1.1 && f >= (step.min || 0) * 0.8;
     }).slice(0, step.take || 12);
