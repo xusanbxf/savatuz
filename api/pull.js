@@ -129,6 +129,16 @@ async function apifyApi(path, opts) {
   if (!r.ok) throw new Error("Apify " + r.status + ((j.error && j.error.message) ? " — " + j.error.message : ""));
   return j.data || j;
 }
+// One run for many keywords (the free Apify plan allows only ~10 runs of this actor a day).
+async function startSalesBatch(b) {
+  const kws = b.queries.map((q) => q.kw);
+  const input = { searchQueries: kws, searchSort: "sales", maxProductsPerKeyword: 10, maxItems: 10 * kws.length,
+    translateKeywords: false, scrapeDetails: false, includeVariants: false, priceMin: Math.max(0, Math.floor(parseFloat(b.priceMin) || 0)) };
+  if (parseFloat(b.priceMax) > 0) input.priceMax = Math.ceil(parseFloat(b.priceMax));
+  if (parseInt(b.minSales) > 0) input.minSales = parseInt(b.minSales);
+  const run = await apifyApi("/acts/" + SALES_ACTOR + "/runs?waitForFinish=5", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+  return run.id;
+}
 async function salesRowsOf(run) {
   if (!run || !run.id) throw new Error("Apify: run yo'q");
   if (run.status === "READY" || run.status === "RUNNING") { const e = new Error("pending"); e.pending = run.id; throw e; }
@@ -160,6 +170,7 @@ function mapSalesRows(rows) {
     url: x.url || "",
     name_cn: String(x.title).slice(0, 300),
     price_cny: parseFloat(x.price) || null,
+    q: String(x.sourceQuery || x.searchQuery || x.query || ""),
     sold: salesOf(x),
     sold_label: String(x.soldText || x.salesText || x.sold || x.sales || "").slice(0, 40),
     images: (Array.isArray(x.images) && x.images.length ? x.images : [x.imageUrl]).filter(Boolean).map(https).slice(0, 8),
@@ -285,22 +296,44 @@ async function handler(req, res) {
 
   const errors = [];
   let salesRows = -1; lastSalesKeys = "";
+  // Batch sales search: { batch: { queries:[{kw,cat}], priceMin, priceMax, minSales } } starts one run;
+  // then { batch, run, offset, limit } saves that run's rows a slice at a time.
+  const batch = body.batch && Array.isArray(body.batch.queries) && body.batch.queries.length ? body.batch : null;
+  let batchTotal = 0;
+  if (batch) {
+    batch.queries = batch.queries.slice(0, 80).map((q) => ({ kw: clean(q.kw).slice(0, 80), cat: CAT_KEYWORDS[q.cat] ? q.cat : "home" })).filter((q) => q.kw);
+    if (!body.run) {
+      try { res.status(200).json({ pending: await startSalesBatch(batch) }); }
+      catch (e) { res.status(502).json({ error: "Taobao (sotuv): " + e.message }); }
+      return;
+    }
+  }
   const per = source === "both" && brand !== "brand" ? Math.ceil(count / 2) : count;
   const jobs = [];
   let pending = null;
-  if (source !== "pdd" && body.sales === true && brand !== "brand")
+  if (batch) {
+    const off = Math.max(0, parseInt(body.offset) || 0), lim = Math.min(60, Math.max(1, parseInt(body.limit) || 40));
+    const catOf = {}; batch.queries.forEach((q) => { catOf[q.kw] = q.cat; });
+    jobs.push(fromSalesRun(String(body.run)).then((rows) => {
+      salesRows = rows.length; batchTotal = rows.length;
+      return rows.slice(off, off + lim).map((x) => {
+        const q = catOf[x.q] ? { kw: x.q, cat: catOf[x.q] } : batch.queries.find((b) => x.q && (x.q.indexOf(b.kw) >= 0 || b.kw.indexOf(x.q) >= 0)) || { kw: x.q || keyword, cat: "" };
+        return Object.assign(x, { keyword: q.kw, bcat: q.cat });
+      });
+    }).catch((e) => { if (e.pending) pending = e.pending; else errors.push("Taobao (sotuv): " + e.message); return []; }));
+  } else if (source !== "pdd" && body.sales === true && brand !== "brand")
     jobs.push((body.run ? fromSalesRun(String(body.run)) : fromTaobaoSales(keyword, per, minPrice, maxPrice, parseInt(body.minSales) || 0))
       .then((rows) => { salesRows = rows.length; return rows.length ? rows : (errors.push("Taobao (sotuv): 0 ta"), []); })
       .catch((e) => { if (e.pending) pending = e.pending; else errors.push("Taobao (sotuv): " + e.message); return []; }));
   else if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
-  if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
+  if (batch) {} else if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
   else if (source !== "taobao") jobs.push(fromPdd(keyword, per, minPrice, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
   // Actors filter by price too, but double-check here: some return the price of a different variant.
   const items = (await Promise.all(jobs)).flat().filter((x) => x.images.length &&
     !(x.price_cny && x.price_cny < minPrice) && !(maxPrice && x.price_cny && x.price_cny > maxPrice));
 
   if (pending) { res.status(200).json({ pending, keyword }); return; }
-  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, salesRows, salesKeys: lastSalesKeys, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
+  if (!items.length) { res.status(200).json({ added: 0, skipped: 0, keyword, total: batchTotal, salesRows, salesKeys: lastSalesKeys, errors: errors.length ? errors : ["Mahsulot topilmadi"] }); return; }
 
   // Names UZ/RU (free) and weights (one AI call) in parallel.
   const [uz, ru, guesses] = await Promise.all([
@@ -316,12 +349,13 @@ async function handler(req, res) {
       name_uz: (uz[i] || x.name_cn).slice(0, 200),
       name_ru: (ru[i] || x.name_cn).slice(0, 200),
       weight: w > 0 && w < 100 ? Math.round(w * 100) / 100 : null,
-      cat: CATS.includes(g.cat) ? g.cat : (CAT_KEYWORDS[body.cat] ? body.cat : "home"),
+      cat: x.bcat || (CATS.includes(g.cat) ? g.cat : (CAT_KEYWORDS[body.cat] ? body.cat : "home")),
       bulky: g.bulky === true || w > 2,
-      keyword,
+      keyword: x.keyword || keyword,
       status: "new",
     });
   });
+  rows.forEach((x) => { delete x.q; delete x.bcat; });
 
   // Save with the admin's own login. Duplicates (same source + id) are ignored, so re-pulling is safe
   // and products you already rejected or published don't come back.
@@ -346,7 +380,7 @@ async function handler(req, res) {
     method: "PATCH", headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=minimal" },
     body: JSON.stringify({ sold: x.sold, sold_label: x.sold_label }),
   }).catch(() => null));
-  res.status(200).json({ added, skipped: rows.length - added, keyword, errors, salesRows, salesKeys: lastSalesKeys, sold: rows.map((x) => x.sold) });
+  res.status(200).json({ added, skipped: rows.length - added, keyword, total: batchTotal, errors, salesRows, salesKeys: lastSalesKeys, sold: rows.map((x) => x.sold) });
 }
 
 module.exports = handler;

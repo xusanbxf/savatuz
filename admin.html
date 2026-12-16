@@ -2097,9 +2097,10 @@ function aiStep(step) {
   var w = PQ_DEF_W[step.cat] || 0.5;
   var maxY = Math.max(3, (step.max - aiCargo(w)) / PQ_RATE);
   aiLog("⏳ " + step.cat + " «" + step.kw + "» ≤" + step.max);
-  return aiPull({ source: "taobao", cat: step.cat, keyword: step.kw, count: 10, minPrice: 3, maxPrice: maxY * 1.15, brand: "", sales: true, minSales: step.noPrice ? 0 : (step.minSold || 100) })
+  return (step.prepped ? Promise.resolve({ added: 0, keyword: step.kw, prepped: true }) : aiPull({ source: "taobao", cat: step.cat, keyword: step.kw, count: 10, minPrice: 3, maxPrice: maxY * 1.15, brand: "", sales: true, minSales: step.noPrice ? 0 : (step.minSold || 100) }))
   .then(function(j){
     AI_SUM.pulled += j.added || 0;
+    if(j.prepped) return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&keyword=eq." + encodeURIComponent(step.kw) + "&select=*&order=sold.desc", { headers: aiHdr() });
     aiLog("  tortildi: +" + (j.added || 0) + " · sotuv " + (j.sold || []).join(",") + (j.errors && j.errors.length ? " · " + j.errors.join("; ") : "") + (j.salesKeys && !(j.sold || []).some(function(v){ return v > 0; }) ? " · maydonlar: " + j.salesKeys : ""));
     return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&keyword=eq." + encodeURIComponent(j.keyword || step.kw) + "&select=*&order=sold.desc", { headers: aiHdr() });
   }).then(function(rows){
@@ -2114,7 +2115,7 @@ function aiStep(step) {
     var rest = rows.filter(function(r){ return cand.indexOf(r) < 0; }).map(function(r){ return r.id; });
     if(rest.length) pqSetStatus(rest, "rejected").catch(function(){});
     if(!cand.length) { aiLog("   — mos nomzod yo'q"); return 0; }
-    var need = cand.filter(function(r){ return !r.detail; });
+    var need = step.prepped ? [] : cand.filter(function(r){ return !r.detail; });
     return pqDetails(need.map(function(r){ return r.ext_id; }), function(sec, label){ var el = document.getElementById("aiTick"); if(el) el.textContent = "tafsilot" + (label || "") + " " + sec + " s"; })
       .catch(function(e){ aiLog("   ⚠️ tafsilot: " + e.message); return {}; })
       .then(function(det){
@@ -2143,6 +2144,98 @@ function aiStep(step) {
   }).catch(function(e){ aiLog("   ❌ " + e.message); return 0; });
 }
 
+// Kunlik Apify chegarasi (bepul tarifda ~10 ishga tushirish) uchun: hamma kalit so'zlar narx guruhi bo'yicha bitta qidiruvda,
+// tanlanganlarning rang/o'lcham tafsilotlari ham 120 tadan bitta ishga tushirishda olinadi. Keyin qadamlar faqat bazadan o'qiydi.
+function aiWait(ms) { return new Promise(function(res){ setTimeout(res, ms); }); }
+function aiBatchPull(group) {
+  var off = 0, total = null, added = 0, runId = null, tries = 0;
+  aiLog("⏳ qidiruv: " + group.queries.length + " ta so'z ≤" + group.max + " (¥" + group.priceMin + "–" + group.priceMax + ", sotuv ≥" + group.minSales + ")");
+  function page() {
+    var body = { source: "taobao", sales: true, batch: group, offset: off, limit: 40 };
+    if(runId) body.run = runId;
+    return aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify(body) }).then(function(j){
+      if(j.pending) {
+        runId = j.pending;
+        if(++tries > 90) throw new Error("qidiruv juda uzoq kutildi");
+        var el = document.getElementById("aiTick"); if(el) el.textContent = "qidiruv " + tries;
+        return aiWait(2000).then(page);
+      }
+      if(j.salesKeys && !(j.total > 0)) aiLog("   maydonlar: " + j.salesKeys);
+      total = j.total || 0; added += j.added || 0; off += 40;
+      if(j.errors && j.errors.length) aiLog("   " + j.errors.join("; "));
+      if(off < total) return page();
+      aiLog("   tortildi: " + total + " ta, yangi +" + added);
+      AI_SUM.pulled += added;
+      return added;
+    });
+  }
+  return page().catch(function(e){ aiLog("   ❌ qidiruv: " + e.message); return 0; });
+}
+function pqDetailsBig(ids) {
+  var chunks = []; for(var k = 0; k < ids.length; k += 120) chunks.push(ids.slice(k, k + 120));
+  var all = {};
+  return chunks.reduce(function(pr, c, ci){ return pr.then(function(){
+    var runId, started = Date.now();
+    aiLog("⏳ tafsilot: " + c.length + " ta [" + (ci + 1) + "/" + chunks.length + "]");
+    return aiJson("/api/detail", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ ids: c, big: true }) })
+    .then(function(j){ runId = j.runId; return (function poll(){
+      var sec = Math.round((Date.now() - started) / 1000), el = document.getElementById("aiTick"); if(el) el.textContent = "tafsilot " + sec + " s";
+      if(sec > 2400) throw new Error("40 daqiqadan oshdi");
+      return aiJson("/api/detail?peek=1&run=" + encodeURIComponent(runId), { headers: {"Authorization":"Bearer "+token} }).then(function(s){
+        if(s.status === "RUNNING") return aiWait(10000).then(poll);
+        if(s.status !== "SUCCEEDED") throw new Error(s.error || s.status);
+        return s.total || 0;
+      }, function(){ return aiWait(10000).then(poll); });
+    })(); })
+    .then(function(total){
+      var off = 0;
+      return (function pg(){
+        if(off >= total) return;
+        return aiJson("/api/detail?run=" + encodeURIComponent(runId) + "&offset=" + off + "&limit=15", { headers: {"Authorization":"Bearer "+token} }).then(function(j){
+          for(var key in (j.products || {})) all[key] = j.products[key];
+          off += 15; return pg();
+        });
+      })();
+    }).catch(function(e){ aiLog("   ⚠️ tafsilot: " + e.message); });
+  }); }, Promise.resolve()).then(function(){ return all; });
+}
+function aiBatchPrep(plan) {
+  var groups = {};
+  plan.forEach(function(st){
+    var w = PQ_DEF_W[st.cat] || 0.5, key = String(st.max);
+    var hi = Math.max(3, (st.max - aiCargo(w)) / PQ_RATE) * 1.15, lo = Math.max(3, ((st.min || 0) - aiCargo(w)) / PQ_RATE * 0.8);
+    var g = groups[key] || (groups[key] = { max: st.max, queries: [], priceMin: 99999, priceMax: 0, minSales: 999999 });
+    if(!g.queries.some(function(q){ return q.kw === st.kw; })) g.queries.push({ kw: st.kw, cat: st.cat });
+    g.priceMin = Math.min(g.priceMin, Math.floor(lo)); g.priceMax = Math.max(g.priceMax, Math.ceil(hi)); g.minSales = Math.min(g.minSales, st.minSold || 100);
+  });
+  var list = Object.keys(groups).map(function(k){ return groups[k]; });
+  return list.reduce(function(pr, g){ return pr.then(function(){ return aiBatchPull(g); }); }, Promise.resolve()).then(function(){
+    var kws = plan.map(function(st){ return st.kw; });
+    return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&select=id,ext_id,keyword,cat,price_cny,weight,sold,bulky,detail&order=sold.desc&limit=2000", { headers: aiHdr() });
+  }).then(function(rows){
+    var need = [];
+    plan.forEach(function(st){
+      rows.filter(function(r){
+        if(r.keyword !== st.kw || r.detail) return false;
+        if(r.bulky && st.cat !== "home" && st.cat !== "tech") return false;
+        if((parseInt(r.sold) || 0) < (st.minSold || 100)) return false;
+        var f = aiFinal(parseFloat(r.price_cny) || 0, aiWeight(r));
+        return f <= st.max * 1.1 && f >= (st.min || 0) * 0.8;
+      }).slice(0, st.take || 12).forEach(function(r){ if(need.indexOf(r) < 0) need.push(r); });
+    });
+    aiLog("🔎 tafsilot kerak: " + need.length + " ta");
+    if(!need.length) return 0;
+    return pqDetailsBig(need.map(function(r){ return r.ext_id; })).then(function(det){
+      var n = 0;
+      return Promise.all(need.map(function(r){ var d = det[r.ext_id];
+        if(!(d && ((d.variants && d.variants.length) || (d.images && d.images.length > 1)))) return null;
+        n++;
+        return fetch(SB + "/rest/v1/import_queue?id=eq." + r.id, { method: "PATCH", headers: Object.assign(aiHdr(), {"Prefer":"return=minimal"}), body: JSON.stringify({ detail: d }) }).catch(function(){});
+      })).then(function(){ aiLog("   tafsilot olindi: " + n + " / " + need.length); return n; });
+    });
+  });
+}
+
 function aiRun() {
   var plan; try { plan = JSON.parse(document.getElementById("aiPlan").value); } catch(e) { aiLog("❌ Reja JSON xato"); return; }
   var limit = parseInt(document.getElementById("aiLimit").value) || 50;
@@ -2151,6 +2244,9 @@ function aiRun() {
   AI_CARGO = AI_CARGO || 83000;
   fetch(SB + "/rest/v1/settings?id=eq.1&select=cargo_avto", { headers: aiHdr() }).then(function(r){ return r.json(); }).then(function(s){ if(s && s[0] && s[0].cargo_avto > 0) AI_CARGO = s[0].cargo_avto; }).catch(function(){})
   .then(function(){ return pqLoadRate(); }).then(function(){
+    var bt = document.getElementById("aiBatch");
+    if(bt && bt.checked) { plan.forEach(function(st){ st.prepped = true; }); return aiBatchPrep(plan); }
+  }).then(function(){
     (function next(){
       if(k >= plan.length || AI_SUM.added - start >= limit) { btn.disabled = false; aiLog("🏁 Tugadi: shu safar +" + (AI_SUM.added - start)); document.getElementById("aiState").textContent = "DONE"; pqUsage(); return; }
       document.getElementById("aiState").textContent = "RUNNING " + (k + 1) + "/" + plan.length;
@@ -2203,7 +2299,7 @@ function renderAutoBox(cont) {
     '<p style="font-size:13px;color:var(--ink-3)">Reja bo\'yicha tortadi, rang/o\'lcham/rasm/narxni tekshiradi va mos kelganini o\'zi saytga chiqaradi.</p>' +
     '<details><summary style="font-size:12px;cursor:pointer">Reja (' + AI_DEFAULT_PLAN.length + ' qadam)</summary><textarea id="aiPlan" style="width:100%;height:90px;font-family:monospace;font-size:11px">' + h(JSON.stringify(AI_DEFAULT_PLAN)) + '</textarea></details>' +
     '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="aiLimit" type="number" value="50" style="width:80px"> ta gacha ' +
-    '<button class="btn" id="aiGo">▶ Boshlash</button> <b id="aiState">IDLE</b> <span id="aiTick" style="font-size:12px;color:#888"></span></div>' +
+    '<label style="font-size:12px"><input id="aiBatch" type="checkbox" checked> kam ishga tushirish</label> <button class="btn" id="aiGo">▶ Boshlash</button> <b id="aiState">IDLE</b> <span id="aiTick" style="font-size:12px;color:#888"></span></div>' +
     '<input id="aiFixIds" placeholder="tuzatish: 38:1059249165328, ..." style="width:70%"> <button class="btn btn-ghost" id="aiFixGo">🔧 Tuzatish</button>' +
     '<pre id="aiLog" style="font-size:11px;white-space:pre-wrap;margin:8px 0 0"></pre><div id="aiSum" style="font-size:10px;color:#888;word-break:break-all"></div>';
   cont.appendChild(box);

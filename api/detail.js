@@ -239,11 +239,11 @@ async function handler(req, res) {
     if (req.method === "POST") {
       let body = req.body;
       if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-      const ids = ((body && body.ids) || []).map((x) => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 20);
+      const ids = ((body && body.ids) || []).map((x) => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, body && body.big ? 120 : 20);
       if (!ids.length) { res.status(400).json({ error: "ids kerak" }); return; }
       const run = await apify("/acts/" + ACTOR + "/runs", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ startUrls: ids, includeVariants: true }),
+        body: JSON.stringify({ startUrls: ids, includeVariants: true, maxItems: Math.max(100, ids.length) }),
       });
       res.status(200).json({ runId: run.data.id });
       return;
@@ -263,7 +263,10 @@ async function handler(req, res) {
     if (run.status !== "SUCCEEDED") { res.status(200).json({ status: run.status, error: "Apify run: " + run.status }); return; }
     const rows = await apify("/datasets/" + run.defaultDatasetId + "/items?clean=true");
     const products = {};
-    const items = (Array.isArray(rows) ? rows : []).filter((r) => r && r.itemId && r.type !== "review");
+    let items = (Array.isArray(rows) ? rows : []).filter((r) => r && r.itemId && r.type !== "review");
+    // Big runs are read in pages so each call stays well inside the time limit: ?peek=1 gives the count, ?offset=&limit= a page
+    if (req.query.peek) { res.status(200).json({ status: "SUCCEEDED", total: items.length }); return; }
+    if (req.query.limit) { const off = Math.max(0, parseInt(req.query.offset) || 0); items = items.slice(off, off + Math.min(30, parseInt(req.query.limit) || 15)); }
     const shaped = await mapLimit(items, 4, shape);
     items.forEach((r, i) => { products[String(r.itemId)] = shaped[i]; });
     res.status(200).json({ status: "SUCCEEDED", products });
