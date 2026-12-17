@@ -203,6 +203,7 @@ async function shape(row) {
     combos,                            // [[colour, size], ...] in stock; empty = no per-colour limits known
     variants: list.map((x, i) => ({
       type: x.type,
+      cn: x.cn,                        // seller's own option name (colour words are read from it)
       value: jinToKg(values[i] || x.cn).slice(0, 80),
       color_hex: x.type === "color" ? hexOf(x.cn) : null,
       image: x.img,
