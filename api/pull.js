@@ -287,7 +287,17 @@ async function handler(req, res) {
         let msg = "", inp = null, cnt = null;
         try { const full = await apifyApi("/actor-runs/" + r.id); msg = String(full.statusMessage || "").slice(0, 300); } catch (e) {}
         try { const ds = await apifyApi("/datasets/" + r.defaultDatasetId); cnt = ds.itemCount; } catch (e) {}
-        return { id: r.id, status: r.status, started: r.startedAt, finished: r.finishedAt, usd: r.usageTotalUsd, rows: cnt, msg };
+        let sample = null;
+        if (pre.sample && cnt) try {
+          const it = await apifyApi("/datasets/" + r.defaultDatasetId + "/items?limit=1&clean=1");
+          const x = (Array.isArray(it) ? it : [])[0] || {}, pick = {};
+          const walk = (o, pre2, d) => { for (const k of Object.keys(o || {})) { const v = o[k], key = pre2 + k;
+            if (v && typeof v === "object" && !Array.isArray(v) && d < 2) walk(v, key + ".", d + 1);
+            else if (/sold|sale|sell|deal|review|comment|rate|rating|count|month|pay|buy/i.test(k) && (v == null || typeof v !== "object")) pick[key] = String(v).slice(0, 40); } };
+          walk(x, "", 0);
+          sample = { keys: Object.keys(x).slice(0, 60).join(","), fields: pick };
+        } catch (e) { sample = { err: e.message }; }
+        return { id: r.id, status: r.status, started: r.startedAt, finished: r.finishedAt, usd: r.usageTotalUsd, rows: cnt, msg, sample };
       }));
       res.status(200).json({ runs: out });
     } catch (e) { res.status(502).json({ error: e.message }); }

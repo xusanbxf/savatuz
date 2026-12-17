@@ -2316,8 +2316,8 @@ function renderAutoBox(cont) {
   cont.appendChild(box);
   document.getElementById("aiGo").onclick = aiRun;
   document.getElementById("aiRunsGo").onclick = function(){
-    aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ action: "runs", limit: 10 }) })
-      .then(function(j){ (j.runs || []).slice().reverse().forEach(function(r){ aiLog("📋 " + (r.started || "").slice(5, 16) + " " + r.status + " qator " + r.rows + " $" + (r.usd || 0).toFixed(3) + " " + r.msg); }); },
+    aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ action: "runs", limit: 8, sample: true }) })
+      .then(function(j){ (j.runs || []).slice().reverse().forEach(function(r){ aiLog("📋 " + (r.started || "").slice(5, 16) + " " + r.status + " qator " + r.rows + " $" + (r.usd || 0).toFixed(3) + " " + r.msg.slice(0, 120) + (r.sample ? " ‖ " + JSON.stringify(r.sample) : "")); }); },
             function(e){ aiLog("❌ ishlar: " + e.message); });
   };
   document.getElementById("aiFixGo").onclick = aiFix;
