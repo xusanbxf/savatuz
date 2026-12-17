@@ -1769,12 +1769,14 @@ function pqPublishRun(rows, need) {
       var nm = names[ri] || {};
       var d = det[r.ext_id] || r.detail || null;
       // Narx: variantlarning odatiy narxi (eng ko'p uchraydigani, bo'lmasa o'rtachasi) — Husan qoidasi
-      var yuan = d && (d.price_typ || d.price_max) ? (d.price_typ || d.price_max) : parseFloat(r.price_cny);
+      var vf = d ? aiVarFilter(d) : {};
+      if(vf.reason) { vf = { yuan: d.price_max, variants: d.variants }; }   // qo'lda: variant narxi noma'lum bo'lsa eng qimmati olinadi (zarar bo'lmasin)
+      var yuan = vf.yuan || parseFloat(r.price_cny);
       var gallery = (d && d.images && d.images.length) ? d.images : (r.images || []);
       var extra = (d && d.extra) || [];
       var imgs = gallery.map(function(u){ return { url: u, on: true }; })
         .concat(extra.map(function(u){ return { url: u, on: false, extra: true }; }));
-      return { row: r, yuan: yuan, imgs: imgs, variants: d ? d.variants : [], det: d,
+      return { row: r, yuan: yuan, imgs: imgs, variants: d ? (vf.variants || d.variants) : [], det: d,
         name_uz: nm.name_uz || r.name_uz || r.name_cn, name_ru: nm.name_ru || r.name_ru || r.name_cn,
         sub_uz: nm.sub_uz || "", sub_ru: nm.sub_ru || "" };
     });
@@ -1939,6 +1941,28 @@ function aiPull(body, tries) {
 function aiHdr() { return {"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"}; }
 
 // Tafsilotdan sayt uchun reja: rasmlar, variantlar, narx, rangga mos o'lchamlar. Yaroqsiz bo'lsa null (sababi hisoblanadi).
+// Bitta sayt narxi qimmatroq variantni arzonga sotib yubormasin (masalan 5 dona va 20 dona bir narxda).
+// Har variantning o'z narxi bor bo'lsa — odatiy narxdan ancha farq qiladiganlari olib tashlanadi, narx = qolganlarning eng qimmati.
+// Variant narxlari ma'lum bo'lmasa va ular ancha farq qilsa — mahsulot o'tmaydi.
+function aiVarFilter(d) {
+  var vars = (d && d.variants) || [], ref = d && (d.price_typ || d.price_max);
+  var combos = Array.isArray(d && d.combos) ? d.combos : [];
+  if(!(ref > 0)) return { yuan: null, variants: vars, combos: combos };
+  var has = vars.some(function(v){ return v.price_max > 0; }) || combos.some(function(c){ return c[2] > 0; });
+  var varied = vars.length > 1 && ((d.price_max && d.price_max > ref * 1.1) || (d.price_min && d.price_min < ref * 0.75));
+  if(varied && !has) return { reason: "variant narxlari har xil" };
+  if(!has) return { yuan: ref, variants: vars, combos: combos };
+  function ok(lo, hi){ return !(hi > 0) || (hi <= ref * 1.08 && (lo || hi) >= ref * 0.75); }
+  var kept = [];
+  var pairBased = combos.some(function(c){ return c[2] > 0; }) && vars.some(function(v){ return v.type === "size"; });
+  combos = combos.filter(function(c){ var g = ok(c[2], c[2]); if(g && c[2] > 0) kept.push(c[2]); return g; });
+  vars = vars.filter(function(v){
+    if(pairBased && (v.type === "color" || v.type === "size")) return true;   // rang+o'lcham juftlari yuqorida tekshirildi
+    var g = ok(v.price_min, v.price_max); if(g && v.price_max > 0) kept.push(v.price_max); return g;
+  });
+  return { yuan: kept.length ? Math.max.apply(null, kept) : ref, variants: vars, combos: combos };
+}
+
 function aiShape(r, d, step) {
   if(!d) return aiRej("tafsilot kelmadi");
   var cat = step.cat || r.cat || "home";
@@ -1953,7 +1977,9 @@ function aiShape(r, d, step) {
     else AI_SUM.topSales = (AI_SUM.topSales || 0) + 1;
   }
   var gal = (d.images || []).filter(Boolean);
-  var vars = (d.variants || []).filter(function(v){ return v && v.value && !/[一-鿿]{2,}/.test(v.value); });
+  var vf = aiVarFilter(d);
+  if(vf.reason) return aiRej(vf.reason);
+  var vars = (vf.variants || []).filter(function(v){ return v && v.value && !/[一-鿿]{2,}/.test(v.value); });
   var colors = vars.filter(function(v){ return v.type === "color"; });
   var sizes = vars.filter(function(v){ return v.type === "size"; });
   var models = vars.filter(function(v){ return v.type === "model"; });
@@ -1966,7 +1992,7 @@ function aiShape(r, d, step) {
     byImg[c.image] = c; byName[c.value.toLowerCase()] = c; alias[c.value] = c.value; return true;
   });
   // Har rangda Taobao'da bor (omborda) o'lchamlar
-  var avail = null, combos = Array.isArray(d.combos) ? d.combos : [];
+  var avail = null, combos = vf.combos || [];
   if(colors.length && sizes.length && combos.length) {
     avail = {};
     combos.forEach(function(cz){ var c = alias[cz[0]]; if(!c) return; (avail[c] = avail[c] || []); if(avail[c].indexOf(cz[1]) < 0) avail[c].push(cz[1]); });
@@ -1977,16 +2003,18 @@ function aiShape(r, d, step) {
   }
   if((cat === "shoes" || cat === "fashion") && step.needSize !== false && sizes.length < 2) return aiRej("o'lcham yo'q");
   colors = colors.slice(0, 12);
-  var yuan = d.price_typ || d.price_max || parseFloat(r.price_cny);
+  var yuan = vf.yuan || parseFloat(r.price_cny);
   if(!(yuan > 0)) return aiRej("narx yo'q");
   var w = aiWeight(r);
   var fin = aiFinal(yuan, w);
   if(!step.noPrice) {   // mavjud mahsulotni tuzatishda narx qoidasi tekshirilmaydi (faqat hisobotda)
     // Husan (17.12): chegara qat'iy emas. O'zbekistondagi (Uzum, Olcha) narxidan aniq arzon bo'lsa, balandroq narx ham mumkin.
     // Chegaradan baland mahsulot rad etilmaydi: ko'rib chiqishda "CHEGARADAN BALAND" deb belgilanadi va bozor narxi bilan solishtiriladi.
+    // Kiyim/oyoq kiyim eng ko'p buyurtma qilinadi — ular uchun chegara qat'iy (Husan, 17.12).
+    if((cat === "fashion" || cat === "shoes") && fin > step.max) return aiRej("kiyim chegaradan qimmat");
     var ceil = cat === "tech" ? 800000 : cat === "home" ? 500000 : 300000;
     if(fin > ceil) return aiRej("narx juda baland");
-    var over = fin > step.max;
+    var over = fin > step.max;   // texnika/uy: faqat O'zbekistondan ancha arzon va yaxshi bo'lsa tasdiqlanadi, ko'pchilik chegara ichida qoladi
   }
   return { over: !!over, row: Object.assign({}, r, { cat: cat, weight: w }), yuan: yuan, fin: fin, gal: gal,
     colors: colors, sizes: sizes.slice(0, 30), models: colors.length || sizes.length ? [] : models.slice(0, 16), avail: avail, det: d };
@@ -2012,10 +2040,11 @@ function aiReview(plans) {
       if(k % per === 0) h += (k ? "</div>" : "") + "<div class='rvp' data-pg='" + (k / per) + "' style='display:" + (k ? "none" : "block") + "'>";
       var r = p.row || {};
       h += "<div style='padding:2px 4px;border-bottom:3px solid #000'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> <b>" + (p.fin || 0).toLocaleString() + "</b> so'm" + (p.over ? " <b style='background:#f66;color:#fff;padding:0 3px'>CHEGARADAN BALAND</b>" : "") + " · " + aiEscH(r.cat) +
-        " · ⭐" + aiEscH((p.det && p.det.rating) || r.rating || "") + " · sotilgan " + aiEscH((p.det && p.det.sold) || r.china_sold || r.sold || "") + " · sharh " + aiEscH((p.det && p.det.reviews) || "") + " · " + aiEscH((r.name_cn || r.name_uz || "").slice(0, 60)) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
+        " · ⭐" + aiEscH((p.det && p.det.rating) || r.rating || "") + " · sotilgan " + aiEscH((p.det && p.det.sold) || r.china_sold || r.sold || "") + " · sharh " + aiEscH((p.det && p.det.reviews) || "") + " · " + aiEscH((r.name_cn || r.name_uz || "").slice(0, 60)) + " · o'lcham: " + aiEscH(p.sizes.map(function(z, i){ return "z" + i + " " + z.value + (z.price_max ? " ¥" + z.price_max : ""); }).join(" | ")) +
+        (p.models.length ? "<br><b>model:</b> " + aiEscH(p.models.map(function(m, i){ return "m" + i + " " + m.value + (m.price_max ? " ¥" + m.price_max : ""); }).join(" | ")) : "") + "<br>";
       p._cand.forEach(function(u, i){ total++; h += "<span style='display:inline-block;position:relative;margin:1px'><img data-rv='1' src='" + aiEscH(u) + "' style='width:101px;height:101px;object-fit:contain;background:#eee'><b style='position:absolute;left:0;top:0;background:#ff0;padding:0 3px;font-size:13px'>" + i + "</b></span>"; });
       h += "<br>";
-      p.colors.forEach(function(c, i){ h += "<span style='display:inline-block;width:78px;margin:1px;vertical-align:top;font-size:10px'><img data-rv='1' src='" + aiEscH(c.image) + "' style='width:78px;height:78px;object-fit:contain;background:#eee'><br><b style='background:#0ff'>c" + i + "</b> " + aiEscH(c.value) + "</span>"; total++; });
+      p.colors.forEach(function(c, i){ h += "<span style='display:inline-block;width:78px;margin:1px;vertical-align:top;font-size:10px'><img data-rv='1' src='" + aiEscH(c.image) + "' style='width:78px;height:78px;object-fit:contain;background:#eee'><br><b style='background:#0ff'>c" + i + "</b> " + aiEscH(c.value) + (c.price_max ? " <b>¥" + c.price_max + "</b>" : "") + "</span>"; total++; });
       h += "</div>";
     });
     h += "</div></div>";
@@ -2032,13 +2061,18 @@ function aiReview(plans) {
       String(document.getElementById("rvIn").value || "").split(/[\n;]+/).forEach(function(line){
         var m = line.trim().match(/^(\d+)\s*(.*)$/); if(!m) return;
         var k = +m[1], r = map[k] = map[k] || { text: [], bad: [] };
-        if(/\bx\b/.test(m[2])) { r.reject = true; return; }
+        // Nomni tuzatish: "0 n c1=Kulrang, 50 sm" (c = rang, z = o'lcham, m = model). Xitoycha transliteratsiya saytga chiqmasin.
+        var rn = m[2].match(/^n\s*([czm])(\d+)\s*=\s*(.+)$/);
+        if(rn) { r.ren = r.ren || []; r.ren.push([rn[1], +rn[2], rn[3].trim()]); return; }
+        // Variantni olib tashlash: "0 dm2,3" yoki "0 dz0"
+        (m[2].match(/d[zm][\d,]+/g) || []).forEach(function(tok){ r.drop = r.drop || []; tok.slice(2).split(",").forEach(function(n){ if(n !== "") r.drop.push([tok[1], +n]); }); });
+        if(/\bx\b/.test(m[2].replace(/d[zm][\d,]+/g, ""))) { r.reject = true; return; }
         (m[2].match(/[tb][\d,]+/g) || []).forEach(function(tok){ tok.slice(1).split(",").forEach(function(n){ if(n !== "") (tok[0] === "t" ? r.text : r.bad).push(+n); }); });
       });
       var out = plans.map(function(p, k){
         var r = map[k] || { text: [], bad: [] };
         if(r.reject) return { text: p._cand.map(function(u, i){ return i; }), bad: p.colors.map(function(c, i){ return i; }) };
-        return { text: r.text, bad: r.bad };
+        return { text: r.text, bad: r.bad, ren: r.ren || [], drop: r.drop || [] };
       });
       aiLog("   🧑 ko'rib chiqildi: " + JSON.stringify(map));
       document.removeEventListener("keydown", key);
@@ -2067,6 +2101,21 @@ function aiVet(plans, relaxed) {
       var v = p._vet;
       aiLog("   👁 " + (p.row.name_cn || p.row.name_uz || "").slice(0, 14) + " " + JSON.stringify(v));
       if(!v || v.error) return aiRej("AI tekshiruv xato");
+      // Ko'rib chiqishda berilgan nom tuzatishlari va olib tashlangan variantlar
+      var renC = {}, renZ = {};
+      (v.ren || []).forEach(function(x){
+        var list = x[0] === "c" ? p.colors : x[0] === "z" ? p.sizes : p.models, it = list[x[1]];
+        if(!it || !x[2]) return;
+        if(x[0] === "c") renC[it.value] = x[2]; if(x[0] === "z") renZ[it.value] = x[2];
+        list[x[1]] = Object.assign({}, it, { value: x[2] });
+      });
+      if(p.avail && (Object.keys(renC).length || Object.keys(renZ).length)) {
+        var ar = {}; Object.keys(p.avail).forEach(function(c){ ar[renC[c] || c] = (p.avail[c] || []).map(function(z){ return renZ[z] || z; }); }); p.avail = ar;
+      }
+      var dropZ = {}, dropM = {}; (v.drop || []).forEach(function(x){ (x[0] === "z" ? dropZ : dropM)[x[1]] = 1; });
+      p.sizes = p.sizes.filter(function(z, i){ return !dropZ[i]; });
+      p.models = p.models.filter(function(m, i){ return !dropM[i]; });
+      if(p.avail && Object.keys(dropZ).length) { var keepZ = {}; p.sizes.forEach(function(z){ keepZ[z.value] = 1; }); Object.keys(p.avail).forEach(function(c){ p.avail[c] = p.avail[c].filter(function(z){ return keepZ[z]; }); }); }
       var textImg = {}; (v.text || []).forEach(function(i){ if(p._cand[i]) textImg[p._cand[i]] = 1; });
       var badCol = {}; (v.bad || []).forEach(function(i){ badCol[i] = 1; });
       var colors = p.colors.filter(function(c, i){ return !badCol[i]; });

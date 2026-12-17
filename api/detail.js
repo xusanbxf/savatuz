@@ -132,8 +132,10 @@ async function shape(row) {
   const variants = Array.isArray(row.variants) ? row.variants : [];
   const seen = { color: new Map(), size: new Map(), model: new Map() };
   const skus = [];   // which colour + size pairs really exist and are in stock
+  const vp = new Map();   // "type|value" -> [min, max] price of the SKUs that have it
   for (const v of variants) {
     const sku = {};
+    const price = parseFloat(v.price) || 0;
     for (const [k, raw] of props(v.name)) {
       const val = cleanVal(raw);
       const t = typeOf(k, val);
@@ -142,7 +144,9 @@ async function shape(row) {
       if (!seen[t].has(val) && seen[t].size < 24) seen[t].set(val, im);
       else if (im && seen[t].get(val) === null) seen[t].set(val, im);
       if (t === "color" || t === "size") sku[t] = val;
+      if (price > 0) { const k = t + "|" + val, o = vp.get(k); vp.set(k, o ? [Math.min(o[0], price), Math.max(o[1], price)] : [price, price]); }
     }
+    sku.price = price;
     const q = [v.quantity, v.stock, v.inventory, v.quantityAvailable].find((x) => x != null && x !== "");
     if (q == null || parseFloat(q) > 0) skus.push(sku);
   }
@@ -155,10 +159,13 @@ async function shape(row) {
   const tr = new Map(list.map((x, i) => [x.type + "|" + x.cn, jinToKg(values[i] || x.cn).slice(0, 80)]));
   const combos = [];
   if (seen.color.size && seen.size.size > 1) {
-    const key = new Set();
+    const key = new Map();
     for (const s of skus) {
       const c = tr.get("color|" + s.color), z = tr.get("size|" + s.size);
-      if (c && z && !key.has(c + "\u0001" + z)) { key.add(c + "\u0001" + z); combos.push([c, z]); }
+      if (!c || !z) continue;
+      const k = c + "\u0001" + z;
+      if (!key.has(k)) { key.set(k, combos.length); combos.push([c, z, s.price || null]); }
+      else { const o = combos[key.get(k)]; if (s.price > (o[2] || 0)) o[2] = s.price; }   // a pair's price = its dearest SKU
     }
   }
   const gallery = (Array.isArray(row.images) && row.images.length ? row.images : [row.imageUrl]).filter(Boolean).map(https);
@@ -199,6 +206,9 @@ async function shape(row) {
       value: jinToKg(values[i] || x.cn).slice(0, 80),
       color_hex: x.type === "color" ? hexOf(x.cn) : null,
       image: x.img,
+      // Each option's own price range: one site price must not cover a much dearer option (e.g. 5-pack vs 20-pack)
+      price_min: (vp.get(x.type + "|" + x.cn) || [])[0] || null,
+      price_max: (vp.get(x.type + "|" + x.cn) || [])[1] || null,
     })),
   };
 }
