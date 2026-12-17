@@ -2175,7 +2175,8 @@ function aiBatchPull(group) {
   return page().catch(function(e){ aiLog("   ❌ qidiruv: " + e.message); return 0; });
 }
 function pqDetailsBig(ids) {
-  var chunks = []; for(var k = 0; k < ids.length; k += 120) chunks.push(ids.slice(k, k + 120));
+  // Bepul Apify rejasida bitta ishga tushirish ko'pi bilan 20 ta mahsulot qaytaradi
+  var chunks = []; for(var k = 0; k < ids.length; k += 20) chunks.push(ids.slice(k, k + 20));
   var all = {};
   return chunks.reduce(function(pr, c, ci){ return pr.then(function(){
     var runId, started = Date.now();
