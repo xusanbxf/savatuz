@@ -1947,7 +1947,9 @@ function aiShape(r, d, step) {
     var sd = Math.max(parseInt(d.sold) || 0, parseInt(r.sold) || 0), rvn = parseInt(d.reviews) || 0, ms = step.minSold || 100;
     if(sd > 0) { if(sd < ms) return aiRej("kam sotilgan"); }
     else if(rvn > 0) { if(rvn < Math.max(20, Math.round(ms / 20))) return aiRej("kam sharh"); }
-    else return aiRej("sotuv noma'lum");
+    // Taobao hozir sotuv va sharh sonini bermayapti: qidiruv sotuv bo'yicha saralangan (har so'zga top-10), shu qatorlar o'tadi
+    else if(!r.keyword) return aiRej("sotuv noma'lum");
+    else AI_SUM.topSales = (AI_SUM.topSales || 0) + 1;
   }
   var gal = (d.images || []).filter(Boolean);
   var vars = (d.variants || []).filter(function(v){ return v && v.value && !/[一-鿿]{2,}/.test(v.value); });
