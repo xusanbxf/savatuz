@@ -1631,7 +1631,8 @@ function pqPullRun() {
       source: document.getElementById("pqSrc").value,
       cat: document.getElementById("pqCat").value,
       count: parseInt(document.getElementById("pqCount").value) || 20,
-      keyword: document.getElementById("pqKw").value,
+      keyword: document.getElementById("pqKw").value.replace(/^\s*en:\s*/i, ""),
+      en: /^\s*en:/i.test(document.getElementById("pqKw").value),   // "en: phone holder" = inglizcha katalog (30 kunlik sotuv soni bilan)
       minPrice: (parseFloat(document.getElementById("pqMin").value) || 0) / PQ_RATE,
       maxPrice: (parseFloat(document.getElementById("pqMax").value) || 0) / PQ_RATE,
       brand: document.getElementById("pqBrand").value

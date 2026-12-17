@@ -92,9 +92,11 @@ async function runActor(actor, input) {
 
 function isTmall(x) { return /tmall\.com/i.test(String(x.url || "")) || x.isTmall === true || x.tmall === true; }
 
-async function fromTaobao(keyword, count, minPrice, maxPrice, brand) {
+async function fromTaobao(keyword, count, minPrice, maxPrice, brand, en) {
   // brand: "brand" = only Tmall (official brand stores), "nobrand" = ordinary Taobao sellers, "" = any
+  // en: English keyword searches the English catalogue, which carries 30-day sales (sold30d)
   const input = { searchQueries: [keyword], maxItems: count, sort: "sales", minPrice };
+  if (en) input.catalogLanguage = "en";
   if (maxPrice) input.maxPrice = maxPrice;
   if (brand === "brand") input.tmallOnly = true;
   const rows = await runActor(TAOBAO_ACTOR, input);
@@ -317,7 +319,8 @@ async function handler(req, res) {
 
   // Keyword: any language. Non-Chinese text is translated to Chinese so both marketplaces understand it.
   let keyword = clean(body.keyword).slice(0, 80);
-  if (keyword && !/[一-鿿]/.test(keyword)) keyword = (await translate(keyword, "zh-CN", "auto")) || keyword;
+  const en = body.en === true && keyword && !/[一-鿿]/.test(keyword);
+  if (keyword && !en && !/[一-鿿]/.test(keyword)) keyword = (await translate(keyword, "zh-CN", "auto")) || keyword;
   if (!keyword) keyword = pick(CAT_KEYWORDS[cat]);
 
   const errors = [];
@@ -351,7 +354,7 @@ async function handler(req, res) {
     jobs.push((body.run ? fromSalesRun(String(body.run)) : fromTaobaoSales(keyword, per, minPrice, maxPrice, parseInt(body.minSales) || 0))
       .then((rows) => { salesRows = rows.length; return rows.length ? rows : (errors.push("Taobao (sotuv): 0 ta"), []); })
       .catch((e) => { if (e.pending) pending = e.pending; else errors.push("Taobao (sotuv): " + e.message); return []; }));
-  else if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
+  else if (source !== "pdd") jobs.push(fromTaobao(keyword, per, minPrice, maxPrice, brand, en).catch((e) => { errors.push("Taobao: " + e.message); return []; }));
   if (batch) {} else if (source !== "taobao" && brand === "brand") errors.push("Pinduoduo: brend filtri yo'q, faqat Taobao (Tmall) tortildi");
   else if (source !== "taobao") jobs.push(fromPdd(keyword, per, minPrice, maxPrice).catch((e) => { errors.push("Pinduoduo: " + e.message); return []; }));
   // Actors filter by price too, but double-check here: some return the price of a different variant.
