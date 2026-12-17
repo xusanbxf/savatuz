@@ -1,6 +1,7 @@
 {
   "private": true,
   "dependencies": {
-    "jpeg-js": "0.4.4"
+    "jpeg-js": "0.4.4",
+    "sharp": "^0.34.5"
   }
 }
