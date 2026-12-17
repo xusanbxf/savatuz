@@ -1398,7 +1398,7 @@
       best_sub: "ta mahsulot",
       sort_lbl: "Saralash", sort_rec: "Tavsiya", sort_cheap: "Arzonroq", sort_exp: "Qimmatroq", sort_disc: "Chegirma katta",
       more_btn: "Yana ko'rsatish", more_left: "ta qoldi",
-      sold: "sotilgan", china_sold: "Xitoyda sotilgan", view: "Batafsil", add: "Savatga",
+      sold: "sotilgan", china_sold: "sotilgan", view: "Batafsil", add: "Savatga",
       pc_title: "Narx qanday shakllanadi",
       pc_china: "Xitoy narxi (zavod)", pc_cargo: "Kargo (yetkazish)",
       pc_service: "Savat xizmati", pc_total: "Bizda jami",
@@ -1508,7 +1508,7 @@
       best_sub: "товаров",
       sort_lbl: "Сортировка", sort_rec: "Рекомендуем", sort_cheap: "Дешевле", sort_exp: "Дороже", sort_disc: "Большая скидка",
       more_btn: "Показать ещё", more_left: "осталось",
-      sold: "продано", china_sold: "продано в Китае", view: "Подробнее", add: "В корзину",
+      sold: "продано", china_sold: "продано", view: "Подробнее", add: "В корзину",
       pc_title: "Из чего складывается цена",
       pc_china: "Цена в Китае (завод)", pc_cargo: "Карго (доставка)",
       pc_service: "Сервис Savat", pc_total: "У нас итого",
@@ -1881,7 +1881,7 @@ function GlobalSearch({ words, lang, cat }) {
                 <img src={it.img} alt="" referrerPolicy="no-referrer" />
                 <div>{ru ? it.name_ru : it.name_uz}</div>
                 <b>≈ {fmt(bd(p).price)} {L.unit}</b>
-                <span className="gl-sold" title={ru ? "Цена в Китае + карго + сервис" : "Xitoy narxi + kargo + xizmat"}>¥{it.yuan} → {fmt(it.china)} + {ru ? "карго" : "kargo"}{it.sold_label ? " · 🇨🇳 " + it.sold_label : ""}</span>
+                <span className="gl-sold" title={ru ? "Цена в Китае + карго + сервис" : "Xitoy narxi + kargo + xizmat"}>¥{it.yuan} → {fmt(it.china)} + {ru ? "карго" : "kargo"}{it.sold_label ? " · " + it.sold_label : ""}</span>
                 <button disabled={sent[it.id] === "ok" || sent[it.id] === "…"} onClick={() => order(it)}>{sent[it.id] === "ok" ? L.sentT : sent[it.id] === "…" ? "…" : L.order}</button>
               </div>
             );
@@ -2249,7 +2249,7 @@ function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
         <h4 className="card-name">{p.name[lang]}</h4>
         <div className="card-rate">
           {p.rating && <><span className="stars">{"★".repeat(Math.round(p.rating))}</span><span>{p.rating}</span></>}
-          {(p.china_sold > 0 || p.sold > 0) && <span style={{ color: "var(--ink-3)" }}>{p.rating ? "· " : ""}{p.china_sold > 0 ? "🇨🇳 " + fmt(p.china_sold) + "+ " + t.china_sold : fmt(p.sold) + " " + t.sold}</span>}
+          {(p.china_sold > 0 || p.sold > 0) && <span style={{ color: "var(--ink-3)" }}>{p.rating ? "· " : ""}{p.china_sold > 0 ? fmt(p.china_sold) + "+ " + t.china_sold : fmt(p.sold) + " " + t.sold}</span>}
         </div>
         <div className="card-foot">
           <div>
@@ -3776,7 +3776,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
           <div className="pd-meta">
             {p.rating && <><span className="stars" style={{ fontSize: 15 }}>{"★".repeat(Math.round(p.rating))}</span><b>{p.rating}</b><span className="sep" /></>}
             {p.sold > 0 && <><span>{D.fmt(p.sold)} {t.sold}</span><span className="sep" /></>}
-            {p.china_sold > 0 && <><span>🇨🇳 <b>{D.fmt(p.china_sold)}+</b> {t.china_sold}</span><span className="sep" /></>}
+            {p.china_sold > 0 && <><span><b>{D.fmt(p.china_sold)}+</b> {t.china_sold}</span><span className="sep" /></>}
             <span><b>{p.days}</b> {t.delivery_days}</span>
             <span className="sep" />
             <span>{t.weight}: <b>{wLabel}</b></span>
