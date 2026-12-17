@@ -278,6 +278,22 @@ async function handler(req, res) {
   const token = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   if (!(await getUser(token))) { res.status(401).json({ error: "Ruxsat yo'q" }); return; }
 
+  // Admin: the last runs of the Taobao actor (status, time, rows, message) — to see why a search came back thin.
+  if (pre && pre.action === "runs") {
+    try {
+      const list = await apifyApi("/acts/" + SALES_ACTOR + "/runs?desc=1&limit=" + Math.min(15, Math.max(1, parseInt(pre.limit) || 8)));
+      const items = (list.items || []);
+      const out = await Promise.all(items.map(async (r) => {
+        let msg = "", inp = null, cnt = null;
+        try { const full = await apifyApi("/actor-runs/" + r.id); msg = String(full.statusMessage || "").slice(0, 300); } catch (e) {}
+        try { const ds = await apifyApi("/datasets/" + r.defaultDatasetId); cnt = ds.itemCount; } catch (e) {}
+        return { id: r.id, status: r.status, started: r.startedAt, finished: r.finishedAt, usd: r.usageTotalUsd, rows: cnt, msg };
+      }));
+      res.status(200).json({ runs: out });
+    } catch (e) { res.status(502).json({ error: e.message }); }
+    return;
+  }
+
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   body = body || {};
