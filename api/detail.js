@@ -108,7 +108,10 @@ function cleanVal(v) {
     .replace(/\s+/g, " ")
     .trim();
   NOISE.lastIndex = 0;
-  return (s || String(v || "").trim()).slice(0, 40);
+  const r = s || String(v || "").trim();
+  // Latin text: cut at a word boundary (a half word like "Bru" reads as nonsense); Chinese has no spaces
+  if (r.length > 40 && /[A-Za-z]{3}/.test(r)) { const w = r.slice(0, 61).replace(/\s+\S*$/, "").replace(/[\s,.;:+–-]+$/, ""); if (w.length >= 6) return w; }
+  return r.slice(0, 40);
 }
 // 斤 (0.5 kg) is meaningless to customers in Uzbekistan: "S （80斤—90斤）" -> "S (40–45 kg)"
 function jinToKg(s) {
