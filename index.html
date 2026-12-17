@@ -3771,7 +3771,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
 
         {/* info */}
         <div>
-          <span className="pd-src"><Ico.globe style={{ width: 15, height: 15 }} /> {p.source === "taobao" ? "Taobao · 淘宝" : p.source === "pdd" ? "Pinduoduo · 拼多多" : (lang === "ru" ? "Из Китая · 中国" : "Xitoydan · 中国")}</span>
+          <span className="pd-src"><Ico.globe style={{ width: 15, height: 15 }} /> {p.source === "taobao" ? "Taobao" : p.source === "pdd" ? "Pinduoduo" : (lang === "ru" ? "Из Китая" : "Xitoydan")}</span>
           <h1 className="pd-title">{p.name[lang]}</h1>
           <p className="pd-sub">{p.sub[lang]}</p>
           <div className="pd-meta">
