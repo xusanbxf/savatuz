@@ -1982,10 +1982,13 @@ function aiShape(r, d, step) {
   var w = aiWeight(r);
   var fin = aiFinal(yuan, w);
   if(!step.noPrice) {   // mavjud mahsulotni tuzatishda narx qoidasi tekshirilmaydi (faqat hisobotda)
-    if(fin > step.max || fin < (step.min || 0)) return aiRej("narx chegaradan tashqari");
-    if(fin > 150000 && cat !== "tech" && cat !== "home") return aiRej("150k+ kiyim");
+    // Husan (17.12): chegara qat'iy emas. O'zbekistondagi (Uzum, Olcha) narxidan aniq arzon bo'lsa, balandroq narx ham mumkin.
+    // Chegaradan baland mahsulot rad etilmaydi: ko'rib chiqishda "CHEGARADAN BALAND" deb belgilanadi va bozor narxi bilan solishtiriladi.
+    var ceil = cat === "tech" ? 800000 : cat === "home" ? 500000 : 300000;
+    if(fin > ceil) return aiRej("narx juda baland");
+    var over = fin > step.max;
   }
-  return { row: Object.assign({}, r, { cat: cat, weight: w }), yuan: yuan, fin: fin, gal: gal,
+  return { over: !!over, row: Object.assign({}, r, { cat: cat, weight: w }), yuan: yuan, fin: fin, gal: gal,
     colors: colors, sizes: sizes.slice(0, 30), models: colors.length || sizes.length ? [] : models.slice(0, 16), avail: avail, det: d };
 }
 
@@ -2008,7 +2011,7 @@ function aiReview(plans) {
     plans.forEach(function(p, k){
       if(k % per === 0) h += (k ? "</div>" : "") + "<div class='rvp' data-pg='" + (k / per) + "' style='display:" + (k ? "none" : "block") + "'>";
       var r = p.row || {};
-      h += "<div style='padding:2px 4px;border-bottom:3px solid #000'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> <b>" + (p.fin || 0).toLocaleString() + "</b> so'm · " + aiEscH(r.cat) +
+      h += "<div style='padding:2px 4px;border-bottom:3px solid #000'><b style='font-size:15px;background:#fc0;padding:0 4px'>#" + k + "</b> <b>" + (p.fin || 0).toLocaleString() + "</b> so'm" + (p.over ? " <b style='background:#f66;color:#fff;padding:0 3px'>CHEGARADAN BALAND</b>" : "") + " · " + aiEscH(r.cat) +
         " · ⭐" + aiEscH((p.det && p.det.rating) || r.rating || "") + " · sotilgan " + aiEscH((p.det && p.det.sold) || r.china_sold || r.sold || "") + " · sharh " + aiEscH((p.det && p.det.reviews) || "") + " · " + aiEscH((r.name_cn || r.name_uz || "").slice(0, 60)) + " · o'lcham: " + aiEscH(p.sizes.map(function(z){ return z.value; }).join(",")) + "<br>";
       p._cand.forEach(function(u, i){ total++; h += "<span style='display:inline-block;position:relative;margin:1px'><img data-rv='1' src='" + aiEscH(u) + "' style='width:101px;height:101px;object-fit:contain;background:#eee'><b style='position:absolute;left:0;top:0;background:#ff0;padding:0 3px;font-size:13px'>" + i + "</b></span>"; });
       h += "<br>";
