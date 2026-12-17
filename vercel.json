@@ -16,7 +16,8 @@
       "maxDuration": 60
     },
     "api/auto.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "{node_modules/tesseract.js/**,node_modules/tesseract.js-core/**,node_modules/@tesseract.js-data/chi_sim/package.json,node_modules/@tesseract.js-data/chi_sim/4.0.0_best_int/**}"
     }
   },
   "rewrites": [
