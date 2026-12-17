@@ -1949,7 +1949,7 @@ function aiShape(r, d, step) {
     if(sd > 0) { if(sd < ms) return aiRej("kam sotilgan"); }
     else if(rvn > 0) { if(rvn < Math.max(20, Math.round(ms / 20))) return aiRej("kam sharh"); }
     // Taobao hozir sotuv va sharh sonini bermayapti: qidiruv sotuv bo'yicha saralangan (har so'zga top-10), shu qatorlar o'tadi
-    else if(!r.keyword) return aiRej("sotuv noma'lum");
+    else if(!r.keyword || !/[\u4e00-\u9fff]/.test(r.keyword)) return aiRej("sotuv noma'lum");   // inglizcha katalogda sotuv soni bor — kelmasa, o'tmaydi
     else AI_SUM.topSales = (AI_SUM.topSales || 0) + 1;
   }
   var gal = (d.images || []).filter(Boolean);
@@ -2108,6 +2108,8 @@ function aiStep(step) {
     aiLog("  tortildi: +" + (j.added || 0) + " · sotuv " + (j.sold || []).join(",") + (j.errors && j.errors.length ? " · " + j.errors.join("; ") : "") + (j.salesKeys && !(j.sold || []).some(function(v){ return v > 0; }) ? " · maydonlar: " + j.salesKeys : ""));
     return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&keyword=eq." + encodeURIComponent(j.keyword || step.kw) + "&select=*&order=sold.desc", { headers: aiHdr() });
   }).then(function(rows){
+    // Tayyorlangan rejimda faqat tafsiloti olingan qatorlar ko'riladi; qolganlari keyingi tafsilot ishini kutadi (rad etilmaydi)
+    if(step.prepped) rows = rows.filter(function(r){ return r.detail; });
     var cand = rows.filter(function(r){
       if(r.bulky && step.cat !== "home" && step.cat !== "tech") return false;
       // Qidiruvda sotuv soni kelmaydi (0) — u holda tafsilotdagi sotuv aiShape da tekshiriladi
@@ -2177,11 +2179,13 @@ function aiBatchPull(group) {
   }
   return page().catch(function(e){ aiLog("   ❌ qidiruv: " + e.message); return 0; });
 }
+var PQ_DET_OK = {};   // shu ishda haqiqatan so'ralgan (ish muvaffaqiyatli tugagan) id lar
 function pqDetailsBig(ids) {
   // Bepul Apify rejasida bitta ishga tushirish ko'pi bilan 20 ta mahsulot qaytaradi
   var chunks = []; for(var k = 0; k < ids.length; k += 20) chunks.push(ids.slice(k, k + 20));
   var all = {};
   return chunks.reduce(function(pr, c, ci){ return pr.then(function(){
+    if(AI_LIMIT) return;
     var runId, started = Date.now();
     aiLog("⏳ tafsilot: " + c.length + " ta [" + (ci + 1) + "/" + chunks.length + "]");
     return aiJson("/api/detail", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token}, body: JSON.stringify({ ids: c, big: true }) })
@@ -2195,6 +2199,8 @@ function pqDetailsBig(ids) {
       }, function(){ return aiWait(10000).then(poll); });
     })(); })
     .then(function(total){
+      // 0 qator = bepul tarifning kunlik chegarasi (yoki hammasi yopiq) — keyingi bo'laklar boshqa kun
+      if(!total) { AI_LIMIT = true; aiLog("🛑 tafsilot 0 ta qaytdi (Apify kunlik chegarasi bo'lishi mumkin): to'xtatildi"); return; }
       var off = 0;
       return (function pg(){
         if(off >= total) return;
@@ -2202,7 +2208,7 @@ function pqDetailsBig(ids) {
           for(var key in (j.products || {})) all[key] = j.products[key];
           off += 15; return pg();
         });
-      })();
+      })().then(function(){ if(Object.keys(all).length) c.forEach(function(id){ PQ_DET_OK[id] = 1; }); });
     }).catch(function(e){ aiLog("   ⚠️ tafsilot: " + e.message); });
   }); }, Promise.resolve()).then(function(){ return all; });
 }
@@ -2220,8 +2226,22 @@ function aiBatchPrep(plan) {
   var since = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
   return aiJson(SB + "/rest/v1/import_queue?status=eq.new&source=eq.taobao&created_at=gte." + encodeURIComponent(since) + "&select=keyword&limit=3000", { headers: aiHdr() }).catch(function(){ return []; }).then(function(fresh){
     var have = {}; (fresh || []).forEach(function(r){ have[r.keyword] = 1; });
-    list = list.filter(function(g){ var hit = g.queries.some(function(q){ return have[q.kw]; }); if(hit) aiLog("♻️ qidiruv o'tkazildi (yangi qatorlar bor): ≤" + g.max); return !hit; });
-    return list.reduce(function(pr, g){ return pr.then(function(){ return AI_LIMIT ? 0 : aiBatchPull(g); }); }, Promise.resolve());
+    // Inglizcha so'zlar Taobao'ning inglizcha katalogidan qidiriladi: u yerda haqiqiy sotuv soni bor (laptime, arzon, kunlik chegarasiz)
+    var isEn = function(kw){ return !/[\u4e00-\u9fff]/.test(kw); };
+    var enSteps = plan.filter(function(st){ return isEn(st.kw) && !have[st.kw]; });
+    plan.filter(function(st){ return isEn(st.kw) && have[st.kw]; }).forEach(function(st){ aiLog("♻️ qidiruv o'tkazildi (yangi qatorlar bor): «" + st.kw + "»"); });
+    list.forEach(function(g){ g.queries = g.queries.filter(function(q){ return !isEn(q.kw); }); });
+    list = list.filter(function(g){ if(!g.queries.length) return false; var hit = g.queries.some(function(q){ return have[q.kw]; }); if(hit) aiLog("♻️ qidiruv o'tkazildi (yangi qatorlar bor): ≤" + g.max); return !hit; });
+    var enDone = enSteps.reduce(function(pr, st){ return pr.then(function(){
+      var w = PQ_DEF_W[st.cat] || 0.5;
+      var hi = Math.max(3, (st.max - aiCargo(w)) / PQ_RATE) * 1.15, lo = Math.max(3, ((st.min || 0) - aiCargo(w)) / PQ_RATE * 0.8);
+      var el = document.getElementById("aiTick"); if(el) el.textContent = "qidiruv «" + st.kw + "»";
+      return aiJson("/api/pull", { method: "POST", headers: {"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body: JSON.stringify({ source: "taobao", en: true, keyword: st.kw, cat: st.cat, count: 30, minPrice: Math.floor(lo), maxPrice: Math.ceil(hi), brand: "" }) })
+        .then(function(j){ AI_SUM.pulled += j.added || 0; aiLog("⏳ «" + st.kw + "»: +" + (j.added || 0) + " · sotuv " + (j.sold || []).slice(0, 6).join(",") + (j.errors && j.errors.length ? " · " + j.errors.join("; ") : "")); },
+              function(e){ aiLog("   ❌ «" + st.kw + "»: " + e.message); });
+    }); }, Promise.resolve());
+    return enDone.then(function(){ return list.reduce(function(pr, g){ return pr.then(function(){ return AI_LIMIT ? 0 : aiBatchPull(g); }); }, Promise.resolve()); });
   }).then(function(){
     if(AI_LIMIT) return [];
     var kws = plan.map(function(st){ return st.kw; });
@@ -2233,14 +2253,20 @@ function aiBatchPrep(plan) {
         if(r.keyword !== st.kw || r.detail) return false;
         if(r.bulky && st.cat !== "home" && st.cat !== "tech") return false;
         var sd = parseInt(r.sold) || 0; if(sd > 0 && sd < (st.minSold || 100)) return false; // 0 = qidiruvda sotuv kelmagan, tafsilotda tekshiriladi
+        if(!sd && !/[\u4e00-\u9fff]/.test(st.kw)) return false;   // inglizcha katalogda sotuvsiz qator — keraksiz
         var f = aiFinal(parseFloat(r.price_cny) || 0, aiWeight(r));
         return f <= st.max * 1.1 && f >= (st.min || 0) * 0.8;
       }).slice(0, st.take || 12).forEach(function(r){ if(need.indexOf(r) < 0) need.push(r); });
     });
-    aiLog("🔎 tafsilot kerak: " + need.length + " ta");
+    need.sort(function(a, b){ return (parseInt(b.sold) || 0) - (parseInt(a.sold) || 0); });
+    var capEl = document.getElementById("aiDetCap"), cap = parseInt(capEl && capEl.value) || 60;
+    aiLog("🔎 tafsilot kerak: " + need.length + " ta, bu safar eng ko'p sotilgan " + Math.min(cap, need.length) + " tasi");
+    need = need.slice(0, cap);
     if(!need.length) return 0;
     return pqDetailsBig(need.map(function(r){ return r.ext_id; })).then(function(det){
-      var n = 0;
+      var n = 0, none = [];
+      need.forEach(function(r){ var d = det[r.ext_id]; if(PQ_DET_OK[r.ext_id] && !(d && ((d.variants && d.variants.length) || (d.images && d.images.length > 1)))) none.push(r.id); });
+      if(none.length) { aiLog("   tafsilot kelmadi (sahifasi yopiq): " + none.length + " ta — rad etildi"); pqSetStatus(none, "rejected").catch(function(){}); }
       return Promise.all(need.map(function(r){ var d = det[r.ext_id];
         if(!(d && ((d.variants && d.variants.length) || (d.images && d.images.length > 1)))) return null;
         n++;
@@ -2259,7 +2285,7 @@ function aiRun() {
   fetch(SB + "/rest/v1/settings?id=eq.1&select=cargo_avto", { headers: aiHdr() }).then(function(r){ return r.json(); }).then(function(s){ if(s && s[0] && s[0].cargo_avto > 0) AI_CARGO = s[0].cargo_avto; }).catch(function(){})
   .then(function(){ return pqLoadRate(); }).then(function(){
     var bt = document.getElementById("aiBatch");
-    if(bt && bt.checked) { plan.forEach(function(st){ st.prepped = true; }); return aiBatchPrep(plan); }
+    if(bt && bt.checked) { plan.forEach(function(st){ st.prepped = true; }); return aiBatchPrep(plan).then(function(){ AI_LIMIT = false; }); }   // qadamlar endi faqat bazadan o'qiydi
   }).then(function(){
     (function next(){
       if(k >= plan.length || AI_SUM.added - start >= limit || AI_LIMIT) { btn.disabled = false; aiLog("🏁 Tugadi: shu safar +" + (AI_SUM.added - start)); document.getElementById("aiState").textContent = "DONE"; pqUsage(); return; }
@@ -2305,7 +2331,8 @@ function aiFix() {
           function(e){ aiLog("❌ " + e.message); document.getElementById("aiState").textContent = "DONE"; });
 }
 
-var AI_DEFAULT_PLAN = [{"cat": "tech", "kw": "手机支架 桌面", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "棒球帽", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "厨房小工具 削皮器", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "shoes", "kw": "拖鞋 男 夏季", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "数据线 type-c 快充", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "男士袜子 中筒", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "收纳盒 桌面", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "短袖T恤 男 纯棉", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "蓝牙耳机 无线", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "保温杯 不锈钢", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "shoes", "kw": "洞洞鞋 女", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "双肩包 学生", "min": 50000, "max": 99999, "minSold": 300, "take": 10, "needSize": false}, {"cat": "tech", "kw": "手机壳 透明", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "针织帽 冬季", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "挂钩 免打孔", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "卫衣 男 宽松", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "shoes", "kw": "运动鞋 男 透气", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "智能手表 运动", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "LED小夜灯", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "围巾 女 冬季", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "无线鼠标 静音", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "硅胶厨具", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "斜挎包 女", "min": 50000, "max": 99999, "minSold": 300, "take": 10, "needSize": false}, {"cat": "shoes", "kw": "儿童运动鞋", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "fashion", "kw": "手套 冬季 触屏", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "充电器 快充头", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "毛巾 纯棉", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "女士连衣裙", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "蓝牙音箱 便携", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "home", "kw": "电热水壶", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "shoes", "kw": "小白鞋 女", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "fashion", "kw": "运动裤 男", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "机械键盘", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "加湿器 卧室", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "钱包 男 短款", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "自拍杆 三脚架", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "台灯 护眼", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "发夹 女", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "shoes", "kw": "棉拖鞋 女 冬", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "电动牙刷", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "腰带 男", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "浴室置物架", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "儿童袜子", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "游戏手柄", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "牛仔裤 男", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "home", "kw": "雨伞 折叠", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "耳机 有线 type-c", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "女士内搭 长袖", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "吹风机", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "冲锋衣 男", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "鼠标垫 大号", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "抱枕", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "shoes", "kw": "帆布鞋 男", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "儿童外套", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "降噪耳机 头戴", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "厨房置物架", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "女士卫衣", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "车载手机支架", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "收纳袋 衣物", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "女士包包 手提", "min": 100000, "max": 150000, "minSold": 1000, "take": 10, "needSize": false}];
+// Inglizcha so'zlar: Taobao inglizcha katalogi haqiqiy sotuv sonini beradi (xitoycha qidiruvda sotuv soni kelmaydi)
+var AI_DEFAULT_PLAN = [{"cat": "tech", "kw": "desk phone stand", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "baseball cap", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "vegetable peeler", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "shoes", "kw": "men slippers", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "type-c fast charging cable", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "men socks", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "desktop storage box", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "men cotton t-shirt", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "wireless bluetooth earbuds", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "stainless steel thermos", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "shoes", "kw": "women clogs", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "student backpack", "min": 50000, "max": 99999, "minSold": 300, "take": 10, "needSize": false}, {"cat": "tech", "kw": "clear phone case", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "knitted beanie", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "adhesive wall hooks", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "men hoodie", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "shoes", "kw": "men running shoes", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "smart watch", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "led night light", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "women winter scarf", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "silent wireless mouse", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "silicone kitchen utensils", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "women crossbody bag", "min": 50000, "max": 99999, "minSold": 300, "take": 10, "needSize": false}, {"cat": "shoes", "kw": "kids sneakers", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "fashion", "kw": "touchscreen winter gloves", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "fast charger", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "cotton towel", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "women dress", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "portable bluetooth speaker", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "home", "kw": "electric kettle", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "shoes", "kw": "women white sneakers", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "fashion", "kw": "men sweatpants", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "mechanical keyboard", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "humidifier", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "men wallet", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "selfie stick tripod", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "led desk lamp", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "hair clip", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "shoes", "kw": "women winter slippers", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "electric toothbrush", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "men belt", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "home", "kw": "bathroom shelf", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "kids socks", "min": 15000, "max": 49999, "minSold": 500, "take": 10, "needSize": false}, {"cat": "tech", "kw": "game controller", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "men jeans", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "home", "kw": "folding umbrella", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "tech", "kw": "type-c wired earphones", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "women long sleeve top", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "home", "kw": "hair dryer", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "fashion", "kw": "men windbreaker jacket", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "large mouse pad", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "throw pillow", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "shoes", "kw": "men canvas shoes", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "kids jacket", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "noise cancelling headphones", "min": 150001, "max": 400000, "minSold": 200, "take": 10}, {"cat": "home", "kw": "kitchen rack", "min": 50000, "max": 99999, "minSold": 300, "take": 10}, {"cat": "fashion", "kw": "women hoodie", "min": 100000, "max": 150000, "minSold": 1000, "take": 10}, {"cat": "tech", "kw": "car phone holder", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "home", "kw": "clothes storage bag", "min": 15000, "max": 49999, "minSold": 500, "take": 10}, {"cat": "fashion", "kw": "women handbag", "min": 100000, "max": 150000, "minSold": 1000, "take": 10, "needSize": false}];
 function renderAutoBox(cont) {
   var box = document.createElement("div");
   box.className = "import-box";
@@ -2313,7 +2340,7 @@ function renderAutoBox(cont) {
     '<p style="font-size:13px;color:var(--ink-3)">Reja bo\'yicha tortadi, rang/o\'lcham/rasm/narxni tekshiradi va mos kelganini o\'zi saytga chiqaradi.</p>' +
     '<details><summary style="font-size:12px;cursor:pointer">Reja (' + AI_DEFAULT_PLAN.length + ' qadam)</summary><textarea id="aiPlan" style="width:100%;height:90px;font-family:monospace;font-size:11px">' + h(JSON.stringify(AI_DEFAULT_PLAN)) + '</textarea></details>' +
     '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="aiLimit" type="number" value="50" style="width:80px"> ta gacha ' +
-    '<label style="font-size:12px"><input id="aiBatch" type="checkbox" checked> kam ishga tushirish</label> <button class="btn" id="aiGo">▶ Boshlash</button> <b id="aiState">IDLE</b> <span id="aiTick" style="font-size:12px;color:#888"></span></div>' +
+    '<label style="font-size:12px"><input id="aiBatch" type="checkbox" checked> kam ishga tushirish</label> <label style="font-size:12px">tafsilot ≤<input id="aiDetCap" type="number" value="60" style="width:60px"></label> <button class="btn" id="aiGo">▶ Boshlash</button> <b id="aiState">IDLE</b> <span id="aiTick" style="font-size:12px;color:#888"></span></div>' +
     '<input id="aiFixIds" placeholder="tuzatish: 38:1059249165328, ..." style="width:70%"> <button class="btn btn-ghost" id="aiFixGo">🔧 Tuzatish</button> <button class="btn btn-ghost" id="aiRunsGo">📋 Apify ishlari</button>' +
     '<pre id="aiLog" style="font-size:11px;white-space:pre-wrap;margin:8px 0 0"></pre><div id="aiSum" style="font-size:10px;color:#888;word-break:break-all"></div>';
   cont.appendChild(box);
