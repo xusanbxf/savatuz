@@ -37,7 +37,7 @@ module.exports = async function handler(req, res) {
       return;
     }
     if (q.gallery) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.gallery(parseInt(q.offset) || 0, Math.min(14, parseInt(q.n) || 10), !!q.d)); return; }
-    if (q.status) { res.status(200).json(await auto.status()); return; }
+    if (q.status) { res.status(200).json(await auto.status(q.status === "p")); return; }
     if (q.test) {
       // dry run: writes nothing; shares the tick lock, so it cannot be called often
       const ids = String(q.test).split(",").map((x) => parseInt(x)).filter((x) => x > 0).slice(0, 12);
