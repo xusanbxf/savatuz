@@ -36,6 +36,7 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ results: out });
       return;
     }
+    if (q.gallery) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.gallery(parseInt(q.offset) || 0, Math.min(14, parseInt(q.n) || 10))); return; }
     if (q.status) { res.status(200).json(await auto.status()); return; }
     if (q.test) {
       // dry run: writes nothing; shares the tick lock, so it cannot be called often
