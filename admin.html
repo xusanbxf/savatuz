@@ -2076,13 +2076,15 @@ function aiVet(plans, relaxed) {
         if((p.row.cat === "shoes" || p.row.cat === "fashion") && p.sizes.length < 2) return aiRej("o'lcham yo'q");
       }
       var imgs = [];
-      // Faqat AI ko'rib chiqqan va yozuvsiz rasmlar galereyaga tushadi
-      var checked = function(u){ return p._cand.indexOf(u) >= 0 && !textImg[u]; };
-      colors.forEach(function(c){ if(checked(c.image) && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
-      p.gal.forEach(function(u){ if(checked(u) && imgs.indexOf(u) < 0) imgs.push(u); });
-      // Rangli mahsulotda birinchi rasm albatta biror rangning toza rasmi bo'lsin (saytda shu rang oldindan tanlanadi)
-      // (mavjud mahsulotni tuzatishda: toza rang rasmi bo'lmasa, toza galereya rasmi birinchi turadi, rang oldindan tanlanmaydi)
-      if(!relaxed && colors.length && !colors.some(function(c){ return c.image === imgs[0]; })) return aiRej("toza asosiy rasm yo'q");
+      // Husan (17.12): rasmlarda xitoycha yozuv bo'lishi mumkin, faqat birinchi (asosiy) rasm toza bo'lsin.
+      // Tartib: toza rang rasmlari, toza galereya, keyin yozuvli rang rasmlari va yozuvli galereya.
+      var seen = function(u){ return p._cand.indexOf(u) >= 0; };
+      var clean = function(u){ return seen(u) && !textImg[u]; };
+      colors.forEach(function(c){ if(clean(c.image) && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
+      p.gal.forEach(function(u){ if(clean(u) && imgs.indexOf(u) < 0) imgs.push(u); });
+      if(!imgs.length) return aiRej("toza asosiy rasm yo'q");
+      colors.forEach(function(c){ if(seen(c.image) && imgs.indexOf(c.image) < 0) imgs.push(c.image); });
+      p.gal.forEach(function(u){ if(seen(u) && imgs.indexOf(u) < 0) imgs.push(u); });
       imgs = imgs.slice(0, 10);
       if(imgs.length < (relaxed ? 1 : 3)) return aiRej("rasm kam");
       p.colors = colors; p.avail = avail;
