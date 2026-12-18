@@ -2389,7 +2389,6 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
           <h2 className="sec-title">
             {query ? <><I.search style={{ width: 22, height: 22, verticalAlign: "-3px", color: "var(--ink-3)" }} /> "{query}"</> : <>{t.best_title}</>}
           </h2>
-          <p className="sec-sub">{query ? t.search_results_prefix + products.length + t.search_results_suffix : products.length + " " + t.best_sub}</p>
         </div>
         {products.length > 1 && (
           <div className="sort-row" role="group" aria-label={t.sort_lbl}>
