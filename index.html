@@ -1082,6 +1082,104 @@
       display: flex; align-items: center; justify-content: center; padding: 0 3px;
     }
   }
+
+  /* ===== HERO banner carousel (variant C) ===== */
+  .hero.hero-v-c { padding: 22px 0 0; }
+  .hero-banner { max-width: none; justify-self: stretch; }
+  .hero-banner::before { display: none; }
+  .hero-banner .hero-show-card { border: none; border-radius: 26px; background: #0b1a4a; box-shadow: 0 26px 60px -34px rgba(11,26,74,.7); }
+  .hero-banner .hero-show-card:hover { transform: none; }
+  .hero-banner .hero-slide { padding: 0; }
+  .bn { position: relative; height: 400px; display: flex; align-items: center; color: #fff; overflow: hidden; padding: 0 9% 0 7%; gap: 32px; }
+  .bn::before { content: ""; position: absolute; width: 520px; height: 520px; right: -120px; top: -160px; border-radius: 50%; background: rgba(255,255,255,.08); }
+  .bn::after { content: ""; position: absolute; width: 300px; height: 300px; right: 26%; bottom: -200px; border-radius: 50%; background: rgba(255,255,255,.06); }
+  .bn-text { position: relative; z-index: 1; flex: 1 1 54%; min-width: 0; }
+  .bn-tag { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 16px; }
+  .bn-h { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1.02; letter-spacing: -.035em; margin: 0 0 14px; color: #fff; }
+  .bn-h-prod { font-size: 44px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .bn-sub { font-size: 17px; line-height: 1.45; color: rgba(255,255,255,.85); margin: 0 0 24px; max-width: 480px; }
+  .bn-price { font-family: var(--display); font-weight: 800; font-size: 34px; letter-spacing: -.02em; margin: 0 0 22px; }
+  .bn-price small { font-size: 16px; font-weight: 700; opacity: .8; }
+  .bn-btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 999px; background: #fff; color: #1d1240; font-weight: 700; font-size: 14.5px; box-shadow: 0 10px 24px -12px rgba(0,0,0,.45); }
+  .bn-pics { position: relative; z-index: 1; flex: 0 0 auto; width: 320px; height: 320px; }
+  .bn-pic { position: absolute; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 50px -22px rgba(0,0,0,.55); border: 5px solid #fff; }
+  .bn-pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 16px; }
+  .bn-pic .hero-show-fallback { position: static; height: 100%; display: grid; place-items: center; color: var(--brand); }
+  .bn-solo { inset: 0; transform: rotate(3deg); }
+  .bn-trio .bn-pic-0 { width: 200px; height: 200px; left: 0; top: 10px; transform: rotate(-7deg); z-index: 2; }
+  .bn-trio .bn-pic-1 { width: 190px; height: 190px; right: 0; top: 0; transform: rotate(6deg); z-index: 1; }
+  .bn-trio .bn-pic-2 { width: 180px; height: 180px; left: 80px; bottom: -6px; transform: rotate(2deg); z-index: 3; }
+  .hero-banner .hero-arr { opacity: 1; top: 50%; width: 44px; height: 44px; background: rgba(255,255,255,.22); color: #fff; border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(6px); box-shadow: none; }
+  .hero-banner .hero-arr:hover { background: rgba(255,255,255,.4); color: #fff; }
+  .hero-banner .hero-arr-l { left: 18px; }
+  .hero-banner .hero-arr-r { right: 18px; }
+  .hero-banner .hero-dots { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; z-index: 4; }
+  .hero-banner .hero-dots button { background: rgba(255,255,255,.4); }
+  .hero-banner .hero-dots button.on { background: #fff; }
+
+  /* winter touches: falling snow, two big flakes, a soft snow drift */
+  .bn-snow { position: absolute; inset: -40px 0 0; z-index: 0; pointer-events: none; opacity: .85;
+    background-image:
+      radial-gradient(2.2px 2.2px at 20px 30px, #fff 50%, transparent 52%),
+      radial-gradient(1.6px 1.6px at 90px 110px, rgba(255,255,255,.9) 50%, transparent 52%),
+      radial-gradient(2.6px 2.6px at 150px 60px, rgba(255,255,255,.8) 50%, transparent 52%),
+      radial-gradient(1.4px 1.4px at 60px 170px, rgba(255,255,255,.7) 50%, transparent 52%),
+      radial-gradient(3px 3px at 190px 150px, rgba(255,255,255,.6) 50%, transparent 52%);
+    background-size: 220px 200px; animation: bn-snow 14s linear infinite; }
+  @keyframes bn-snow { from { background-position: 0 0; } to { background-position: 60px 200px; } }
+  @media (prefers-reduced-motion: reduce) { .bn-snow { animation: none; } }
+  .bn-flake { position: absolute; z-index: 0; color: rgba(255,255,255,.14); pointer-events: none; }
+  .bn-flake-1 { width: 170px; height: 170px; left: 40%; top: -40px; transform: rotate(12deg); }
+  .bn-flake-2 { width: 90px; height: 90px; left: 3%; bottom: 26px; color: rgba(255,255,255,.1); }
+  .bn-drift { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 46px; z-index: 0; fill: rgba(255,255,255,.16); }
+  .bn-pic { box-shadow: 0 24px 50px -22px rgba(0,0,20,.6), 0 0 0 1px rgba(255,255,255,.4); }
+
+  /* category buttons under the banner */
+  .cats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding: 14px 0 10px; }
+  .cats .cat { position: relative; justify-content: center; min-height: 56px; padding: 8px 14px 8px 54px; border-radius: 16px; background: #f3f2f7; border-color: transparent; box-shadow: none; font-size: 14px; color: var(--ink); }
+  .cats .cat-emoji { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; background: #fff; }
+  .cats .cat:hover { background: #ebe8f5; transform: none; box-shadow: none; }
+  .cats .cat.on { background: var(--brand); color: #fff; box-shadow: var(--sh-brand); }
+  .cats .cat.on .cat-emoji { background: rgba(255,255,255,.2); color: #fff; }
+
+  @media (max-width: 980px) {
+    .bn { height: 340px; padding: 0 7% 0 6%; }
+    .bn-h { font-size: 40px; }
+    .bn-h-prod { font-size: 32px; }
+    .bn-pics { width: 250px; height: 250px; }
+    .bn-trio .bn-pic-0 { width: 160px; height: 160px; }
+    .bn-trio .bn-pic-1 { width: 150px; height: 150px; }
+    .bn-trio .bn-pic-2 { width: 140px; height: 140px; left: 60px; }
+  }
+  @media (max-width: 560px) {
+    .hero.hero-v-c { padding: 12px 0 0; }
+    .hero-banner .hero-show-card { border-radius: 20px; }
+    .hero-banner .hero-slide { display: block; padding: 0; }
+    .bn { height: 210px; padding: 0 16px 0 18px; gap: 10px; }
+    .bn::before { width: 260px; height: 260px; right: -90px; top: -110px; }
+    .bn-tag { font-size: 9.5px; padding: 4px 8px; margin-bottom: 8px; }
+    .bn-h { font-size: 23px; margin-bottom: 6px; }
+    .bn-h-prod { font-size: 18px; -webkit-line-clamp: 3; }
+    .bn-sub { font-size: 12px; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .bn-price { font-size: 20px; margin-bottom: 10px; }
+    .bn-price small { font-size: 12px; }
+    .bn-btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
+    .bn-pics { width: 118px; height: 118px; }
+    .bn-pic { border-width: 3px; border-radius: 14px; }
+    .bn-pic img { border-radius: 10px; }
+    .bn-trio .bn-pic-0 { width: 80px; height: 80px; top: 0; }
+    .bn-trio .bn-pic-1 { width: 74px; height: 74px; }
+    .bn-trio .bn-pic-2 { width: 74px; height: 74px; left: 30px; bottom: 0; }
+    .hero-banner .hero-dots { bottom: 8px; }
+    .bn-flake-1 { width: 90px; height: 90px; left: 38%; top: -24px; }
+    .bn-flake-2 { display: none; }
+    .bn-drift { height: 26px; }
+    .cats { display: flex; overflow-x: auto; gap: 8px; padding: 12px 0 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cats .cat { flex: 0 0 auto; flex-direction: row; min-height: 44px; padding: 6px 14px 6px 6px; gap: 8px; font-size: 13px; border-radius: 14px; }
+    .cats .cat-emoji { position: static; transform: none; width: 32px; height: 32px; }
+    .cats .cat-emoji svg { width: 18px; height: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -2118,32 +2216,24 @@ function MobileSearch({ t, query, onSearch, products, onSelect, lang }) {
 
 /* ---- Hero ---- */
 function Hero({ t, lang, product, list, onView, onAdd }) {
-  const items = list && list.length ? list : [product];
+  const base = list && list.length ? list : [product];
+  // winter (Husan, 18.12): warm winter things go first
+  const WINTER = /qish|sharf|qo'lqop|kurtka|shapka|issiq|jun|palto|termo|ugg|etik/i;
+  const items = React.useMemo(() => base.filter((p) => WINTER.test(p.name.uz || "")).concat(base.filter((p) => !WINTER.test(p.name.uz || ""))), [base]);
   const [idx, setIdx] = useState(0);
-  useEffect(() => { if (idx >= items.length) setIdx(0); }, [items.length]);
-  const cur = items[idx] || product;
+  // first slide: Savat's own message with a few product photos; then the week's products
+  // BONUS_SLIDE stays null until Husan decides what the order bonus is; then it gets its own slide here.
+  const BONUS_SLIDE = null;
+  const slides = React.useMemo(() => [{ id: -1, brand: true, pics: items.slice(0, 3) }].concat(BONUS_SLIDE ? [BONUS_SLIDE] : [], items), [items]);
+  useEffect(() => { if (idx >= slides.length) setIdx(0); }, [slides.length]);
+  const open = (p) => {
+    if (p && p.brand) document.querySelector(".cats")?.scrollIntoView({ behavior: "smooth" });
+    else if (p) onView(p);
+  };
   return (
-    <section className="hero">
-      <div className="wrap hero-grid">
-        <div className="hero-left up">
-          <span className="kicker"><span className="dot" />{t.hero_kicker}</span>
-          <h1 className="hero-h1">{t.hero_title}</h1>
-          <p className="hero-lead">{t.hero_lead}</p>
-          <div className="hero-ticker">
-            <div className="hero-ticker-num">0</div>
-            <div className="hero-ticker-label">
-              <strong>{t.hero_ticker_t}</strong>
-              {t.hero_ticker_d}
-            </div>
-          </div>
-          <div className="hero-cta-row">
-            <button className="btn-primary" onClick={() => onView(cur)}>
-              {t.hero_cta} <I.arrow style={{ width: 18, height: 18 }} />
-            </button>
-            <button className="btn-ghost" onClick={() => onView(cur)}>{t.hero_secondary}</button>
-          </div>
-        </div>
-        <HeroShowcase t={t} lang={lang} items={items} idx={idx} setIdx={setIdx} onView={onView} />
+    <section className="hero hero-v-c">
+      <div className="wrap">
+        <HeroShowcase banner t={t} lang={lang} items={slides} idx={idx} setIdx={setIdx} onView={open} />
       </div>
     </section>
   );
@@ -2159,7 +2249,68 @@ function HeroSlideImg({ p, lang }) {
     : <div className="hero-show-fallback"><I.basket /></div>;
 }
 
-function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
+const BANNER_BG = [
+  "linear-gradient(125deg, #0b1a4a 0%, #23338f 52%, #5a49d6 100%)",
+  "linear-gradient(125deg, #0a2e4f 0%, #145a8c 55%, #3f9ad6 100%)",
+  "linear-gradient(125deg, #2a1466 0%, #4b2bb8 55%, #7d6cf0 100%)",
+  "linear-gradient(125deg, #062f3a 0%, #0d6270 55%, #36a6b0 100%)",
+  "linear-gradient(125deg, #5a0f2a 0%, #a3203f 55%, #e0485a 100%)",
+  "linear-gradient(125deg, #101e3c 0%, #27427e 55%, #5d83c8 100%)",
+  "linear-gradient(125deg, #1e1452 0%, #3b2d9a 55%, #6e8cf0 100%)"
+];
+const Flake = (p) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" {...p}>
+    <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M12 2l-2.2 2.2M12 2l2.2 2.2M12 22l-2.2-2.2M12 22l2.2-2.2M3.3 7l.8 3M3.3 7l3-.8M20.7 17l-.8-3M20.7 17l-3 .8M3.3 17l3 .8M3.3 17l.8-3M20.7 7l-3-.8M20.7 7l-.8 3" />
+  </svg>
+);
+const BnDeco = () => (
+  <>
+    <div className="bn-snow" aria-hidden="true" />
+    <Flake className="bn-flake bn-flake-1" aria-hidden="true" />
+    <Flake className="bn-flake bn-flake-2" aria-hidden="true" />
+    <svg className="bn-drift" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 38 C 120 18, 220 44, 340 30 S 560 14, 700 32 S 940 50, 1060 28 S 1170 22, 1200 30 V60 H0 Z" />
+    </svg>
+  </>
+);
+function BannerSlide({ p, k, t, lang }) {
+  const I = window.Icons;
+  if (p.brand) {
+    const [a, b] = String(t.hero_title || "").split("\n").map((s) => s.trim());
+    return (
+      <div className="bn" style={{ background: BANNER_BG[0] }}>
+        <BnDeco />
+        <div className="bn-text">
+          <span className="bn-tag"><Flake style={{ width: 13, height: 13 }} />SAVAT.UZ</span>
+          <h2 className="bn-h">{a}{b ? <><br />{b}</> : null}</h2>
+          <p className="bn-sub">{t.hero_lead}</p>
+          <span className="bn-btn">{t.hero_secondary}<I.arrow style={{ width: 17, height: 17 }} /></span>
+        </div>
+        <div className="bn-pics bn-trio">
+          {p.pics.map((q, i) => <div className={"bn-pic bn-pic-" + i} key={q.id}><HeroSlideImg p={q} lang={lang} /></div>)}
+        </div>
+      </div>
+    );
+  }
+  const b = breakdown(p);
+  const cat = (typeof CATS !== "undefined" ? CATS : []).find((c) => c.id === p.cat);
+  return (
+    <div className="bn" style={{ background: BANNER_BG[1 + (Math.max(k, 0) % (BANNER_BG.length - 1))] }}>
+      <BnDeco />
+      <div className="bn-text">
+        {p.hit
+          ? <span className="bn-tag"><I.flame style={{ width: 13, height: 13 }} />{t.hero_kicker}</span>
+          : cat ? <span className="bn-tag">{cat[lang]}</span> : null}
+        <h2 className="bn-h bn-h-prod">{p.name[lang]}</h2>
+        <p className="bn-price">{fmt(b.price)} <small>{t.unit}</small></p>
+        <span className="bn-btn">{t.view}<I.arrow style={{ width: 17, height: 17 }} /></span>
+      </div>
+      <div className="bn-pics"><div className="bn-pic bn-solo"><HeroSlideImg p={p} lang={lang} /></div></div>
+    </div>
+  );
+}
+
+function HeroShowcase({ t, lang, items, idx, setIdx, onView, banner }) {
   const n = items.length;
   const loop = n > 1;
   // Endless loop (Husan, 18.12): the track holds a copy of the last slide before the first and a copy of the
@@ -2257,7 +2408,7 @@ function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
     ? [{ p: items[n - 1], key: "copy-last" }].concat(items.map((p) => ({ p, key: p.id })), [{ p: items[0], key: "copy-first" }])
     : items.map((p) => ({ p, key: p.id }));
   return (
-    <div className="hero-show up" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div className={"hero-show up" + (banner ? " hero-banner" : "")} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="hero-show-card" role="button" tabIndex={0}
         onClick={() => { if (moved.current) { moved.current = false; return; } onView(cur); }}
         onKeyDown={(e) => { if (e.key === "Enter") onView(cur); if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }}
@@ -2270,6 +2421,11 @@ function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
           onTransitionEnd={(e) => { if (e.target === e.currentTarget) settle(); }}
           style={{ transform: "translateX(calc(-" + (pos * 100) + "% + " + dragX + "px))" }}>
           {slides.map(({ p, key }) => {
+            if (banner) return (
+              <div className="hero-slide" key={key} aria-hidden={typeof key === "string" ? true : undefined}>
+                <BannerSlide p={p} k={items.indexOf(p)} t={t} lang={lang} />
+              </div>
+            );
             const b = breakdown(p);
             return (
               <div className="hero-slide" key={key} aria-hidden={typeof key === "string" ? true : undefined}>
