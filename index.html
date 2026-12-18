@@ -1289,28 +1289,28 @@
   @media (hover: hover) { .card:hover .card-body::before { opacity: 1; } }
   /* A: snow sitting on the top edge, pine sprig + bauble in the corner, soft red/green glow under the text */
   html.ny-a .ny-band, html.ny-a .ny-garland { display: none; }
-  html.ny-a .ny-snow { left: 0; right: 0; top: 0; height: 24px; background: url(/img/ny/snow.svg) 0 0 / 120px 24px repeat-x; filter: drop-shadow(0 2px 2px rgba(40,70,120,.18)); }
-  html.ny-a .ny-sprig { right: -4px; top: 6px; width: 92px; height: 57px; background: url(/img/ny/sprig.svg) right top / contain no-repeat; filter: drop-shadow(0 3px 4px rgba(20,40,20,.25)); }
+  html.ny-a .ny-snow { left: 0; right: 0; top: 0; height: 30px; background: url(/img/ny/snow.svg) 0 0 / 120px 30px repeat-x; filter: drop-shadow(0 2px 2px rgba(40,70,120,.18)); }
+  html.ny-a .ny-sprig { right: -6px; top: 8px; width: 118px; height: 73px; background: url(/img/ny/sprig.svg) right top / contain no-repeat; filter: drop-shadow(0 3px 4px rgba(20,40,20,.25)); }
   html.ny-a .card-body::before { background:
-      radial-gradient(120% 90% at 0% 110%, rgba(31,110,60,.10), transparent 60%),
-      radial-gradient(120% 90% at 100% 110%, rgba(196,24,52,.12), transparent 60%),
-      linear-gradient(180deg, #fff 0%, #fff 35%, #fff5f6 100%); }
+      radial-gradient(110% 80% at 0% 115%, rgba(31,110,60,.16), transparent 62%),
+      radial-gradient(110% 80% at 100% 115%, rgba(196,24,52,.18), transparent 62%),
+      linear-gradient(180deg, #fff 0%, #fff 30%, #fff1f3 100%); }
   html.ny-a .card.festive { border-color: rgba(196,24,52,.28); box-shadow: 0 16px 34px -20px rgba(150,20,40,.45); }
   @media (hover: hover) { html.ny-a .card:hover { border-color: rgba(196,24,52,.28); } }
   /* B: red-and-gold frame, red top band with a label, pine garland with baubles over the photo */
   html.ny-b .ny-snow, html.ny-b .ny-sprig { display: none; }
-  html.ny-b .ny-band { left: 0; right: 0; top: 0; height: 26px; padding: 0 10px; display: flex; align-items: center; gap: 5px;
+  html.ny-b .ny-band { left: 0; right: 0; top: 0; height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 5px;
     background: linear-gradient(180deg, #d42a3f 0%, #a8142a 100%); box-shadow: inset 0 -2px 0 #e3b341, 0 2px 6px rgba(120,10,30,.25);
-    color: #fff; font-family: var(--display); font-weight: 700; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
-  html.ny-b .ny-band svg { width: 12px; height: 12px; flex: none; }
-  html.ny-b .ny-garland { left: -6px; right: -6px; top: 16px; height: 44px; background: url(/img/ny/garland.svg) center top / auto 44px repeat-x; filter: drop-shadow(0 3px 3px rgba(20,30,20,.28)); }
+    color: #fff; font-family: var(--display); font-weight: 700; font-size: 12.5px; letter-spacing: .07em; text-transform: uppercase; text-shadow: 0 1px 1px rgba(80,0,10,.35); }
+  html.ny-b .ny-band svg { width: 13px; height: 13px; flex: none; }
+  html.ny-b .ny-garland { left: -6px; right: -6px; top: 18px; height: 60px; background: url(/img/ny/garland.svg) center top / auto 60px repeat-x; filter: drop-shadow(0 3px 3px rgba(20,30,20,.28)); }
   html.ny-b .card-body::before { background: linear-gradient(180deg, #fffaf0 0%, #fff 60%); }
   html.ny-b .card.festive { border-color: #e3b341; box-shadow: 0 0 0 1.5px #e3b341, 0 16px 34px -20px rgba(150,20,40,.5); }
   @media (hover: hover) { html.ny-b .card:hover { border-color: #e3b341; box-shadow: 0 0 0 1.5px #e3b341, 0 16px 34px -20px rgba(150,20,40,.5); } }
   /* keep the small badges clear of the decoration */
   .card.festive .badge-hit, .card.festive .badge-incart { top: 30px; transition: top .3s; }
   html.ny-a .card.festive .badge-hit, html.ny-a .card.festive .badge-incart { right: auto; left: 10px; }
-  html.ny-b .card.festive .badge-disc, html.ny-b .card.festive .badge-hit, html.ny-b .card.festive .badge-incart { top: 58px; }
+  html.ny-b .card.festive .badge-disc, html.ny-b .card.festive .badge-hit, html.ny-b .card.festive .badge-incart { top: auto; bottom: 10px; }
   @media (prefers-reduced-motion: reduce) { .ny, .card-body::before { transition: none; } }
 
   /* ===== Big category tiles with 3D pictures ===== */
