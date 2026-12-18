@@ -776,8 +776,24 @@
   .ci-qty span { min-width: 24px; text-align: center; font-weight: 700; font-size: 13.5px; color: var(--ink); }
   .ci-rm { color: var(--ink-3); font-size: 12px; font-weight: 500; margin-top: 5px; }
   .ci-rm:hover { color: var(--hot); }
-  .cart-empty { text-align: center; padding: 60px 20px; color: var(--ink-3); }
-  .cart-empty .big { width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
+  .cart-empty { text-align: center; padding: 26px 6px 8px; color: var(--ink-3); }
+  .ce-art { width: 132px; height: 132px; margin: 0 auto 14px; display: block; }
+  .ce-t { font-family: var(--display); font-weight: 700; font-size: 19px; color: var(--ink); margin: 0 0 6px; letter-spacing: -.01em; }
+  .ce-d { font-size: 13.5px; line-height: 1.5; color: var(--ink-3); margin: 0 auto 18px; max-width: 270px; }
+  .ce-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 26px; border-radius: var(--r-pill); background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; box-shadow: var(--sh-brand); transition: .18s; }
+  .ce-go:hover { background: var(--brand-2); }
+  .ce-pop { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); text-align: left; }
+  .ce-pop h4 { font-size: 12px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+  .ce-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; cursor: pointer; }
+  .ce-item + .ce-item { border-top: 1px solid var(--line); }
+  .ce-item .ci-media { width: 56px; height: 56px; }
+  .ce-item-i { flex: 1; min-width: 0; }
+  .ce-item-n { font-weight: 600; font-size: 13.5px; color: var(--ink); margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ce-item-p { font-family: var(--display); font-weight: 700; font-size: 14.5px; color: var(--ink); }
+  .ce-item-p small { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+  .ce-add { width: 36px; height: 36px; flex: none; border-radius: 11px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; transition: .15s; }
+  .ce-add:hover { background: var(--brand); color: #fff; }
+  @media (max-width: 520px) { .drawer { width: 100%; max-width: 100%; border-left: 0; box-shadow: none; } }
   .drawer-foot { padding: 18px 22px 22px; border-top: 1px solid var(--line); }
   .cart-sum-line { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; color: var(--ink-3); padding: 3px 0; }
   .cart-sum-line b { color: var(--ink); font-weight: 600; }
@@ -1729,7 +1745,7 @@ window.thumbUrl = function (u, size) {
       why1_t: "Vositachisiz narx", why1_d: "To'g'ridan-to'g'ri Xitoy zavodlaridan.",
       why2_t: "Ochiq hisob-kitob", why2_d: "Kargo va xizmat haqi yashirilmaydi.",
       why3_t: "Ishonchli yetkazish", why3_d: "9–16 kunda eshigingizgacha.",
-      cart_title: "Savat", cart_empty: "Savat hozircha bo'sh",
+      cart_title: "Savat", cart_empty: "Savat hozircha bo'sh", cart_empty_d: "Yoqqan mahsulotni savatga qo'shing, u shu yerda saqlanadi.", cart_start: "Xaridni boshlash", cart_popular: "Ko'p sotilganlar",
       cart_total: "Jami", cart_checkout: "Rasmiylashtirish", added: "Qo'shildi",
       cart_weight: "Savat og'irligi", co_goods: "Mahsulotlar narxi",
       service_rule_a: "1 kg gacha —", service_rule_b: "1 kg dan ortiq — har kg uchun",
@@ -1858,7 +1874,7 @@ window.thumbUrl = function (u, size) {
       why1_t: "Цена без посредников", why1_d: "Напрямую с фабрик Китая.",
       why2_t: "Прозрачный расчёт", why2_d: "Карго и сервис не скрыты.",
       why3_t: "Надёжная доставка", why3_d: "9–16 дней до вашей двери.",
-      cart_title: "Корзина", cart_empty: "Корзина пока пуста",
+      cart_title: "Корзина", cart_empty: "Корзина пока пуста", cart_empty_d: "Добавьте понравившийся товар, он сохранится здесь.", cart_start: "Начать покупки", cart_popular: "Популярные",
       cart_total: "Итого", cart_checkout: "Оформить", added: "Добавлено",
       cart_weight: "Вес корзины", co_goods: "Стоимость товаров",
       service_rule_a: "до 1 кг —", service_rule_b: "свыше 1 кг — за каждый кг",
@@ -4506,7 +4522,27 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
 }
 
 /* ---------- Cart Drawer ---------- */
-function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout, cargoType, onCargoType }) {
+function CartEmptyArt() {
+  return (
+    <svg className="ce-art" viewBox="0 0 132 132" aria-hidden="true">
+      <defs>
+        <linearGradient id="ceBag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9B7BFF"/><stop offset="1" stopColor="#6A3FF0"/></linearGradient>
+      </defs>
+      <circle cx="66" cy="66" r="60" fill="rgba(123,79,255,.10)"/>
+      <circle cx="66" cy="66" r="44" fill="rgba(123,79,255,.10)"/>
+      <path d="M50 52v-6a16 16 0 0 1 32 0v6" fill="none" stroke="#6A3FF0" strokeWidth="5" strokeLinecap="round"/>
+      <path d="M38 52h56l-5 44a8 8 0 0 1-8 7H51a8 8 0 0 1-8-7z" fill="url(#ceBag)"/>
+      <path d="M52 74q14 10 28 0" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round"/>
+      <circle cx="54" cy="64" r="3.2" fill="#fff"/><circle cx="78" cy="64" r="3.2" fill="#fff"/>
+      <path d="M104 30l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#FFB020"/>
+      <path d="M26 88l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#9B7BFF"/>
+      <circle cx="30" cy="40" r="3" fill="#FFB020" opacity=".8"/>
+    </svg>
+  );
+}
+
+function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout, cargoType, onCargoType, popular, onAdd, onOpen, onStart }) {
+  const pop = (popular || []).slice().sort((a, b) => (b.china_sold || b.sold || 0) - (a.china_sold || a.sold || 0)).slice(0, 4);
   const totals = D.cartTotals(items, cargoType);
   const count = items.reduce((s, it) => s + it.q, 0);
   return (
@@ -4520,8 +4556,25 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
         <div className="drawer-body">
           {items.length === 0 ? (
             <div className="cart-empty">
-              <div className="big"><Ico.cart style={{ width: 30, height: 30 }} /></div>
-              <p>{t.cart_empty}</p>
+              <CartEmptyArt />
+              <p className="ce-t">{t.cart_empty}</p>
+              <p className="ce-d">{t.cart_empty_d}</p>
+              <button className="ce-go" onClick={onStart}>{t.cart_start} <Ico.arrow style={{ width: 17, height: 17 }} /></button>
+              {pop.length > 0 && (
+                <div className="ce-pop">
+                  <h4>{t.cart_popular}</h4>
+                  {pop.map((p) => (
+                    <div className="ce-item" key={p.id} onClick={() => onOpen(p)}>
+                      <div className="ci-media"><Media p={p} label="" /></div>
+                      <div className="ce-item-i">
+                        <p className="ce-item-n">{p.name[lang]}</p>
+                        <span className="ce-item-p">{D.fmt(D.breakdown(p, cargoType).price)} <small>{t.unit}</small></span>
+                      </div>
+                      <button className="ce-add" aria-label={t.add} onClick={(e) => { e.stopPropagation(); onAdd(p); }}><Ico.plus style={{ width: 18, height: 18 }} /></button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : items.map((it) => {
             const b = D.breakdown(it.p, cargoType);
@@ -4845,7 +4898,11 @@ function App() {
 
       <CartDrawer open={cartOpen} items={cart} t={t} lang={lang}
         onClose={() => setCartOpen(false)} onQty={changeQty} onRemove={removeItem}
-        onCheckout={goCheckout} cargoType={cargoType} onCargoType={setCargoType} />
+        onCheckout={goCheckout} cargoType={cargoType} onCargoType={setCargoType}
+        popular={products}
+        onAdd={(p) => { if (p._hasVariants) { setCartOpen(false); openProduct(p); } else addToCart(p); }}
+        onOpen={(p) => { setCartOpen(false); openProduct(p); }}
+        onStart={() => { setCartOpen(false); goCatalog(); }} />
 
       <AuthModal open={authOpen} t={t} onClose={() => setAuthOpen(false)} onAuth={onAuth} />
       <MobileMenu open={menuOpen} t={t} lang={lang} setLang={setLang}
