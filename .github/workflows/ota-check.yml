@@ -1,0 +1,51 @@
+# Checks that an installed APK picks up the over-the-air update published on the site.
+name: OTA check
+on:
+  push:
+    branches: [mobile-app]
+    paths: ['.github/workflows/ota-check.yml']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Get the built APK and the published manifest
+        run: |
+          git clone -q --depth 1 -b mobile-ci-out https://github.com/${{ github.repository }}.git ci
+          ls -la ci
+          curl -sD headers.txt https://www.savatmarket.uz/ota/1.0.0/android/manifest.json -o manifest.json
+          cat headers.txt | grep -iE "^HTTP|expo-|content-type"
+          python3 -c "import json;m=json.load(open('manifest.json'));print('manifest id',m['id'],m['createdAt']);open('id.txt','w').write(m['id'])"
+          curl -s -o /dev/null -w "bundle %{http_code} %{size_download}\n" "https://www.savatmarket.uz$(python3 -c "import json;print(json.load(open('manifest.json'))['launchAsset']['url'])")"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r ci/Savat-universal.apk
+            adb logcat -c
+            adb shell monkey -p uz.savatmarket.app -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 40
+            adb shell am force-stop uz.savatmarket.app; sleep 3
+            adb shell monkey -p uz.savatmarket.app -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 25
+            adb logcat -d > logcat.txt || true
+            grep -iE "expo.updates|dev.expo.updates|ExpoUpdates" logcat.txt | grep -v "^$" | cut -c1-300 | tail -40 || true
+            echo "manifest id mentioned in log: $(grep -c "$(cat id.txt)" logcat.txt)"
+            adb exec-out screencap -p > second-launch.png
+            grep -E "FATAL|AndroidRuntime" logcat.txt | head -5 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ota-check
+          path: |
+            logcat.txt
+            second-launch.png
