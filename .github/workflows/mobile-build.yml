@@ -93,6 +93,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Use newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
       - run: npm ci
       - run: npx expo prebuild --platform ios
         env:
@@ -102,10 +108,15 @@ jobs:
           WS=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
           echo "SCHEME=$SCHEME" >> $GITHUB_ENV
-          set -o pipefail
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+          mkdir -p ../shots-ios
+          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO build | tail -40
+            CODE_SIGNING_ALLOWED=NO build > ../shots-ios/xcodebuild.log 2>&1; then
+            grep -nE "error:|Error:|fatal|failed" ../shots-ios/xcodebuild.log | head -60
+            grep -n -B3 -A25 "Build ExpoModulesJSI xcframework" ../shots-ios/xcodebuild.log | grep -v "^.*note:" | head -120
+            exit 1
+          fi
+          tail -5 ../shots-ios/xcodebuild.log
       - name: Run in simulator and take screenshots
         run: bash scripts/ci-ios-tour.sh "build/Build/Products/Release-iphonesimulator/$SCHEME.app" ../shots-ios
       - uses: actions/upload-artifact@v4

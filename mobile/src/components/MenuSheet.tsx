@@ -7,6 +7,7 @@ import { Icons } from '../lib/icons';
 import { C, F, R } from '../theme';
 import { useNav, TabName } from '../nav';
 import { useStore } from '../state/store';
+import { maskPhone } from './PhoneLoginForm';
 
 export function MenuSheet() {
   const { menuOpen, setMenuOpen, setTab, openLogin } = useNav();
@@ -48,7 +49,7 @@ export function MenuSheet() {
               <Txt weight="bold" numberOfLines={1} style={{ fontSize: 15 }}>
                 {user ? `${t.auth_hello}, ${String(user.name || '').split(' ')[0]}` : t.login}
               </Txt>
-              <Txt numberOfLines={1} style={{ color: C.ink2, fontSize: 13 }}>{user ? (user.phone || user.email) : t.auth_reg_tab}</Txt>
+              <Txt numberOfLines={1} style={{ color: C.ink2, fontSize: 13 }}>{user ? (user.phone ? maskPhone(user.phone) : user.email) : t.auth_reg_tab}</Txt>
             </View>
           </Pressable>
 
