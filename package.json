@@ -1,9 +1,15 @@
 {
   "private": true,
   "dependencies": {
+    "@tesseract.js-data/chi_sim": "1.0.0",
     "jpeg-js": "0.4.4",
     "sharp": "^0.34.5",
-    "tesseract.js": "7.0.0",
-    "@tesseract.js-data/chi_sim": "1.0.0"
+    "tesseract.js": "7.0.0"
+  },
+  "devDependencies": {
+    "@babel/standalone": "7.29.0",
+    "esbuild": "0.28.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }

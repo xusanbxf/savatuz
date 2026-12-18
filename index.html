@@ -52,12 +52,13 @@
   "openingHours": "Mo-Su 09:00-21:00"
 }
 </script>
+<link rel="preconnect" href="https://img.alicdn.com" crossorigin />
+<link rel="preload" href="/img/cat/gift.webp" as="image" type="image/webp" fetchpriority="high" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   /* ===== SAVAT.UZ — Premium Dark Design 2026 ===== */
-  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
   :root {
     /* Core palette — light theme */
@@ -1300,6 +1301,13 @@
 
   <script>
 /* ============ SAVAT.UZ — data, i18n, narx mantiqi ============ */
+// Small images: alicdn resizes for free when "_<w>x<h>q75.jpg_.webp" is added. Other URLs stay as they are.
+window.thumbUrl = function (u, size) {
+  if (!u || typeof u !== "string") return u;
+  if (!/^https?:\/\/[a-z0-9-]+\.alicdn\.com\//i.test(u)) return u;
+  if (u.indexOf("?") >= 0 || /_\d+x\d+[^/]*$/.test(u) || !/\.(jpe?g|png)$/i.test(u)) return u;
+  return u + "_" + size + "x" + size + "q75.jpg_.webp";
+};
 (function () {
   // ---- Supabase ulanish ----
   var SUPABASE_URL = "/api/sb";
@@ -2004,7 +2012,7 @@ function Media({ p, label }) {
   if (p.image_url) {
     return (
       <div className="ph" style={{ background: p.tile, padding: 0, overflow: "hidden" }}>
-        <img src={p.image_url} alt={p.name.uz} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img src={thumbUrl(p.image_url, 400)} alt={p.name.uz} loading="lazy" decoding="async" onError={(e) => { if (e.currentTarget.src !== p.image_url) e.currentTarget.src = p.image_url; }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       </div>
     );
   }
@@ -2274,7 +2282,7 @@ function PhotoSearch({ products, onSelect, lang }) {
                 return (
                   <div className="ps-item" key={p.id} onClick={() => { onSelect(p, hit); setRes(null); }}>
                     {wait ? <span className="skeleton" style={{ display: "block", aspectRatio: 1, borderRadius: 0 }} />
-                      : img ? <img src={img} alt="" /> : <span style={{ display: "block", aspectRatio: 1, background: p.tile || "#ede9ff" }} />}
+                      : img ? <img src={thumbUrl(img, 300)} alt="" onError={(e) => { if (e.currentTarget.src !== img) e.currentTarget.src = img; }} /> : <span style={{ display: "block", aspectRatio: 1, background: p.tile || "#ede9ff" }} />}
                     <div>{p.name[lang || "uz"]}</div>
                     <b>{fmt(bd(p).price)} {L.unit}</b>
                   </div>
@@ -2335,7 +2343,7 @@ function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
             return (
               <div className="sd-item" key={p.id} onMouseDown={(e) => { e.preventDefault(); onSelect(p); onSearch(""); setOpen(false); }}>
                 <div className="sd-img">
-                  {imgUrl ? <img src={imgUrl} alt={p.name[lang||"uz"]} onError={(e)=>{e.target.style.display="none";}} /> : <div style={{width:"100%",height:"100%",background:p.tile||"#ede9ff",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px"}}>{"🛒"}</div>}
+                  {imgUrl ? <img src={thumbUrl(imgUrl, 200)} alt={p.name[lang||"uz"]} loading="lazy" onError={(e)=>{ if (e.target.src !== imgUrl) e.target.src = imgUrl; else e.target.style.display="none";}} /> : <div style={{width:"100%",height:"100%",background:p.tile||"#ede9ff",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px"}}>{"🛒"}</div>}
                 </div>
                 <div className="sd-info">
                   <div className="sd-name">{p.name[lang||"uz"]}</div>
@@ -2384,7 +2392,9 @@ function Hero({ t, lang, product, list, onView, onAdd }) {
 
 /* ---- Hero showcase: the week's featured product ---- */
 function HeroSlideImg({ p, lang }) {
-  const imgs = (p.image_urls && p.image_urls.length) ? p.image_urls : (p.image_url ? [p.image_url] : []);
+  const orig = (p.image_urls && p.image_urls.length) ? p.image_urls : (p.image_url ? [p.image_url] : []);
+  const imgs = [];
+  orig.forEach((u) => { const t = thumbUrl(u, 600); if (t !== u) imgs.push(t); imgs.push(u); });
   const [i, setI] = useState(0);
   const src = imgs[i];
   return src
@@ -2429,7 +2439,7 @@ function BannerSlide({ p, k, t, lang }) {
           <h2 className="bn-h">{t.bonus_t}</h2>
           <span className="bn-btn">{t.bonus_btn}<I.arrow style={{ width: 17, height: 17 }} /></span>
         </div>
-        <div className="bn-pics bn-gift bn-gift-1"><img src="/img/cat/gift.webp" alt="" width="420" height="445" decoding="async" draggable={false} /></div>
+        <div className="bn-pics bn-gift bn-gift-1"><img src="/img/cat/gift.webp" alt="" width="420" height="445" fetchpriority="high" draggable={false} /></div>
       </div>
     );
   }
@@ -4062,7 +4072,7 @@ function ImageSwiper({ p, lang, onThumbChange, onImgSelect, selectedImg, imgRequ
                   onClick={() => goTo(i)}
                   style={{ border: isSelected ? "2.5px solid #12a150" : undefined, borderRadius: 10 }}
                 >
-                  <img src={url} alt={"" + (i+1)} draggable="false" />
+                  <img src={thumbUrl(url, 160)} alt={"" + (i+1)} draggable="false" loading="lazy" onError={(e) => { if (e.currentTarget.src !== url) e.currentTarget.src = url; }} />
                   {isSelected && (
                     <div style={{ position:"absolute", inset:0, background:"rgba(18,161,80,.18)", display:"flex", alignItems:"center", justifyContent:"center", borderRadius:8 }}>
                       <span style={{ color:"#12a150", fontSize:18, fontWeight:800 }}>✓</span>
@@ -4141,7 +4151,7 @@ function VariantPicker({ variants, selected, onSelect, productImages, avail, t }
                       title={v.value}
                     >
                       {imgSrc ? (
-                        <img src={imgSrc} alt={v.value} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        <img src={thumbUrl(imgSrc, 160)} alt={v.value} loading="lazy" onError={(e) => { if (e.currentTarget.src !== imgSrc) e.currentTarget.src = imgSrc; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                       ) : (
                         <div style={{ width: "100%", height: "100%", background: v.color_hex || "#ccc",
                           display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -4311,7 +4321,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
                 <div className="look-pick">
                   {pdImgs.map((url, i) => (
                     <button key={i} className={"look-opt" + (selImg === url ? " on" : "")} onClick={() => { setSelImg(url); setThumb(i); }} aria-label={"" + (i + 1)}>
-                      <img src={url} alt={"" + (i + 1)} />
+                      <img src={thumbUrl(url, 160)} alt={"" + (i + 1)} loading="lazy" onError={(e) => { if (e.currentTarget.src !== url) e.currentTarget.src = url; }} />
                       {selImg === url && <span className="look-ok">✓</span>}
                     </button>
                   ))}
