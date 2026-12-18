@@ -86,10 +86,10 @@ export function breakdown(p: Product | null | undefined, type: CargoType = 'avto
   const total = p.china + cargo + service;
   // Ko'rsatiladigan narx: mahsulot + avto kargo. Xizmat haqi — savatda, bir marta.
   const price = p.china + cargoFee(p.weight, 'avto');
-  const save = Math.max(0, p.market - price);
-  const pct = p.market > 0 ? Math.max(0, Math.round((save / p.market) * 100)) : 0;
+  // Husan (18.12), sayt bilan bir xil: taxminiy "O'zbek bozorida" narxi va −% chegirma ko'rsatilmaydi —
+  // faqat haqiqiy Savat narxi. Shuning uchun market/save/pct doim 0.
   return {
-    china: p.china, cargo, service, total, price, market: p.market, save, pct,
+    china: p.china, cargo, service, total, price, market: 0, save: 0, pct: 0,
     cargoAvto: cargoFee(p.weight, 'avto'), cargoAvia: cargoFee(p.weight, 'avia'),
   };
 }

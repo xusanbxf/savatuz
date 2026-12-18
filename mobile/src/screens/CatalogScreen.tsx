@@ -1,4 +1,4 @@
-/* Katalog — saytdagi Cats + Bestsellers: kategoriya, saralash (Tavsiya / Arzonroq / Qimmatroq / Chegirma katta),
+/* Katalog — saytdagi Cats + Bestsellers: kategoriya, saralash (Tavsiya / Arzonroq / Qimmatroq),
    20 tadan ko'rsatish va "Yana ko'rsatish". */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -15,7 +15,7 @@ import { C, R, shadowBrand } from '../theme';
 const PAD = 14;
 const GAP = 10;
 const PAGE_SIZE = 20;
-type Sort = 'rec' | 'cheap' | 'exp' | 'disc';
+type Sort = 'rec' | 'cheap' | 'exp';
 
 const ERR_TXT = {
   uz: { t: "Mahsulotlarni yuklab bo'lmadi", d: "Internetni tekshirib, qayta urinib ko'ring.", retry: "Qayta urinish" },
@@ -39,9 +39,7 @@ export default function CatalogScreen() {
     if (sort === 'rec') return list;
     return list.slice().sort((a, b) => {
       const A = breakdown(a), B = breakdown(b);
-      if (sort === 'cheap') return A.price - B.price;
-      if (sort === 'exp') return B.price - A.price;
-      return (B.pct || 0) - (A.pct || 0);
+      return sort === 'cheap' ? A.price - B.price : B.price - A.price;
     });
   }, [list, sort]);
   const shown = useMemo(() => sorted.slice(0, limit), [sorted, limit]);
@@ -62,7 +60,7 @@ export default function CatalogScreen() {
   const loading = productsLoading && !products.length;
   const failed = !productsLoading && productsError && !products.length;
   const E = ERR_TXT[lang] || ERR_TXT.uz;
-  const sorts: [Sort, string][] = [['rec', t.sort_rec], ['cheap', t.sort_cheap], ['exp', t.sort_exp], ['disc', t.sort_disc]];
+  const sorts: [Sort, string][] = [['rec', t.sort_rec], ['cheap', t.sort_cheap], ['exp', t.sort_exp]];
   const catLabel = (CATS.find((c) => c.id === cat) || CATS[0])[lang];
 
   const header = (
