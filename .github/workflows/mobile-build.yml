@@ -81,7 +81,7 @@ jobs:
           retention-days: 14
 
   ios-simulator:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 75
     defaults:
       run:
@@ -125,3 +125,29 @@ jobs:
           name: savat-ios-screens
           path: shots-ios
           retention-days: 14
+
+  # Natijalarni (APK, skrinshotlar) alohida "mobile-ci-out" shoxiga qo'yadi, chunki artefaktni
+  # yuklab olish har doim ham mumkin emas. Bu shox Vercel'da deploy qilinmaydi (vercel.json).
+  deliver:
+    needs: [android, android-emulator-check, ios-simulator]
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+      - name: Push results to mobile-ci-out branch
+        run: |
+          mkdir out && cd out
+          cp ../res/savat-android-apk/Savat.apk .
+          [ -d ../res/savat-android-screens ] && cp -r ../res/savat-android-screens android-shots || true
+          [ -d ../res/savat-ios-screens ] && cp -r ../res/savat-ios-screens ios-shots || true
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          echo "${{ github.sha }} android=${{ needs.android-emulator-check.result }} ios=${{ needs.ios-simulator.result }}" > BUILD.txt
+          git init -q -b mobile-ci-out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Mobile build results ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mobile-ci-out
