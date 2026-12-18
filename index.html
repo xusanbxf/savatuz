@@ -1082,6 +1082,47 @@
       display: flex; align-items: center; justify-content: center; padding: 0 3px;
     }
   }
+
+  /* ===== HERO v2 ===== */
+  .hero.hero-v-a { padding: 28px 0 36px; }
+  .hero-band { position: relative; border-radius: 32px; padding: 48px 52px; overflow: hidden; isolation: isolate; }
+  .hero-band .hero-grid { position: relative; z-index: 1; }
+  .hero-band .hero-left { max-width: 560px; }
+  .hero-band .hero-h1 { white-space: normal; font-size: 50px; line-height: 1.04; margin-bottom: 16px; }
+  .hero-band .hero-lead { max-width: 480px; margin-bottom: 24px; }
+  .hero-feats { list-style: none; padding: 0; margin: 0 0 30px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .hero-feats li { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 7px 14px 7px 7px; border-radius: 999px; }
+  .hf-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .hf-ic svg { width: 15px; height: 15px; }
+  .hero-band .hero-cta-row { margin-top: 0; }
+  @media (max-width: 980px) {
+    .hero-band { padding: 36px 32px; border-radius: 26px; }
+    .hero-band .hero-h1 { font-size: 38px; }
+  }
+  @media (max-width: 560px) {
+    .hero.hero-v-a { padding: 14px 0 22px; }
+    .hero-band { padding: 24px 18px 18px; border-radius: 22px; }
+    .hero-band .hero-h1 { font-size: 28px; line-height: 1.1; margin-bottom: 10px; }
+    .hero-band .hero-lead { font-size: 13.5px; margin-bottom: 16px; }
+    .hero-feats { gap: 6px; margin-bottom: 18px; }
+    .hero-feats li { font-size: 12px; padding: 5px 11px 5px 5px; }
+    .hf-ic { width: 22px; height: 22px; }
+    .hf-ic svg { width: 13px; height: 13px; }
+    .hero-band .hero-grid { gap: 20px; }
+  }
+
+  /* Variant A: light lilac band */
+  .hero-v-a .hero-band {
+    background:
+      radial-gradient(520px 320px at 92% 8%, rgba(255,184,107,.28), transparent 70%),
+      radial-gradient(620px 420px at 70% 110%, rgba(123,79,255,.22), transparent 70%),
+      linear-gradient(135deg, #f6f2ff 0%, #fbf8ff 55%, #fff6ec 100%);
+    border: 1px solid rgba(123,79,255,.12);
+  }
+  .hero-v-a .hero-h1 em { background: linear-gradient(90deg, #7B4FFF, #c2449c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero-v-a .hero-feats li { background: rgba(255,255,255,.85); border: 1px solid rgba(123,79,255,.12); color: var(--ink); box-shadow: 0 4px 14px -10px rgba(40,24,110,.4); }
+  .hero-v-a .hf-ic { background: var(--brand-soft); color: var(--brand); }
+  .hero-v-a .btn-ghost { background: #fff; }
 </style>
 </head>
 <body>
@@ -1377,7 +1418,7 @@
       hero_lead: "Vositachisiz. Har bir so'm ochiq: zavod narxi, kargo va xizmat haqi — hammasini ko'rasiz.",
       hero_save: "Tejaysiz",
       hero_cta: "Hoziroq buyurtma",
-      hero_secondary: "Narxni ko'rish",
+      hero_secondary: "Katalogni ko'rish",
       hero_ticker_t: "Vositachi yo'q",
       hero_ticker_d: "To'g'ridan-to'g'ri Xitoy zavodidan",
       not_found: "Hech narsa topilmadi",
@@ -1505,7 +1546,7 @@
       hero_lead: "Без посредников. Каждый сум прозрачен: цена завода, карго и сервис — вы видите всё.",
       hero_save: "Экономия",
       hero_cta: "Заказать сейчас",
-      hero_secondary: "Смотреть цену",
+      hero_secondary: "Смотреть каталог",
       hero_ticker_t: "Без посредников",
       hero_ticker_d: "Прямо с заводов Китая",
       not_found: "Ничего не найдено",
@@ -2122,28 +2163,30 @@ function Hero({ t, lang, product, list, onView, onAdd }) {
   const [idx, setIdx] = useState(0);
   useEffect(() => { if (idx >= items.length) setIdx(0); }, [items.length]);
   const cur = items[idx] || product;
+  const [h1a, h1b] = String(t.hero_title || "").split("\n").map((s) => s.trim());
   return (
-    <section className="hero">
-      <div className="wrap hero-grid">
-        <div className="hero-left up">
-          <span className="kicker"><span className="dot" />{t.hero_kicker}</span>
-          <h1 className="hero-h1">{t.hero_title}</h1>
-          <p className="hero-lead">{t.hero_lead}</p>
-          <div className="hero-ticker">
-            <div className="hero-ticker-num">0</div>
-            <div className="hero-ticker-label">
-              <strong>{t.hero_ticker_t}</strong>
-              {t.hero_ticker_d}
+    <section className="hero hero-v-a">
+      <div className="wrap">
+        <div className="hero-band">
+          <div className="hero-grid">
+            <div className="hero-left up">
+              <h1 className="hero-h1">{h1a}{h1b ? <><br /><em>{h1b}</em></> : null}</h1>
+              <p className="hero-lead">{t.hero_lead}</p>
+              <ul className="hero-feats">
+                <li><span className="hf-ic"><I.why_factory strokeWidth={1.8} /></span>{t.why1_t}</li>
+                <li><span className="hf-ic"><I.why_truck strokeWidth={1.8} /></span>{t.why3_d}</li>
+                <li><span className="hf-ic"><I.why_cash strokeWidth={1.8} /></span>{t.pay_cash}</li>
+              </ul>
+              <div className="hero-cta-row">
+                <button className="btn-primary" onClick={() => onView(cur)}>
+                  {t.hero_cta} <I.arrow style={{ width: 18, height: 18 }} />
+                </button>
+                <button className="btn-ghost" onClick={() => document.querySelector(".cats")?.scrollIntoView({ behavior: "smooth" })}>{t.hero_secondary}</button>
+              </div>
             </div>
-          </div>
-          <div className="hero-cta-row">
-            <button className="btn-primary" onClick={() => onView(cur)}>
-              {t.hero_cta} <I.arrow style={{ width: 18, height: 18 }} />
-            </button>
-            <button className="btn-ghost" onClick={() => onView(cur)}>{t.hero_secondary}</button>
+            <HeroShowcase t={t} lang={lang} items={items} idx={idx} setIdx={setIdx} onView={onView} />
           </div>
         </div>
-        <HeroShowcase t={t} lang={lang} items={items} idx={idx} setIdx={setIdx} onView={onView} />
       </div>
     </section>
   );
