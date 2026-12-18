@@ -86,6 +86,12 @@ function Cta({ label }: { label: string }) {
   );
 }
 
+const Sparkle = ({ size, style }: { size: number; style: any }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" style={style} pointerEvents="none">
+    <Path d="M12 1.5 13.6 10.4 22.5 12 13.6 13.6 12 22.5 10.4 13.6 1.5 12 10.4 10.4z" fill="#fff" />
+  </Svg>
+);
+
 const SmallFlake = () => (
   <Svg width={11} height={11} viewBox="0 0 24 24"><Path d={FLAKE} stroke="#fff" strokeWidth={2} strokeLinecap="round" fill="none" /></Svg>
 );
@@ -105,6 +111,8 @@ function SlideView({ s, k, w, onPress }: { s: Slide; k: number; w: number; onPre
         </View>
         <View style={st.pics}>
           <Image source={GIFT} style={st.gift} contentFit="contain" />
+          <Sparkle style={{ position: 'absolute', top: 6, left: 22 }} size={16} />
+          <Sparkle style={{ position: 'absolute', top: 0, right: 14 }} size={11} />
         </View>
       </>
     );
@@ -284,7 +292,7 @@ const st = StyleSheet.create({
     backgroundColor: '#fff',
   },
   pics: { width: 112, height: 112 },
-  gift: { width: 112, height: 112, transform: [{ rotate: '-3deg' }] },
+  gift: { position: 'absolute', width: 128, height: 128, left: -6, top: -8 },
   pic: { position: 'absolute', backgroundColor: '#fff', borderRadius: 14, padding: 3, shadowColor: '#000014', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   solo: { left: 4, top: 4, right: 4, bottom: 4, transform: [{ rotate: '3deg' }] },
   picImg: { flex: 1, borderRadius: 11, overflow: 'hidden' },

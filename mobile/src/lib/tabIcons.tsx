@@ -39,15 +39,24 @@ export const TabIcons = {
       <Path d="M9.9 9.4a2.15 2.15 0 0 1 4.2.6c0 1.45-2.1 1.7-2.1 3.1M12 15.6h.01" stroke={on ? '#fff' : color} strokeWidth={on ? 1.7 : W} strokeLinecap="round" strokeLinejoin="round" />
     </Frame>
   ),
+  // Savat: aravacha (Husan: sumka g'alati ko'rindi)
   cart: ({ size, color, on }: P) => (
     <Frame size={size}>
-      <Path d="M5.4 8.2h13.2l-.95 11.05A1.9 1.9 0 0 1 15.76 21H8.24a1.9 1.9 0 0 1-1.89-1.75z" fill={on ? color : 'none'} stroke={color} strokeWidth={W} strokeLinejoin="round" />
       {on ? (
         <>
-          <Path d="M9 8.2V7a3 3 0 0 1 6 0v1.2" stroke={color} strokeWidth={W} strokeLinecap="round" />
-          <Path d="M9.2 12a2.8 2.8 0 0 0 5.6 0" stroke="#fff" strokeWidth={W} strokeLinecap="round" />
+          <Path d="M5.3 7h15.2l-1.7 7.6a1.7 1.7 0 0 1-1.66 1.33H8.6a1.7 1.7 0 0 1-1.67-1.38z" fill={color} stroke={color} strokeWidth={W} strokeLinejoin="round" />
+          <Path d="M2.6 3.6h2.1l2.25 11.15" stroke={color} strokeWidth={W} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M9.6 10.4h6.6" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+          <Circle cx="9.2" cy="19.6" r="1.6" fill={color} stroke={color} strokeWidth={W} />
+          <Circle cx="17.3" cy="19.6" r="1.6" fill={color} stroke={color} strokeWidth={W} />
         </>
-      ) : <Path d="M9 10.6V6.9a3 3 0 0 1 6 0v3.7" stroke={color} strokeWidth={W} strokeLinecap="round" />}
+      ) : (
+        <>
+          <Path d="M2.6 3.6h2.1l2.23 11.02a1.7 1.7 0 0 0 1.67 1.38h8.54a1.7 1.7 0 0 0 1.66-1.33L20.5 7H5.3" stroke={color} strokeWidth={W} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx="9.2" cy="19.6" r="1.5" stroke={color} strokeWidth={W} />
+          <Circle cx="17.3" cy="19.6" r="1.5" stroke={color} strokeWidth={W} />
+        </>
+      )}
     </Frame>
   ),
   // Sarlavha (bosh sahifa): menyu va rasm bilan qidirish
