@@ -40,7 +40,6 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ results: out });
       return;
     }
-    if (q.candrev !== undefined) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.candrev(parseInt(q.candrev) || 0, Math.min(8, parseInt(q.n) || 6))); return; }
     if (q.hiddenrev) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.hiddenReview(parseInt(q.offset) || 0, Math.min(12, parseInt(q.n) || 6))); return; }
     if (q.gallery) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.gallery(parseInt(q.offset) || 0, Math.min(14, parseInt(q.n) || 10), !!q.d)); return; }
     if (q.coverfix) { res.status(200).json(await auto.coverfix(parseInt(q.offset) || 0, Math.min(10, parseInt(q.n) || 6))); return; }
