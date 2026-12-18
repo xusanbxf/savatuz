@@ -1310,18 +1310,22 @@
   /* C: pressed / mid-screen card turns deep red with falling snow; nothing over the photo */
   html.ny-c .ny-snow, html.ny-c .ny-band, html.ny-c .ny-sprig { display: none; }
   /* a thin border of small pine sprigs along every edge of the photo; the product stays uncovered */
-  html.ny-c .ny { inset: 0; height: auto; }
-  html.ny-c .ny-garland { inset: 0; filter: drop-shadow(0 1px 1.5px rgba(10,40,20,.3));
+  html.ny-c .ny-garland { display: none; }
+  /* one pine frame with baubles and snow round the whole card, photo and red part together */
+  html.ny-c .card::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+    filter: drop-shadow(0 1px 1.5px rgba(10,40,20,.3));
     background-image: url(/img/ny/pine-top.svg), url(/img/ny/pine-bottom.svg), url(/img/ny/pine-left.svg), url(/img/ny/pine-right.svg);
     background-size: 48px 16px, 48px 16px, 16px 48px, 16px 48px;
     background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
     background-position: 0 0, 0 100%, 0 0, 100% 0; }
+  html.ny-c .card.festive::after, html.ny-c .card:active::after { opacity: 1; }
+  @media (hover: hover) { html.ny-c .card:hover::after { opacity: 1; } }
   html.ny-c .card:active .ny { opacity: 1; }
   html.ny-c .card.festive .badge-disc { opacity: 0; }
   @media (hover: hover) { html.ny-c .card:hover .badge-disc { opacity: 0; } }
   html.ny-c .card-body { transition: color .3s; }
   html.ny-c .card-body::before { background: radial-gradient(120% 90% at 50% 0%, #e0203d 0%, #b40f28 55%, #8a0a1e 100%); }
-  html.ny-c .card-body::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease; pointer-events: none;
+  html.ny-c .card-body::after { display: none; content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease; pointer-events: none;
     background-image: url(/img/ny/edge-top.svg), url(/img/ny/edge-bottom.svg), url(/img/ny/edge-left.svg), url(/img/ny/edge-right.svg);
     background-size: 64px 24px, 64px 24px, 24px 64px, 24px 64px;
     background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
