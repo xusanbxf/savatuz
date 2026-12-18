@@ -1717,30 +1717,46 @@ const { breakdown, fmt } = window.SAVAT;
 
 // Mijozning amaldagi tokeni. Supabase tokeni 1 soatda eskiradi — refresh_token bilan yangilaymiz.
 // Buyurtmalar va chat faqat shu token bilan o'qiladi (baza har kimga faqat o'zinikini beradi).
+// Bir vaqtda bir nechta joy (buyurtmalar, chat, rasmiylashtirish) token so'rasa, yangilash bitta so'rov bilan bo'ladi:
+// bir xil refresh tokenni ikki marta yuborish sessiyani bekor qilib, mijozni qayta kod bilan kirishga majbur qilardi.
+let savatRefreshing = null;
+const savatReadUser = () => { try { return JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) { return null; } };
+async function savatRefresh(u) {
+  const sent = u.refresh;
+  const r = await fetch("/api/sb/auth/v1/token?grant_type=refresh_token", {
+    method: "POST",
+    headers: { "apikey": "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg", "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: sent })
+  });
+  if (!r.ok) {
+    // boshqa oyna shu orada tokenni yangilagan bo'lsa, o'shani olamiz (sessiya tirik)
+    const now = savatReadUser();
+    if (now && now.refresh && now.refresh !== sent && now.exp && Date.now() / 1000 < now.exp - 60) { window.savatTokenDead = false; return now.token; }
+    if (r.status >= 400 && r.status < 500) window.savatTokenDead = true;
+    return null;
+  }
+  const d = await r.json();
+  const cur = savatReadUser();
+  if (!cur || !cur.token) return null;            // shu orada "Chiqish" bosildi
+  window.savatTokenDead = false;
+  cur.token = d.access_token; cur.refresh = d.refresh_token || cur.refresh;
+  cur.exp = Math.floor(Date.now() / 1000) + (d.expires_in || 3600);
+  localStorage.setItem("savat_user", JSON.stringify(cur));
+  return cur.token;
+}
 window.savatToken = async function () {
-  let u = null;
-  try { u = JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) {}
+  const u = savatReadUser();
   if (!u || !u.token) return null;
   let exp = u.exp;
   if (!exp) { try { exp = JSON.parse(atob(u.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp; } catch (e) {} }
   if (exp && Date.now() / 1000 < exp - 60) { window.savatTokenDead = false; return u.token; }
-  if (!u.refresh) { window.savatTokenDead = true; return null; }   // eski kirish — qayta kirish kerak
-  try {
-    const r = await fetch("/api/sb/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { "apikey": "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg", "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: u.refresh })
-    });
-    // Server refresh tokenni rad etdi — sessiya tugagan (internet uzilishi bu yerga tushmaydi)
-    if (!r.ok) { if (r.status >= 400 && r.status < 500) window.savatTokenDead = true; return null; }
-    const d = await r.json();
-    window.savatTokenDead = false;
-    u.token = d.access_token; u.refresh = d.refresh_token || u.refresh;
-    u.exp = Math.floor(Date.now() / 1000) + (d.expires_in || 3600);
-    localStorage.setItem("savat_user", JSON.stringify(u));
-    return u.token;
-  } catch (e) { return null; }
+  if (!u.refresh) { window.savatTokenDead = true; return null; }   // eski kirish: qayta kirish kerak
+  if (!savatRefreshing) savatRefreshing = savatRefresh(u).catch(() => null).finally(() => { savatRefreshing = null; });
+  return savatRefreshing;
 };
+// Sayt ochilganda va qaytib kelganda token yangilab qo'yiladi: mijoz uzoq vaqt kirmasa ham sessiya tirik qoladi.
+setTimeout(() => { window.savatToken(); }, 1500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) window.savatToken(); });
 
 /* ---- placeholder media tile ---- */
 function Media({ p, label }) {
