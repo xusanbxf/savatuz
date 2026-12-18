@@ -25,5 +25,37 @@
       "source": "/api/sb/:path*",
       "destination": "/api/sb-proxy?path=:path*"
     }
+  ],
+  "headers": [
+    {
+      "source": "/ota/:rv/:platform/manifest.json",
+      "headers": [
+        {
+          "key": "expo-protocol-version",
+          "value": "1"
+        },
+        {
+          "key": "expo-sfv-version",
+          "value": "0"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    },
+    {
+      "source": "/ota/:rv/:platform/:id/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }
