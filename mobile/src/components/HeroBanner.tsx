@@ -7,7 +7,7 @@ import {
   useWindowDimensions, View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useStore } from '../state/store';
 import { useNav } from '../nav';
 import { breakdown, CATS, fmt, Product } from '../lib/pricing';
@@ -110,6 +110,17 @@ function SlideView({ s, k, w, onPress }: { s: Slide; k: number; w: number; onPre
           <Cta label={T.bonus_btn} />
         </View>
         <View style={st.pics}>
+          {/* Sovg'a orqasida iliq yorug'lik (saytdagi bn-gift-1) */}
+          <Svg width={150} height={150} style={{ position: 'absolute', left: -19, top: -19 }} pointerEvents="none">
+            <Defs>
+              <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor="#ffecc8" stopOpacity={0.55} />
+                <Stop offset="0.55" stopColor="#ffc8a0" stopOpacity={0.18} />
+                <Stop offset="1" stopColor="#ffc8a0" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={75} cy={75} r={75} fill="url(#glow)" />
+          </Svg>
           <Image source={GIFT} style={st.gift} contentFit="contain" />
           <Sparkle style={{ position: 'absolute', top: 6, left: 22 }} size={16} />
           <Sparkle style={{ position: 'absolute', top: 0, right: 14 }} size={11} />
