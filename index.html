@@ -1380,7 +1380,7 @@
   <script>
 /* ============ SAVAT.UZ — data, i18n, narx mantiqi ============ */
 // Small images: alicdn resizes for free when "_<w>x<h>q75.jpg_.webp" is added. Other URLs stay as they are.
-document.documentElement.classList.add("ny-" + ((location.search.match(/[?&]ny=([abc])/) || [])[1] || "c"));
+document.documentElement.classList.add("ny-c");
 window.thumbUrl = function (u, size) {
   if (!u || typeof u !== "string") return u;
   if (!/^https?:\/\/[a-z0-9-]+\.alicdn\.com\//i.test(u)) return u;
