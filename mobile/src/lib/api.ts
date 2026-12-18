@@ -71,7 +71,7 @@ export async function getToken(): Promise<string | null> {
       });
       if (!r.ok) {
         // refresh token yaroqsiz (masalan, boshqa qurilmada chiqib ketilgan) — qayta kirish kerak
-        if (r.status >= 400 && r.status < 500) { sessionExpired = true; await saveUser(null); }
+        if ([400, 401, 403, 404].includes(r.status)) { sessionExpired = true; await saveUser(null); }
         return null;
       }
       const d = await r.json();

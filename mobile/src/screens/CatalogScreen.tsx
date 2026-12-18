@@ -66,7 +66,6 @@ export default function CatalogScreen() {
   const header = (
     <View style={{ paddingTop: 14, paddingBottom: 12 }}>
       <Txt style={st.secTitle} numberOfLines={1}>{cat === 'all' ? t.best_title : catLabel}</Txt>
-      <Txt style={st.secSub}>{loading ? ' ' : list.length + ' ' + t.best_sub}</Txt>
       {list.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -PAD }}
           contentContainerStyle={{ paddingHorizontal: PAD, gap: 6 }} accessibilityLabel={t.sort_lbl}>
@@ -143,7 +142,7 @@ export default function CatalogScreen() {
           removeClippedSubviews
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} colors={[C.brand]} />}
           ListEmptyComponent={
-            <EmptyState icon={<SearchIcon size={30} color={C.brand} />} title={t.not_found} text={catLabel + ' — 0 ' + t.best_sub} />
+            <EmptyState icon={<SearchIcon size={30} color={C.brand} />} title={t.not_found} text={catLabel} />
           }
           ListFooterComponent={left > 0 ? (
             <Pressable style={({ pressed }) => [st.moreBtn, pressed && { backgroundColor: C.brand }]}

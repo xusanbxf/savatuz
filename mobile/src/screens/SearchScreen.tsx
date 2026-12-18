@@ -44,7 +44,6 @@ export default function SearchScreen({ initialQuery }: { initialQuery?: string }
   const header = q ? (
     <View style={{ paddingTop: 14, paddingBottom: 12 }}>
       <Txt style={st.secTitle} numberOfLines={2}>"{q}"</Txt>
-      {results.length ? <Txt style={st.secSub}>{t.search_results_prefix}{results.length}{t.search_results_suffix}</Txt> : null}
     </View>
   ) : null;
 

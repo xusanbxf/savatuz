@@ -47,6 +47,7 @@
     "plugins": [
       "expo-image",
       "expo-font",
+      "expo-updates",
       [
         "expo-splash-screen",
         {

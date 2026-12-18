@@ -39,7 +39,8 @@ jobs:
       - name: Compress native libraries inside the APK (smaller download)
         run: |
           sed -i '/^expo.useLegacyPackaging=/d' android/gradle.properties
-          echo 'expo.useLegacyPackaging=true' >> android/gradle.properties
+          printf '\nexpo.useLegacyPackaging=true\n' >> android/gradle.properties
+          tail -4 android/gradle.properties
       - name: Build release APK (all phones + emulator)
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
@@ -52,12 +53,21 @@ jobs:
       - run: |
           cp android/app/build/outputs/apk/release/app-release.apk ../out/Savat.apk
           ls -la ../out
+      - name: Over-the-air update files (same code as this APK)
+        run: |
+          npx expo export --platform android --output-dir ota-export
+          node scripts/make-ota.js android ota-export ../out-ota
       - uses: actions/upload-artifact@v4
         with:
           name: savat-android-apk
           path: |
             out/Savat.apk
             out/Savat-universal.apk
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: savat-ota-android
+          path: out-ota
           retention-days: 30
 
   android-emulator-check:
@@ -114,6 +124,19 @@ jobs:
       - run: npx expo prebuild --platform ios
         env:
           CI: 1
+          OTA_PLATFORM: ios
+      - name: Over-the-air update files (same code as this build)
+        env:
+          OTA_PLATFORM: ios
+        run: |
+          npx expo export --platform ios --output-dir ota-export
+          node scripts/make-ota.js ios ota-export ../out-ota
+          grep -A1 EXUpdatesURL ios/*/Supporting/Expo.plist || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: savat-ota-ios
+          path: out-ota
+          retention-days: 30
       - name: Build for iOS simulator (no signing)
         run: |
           WS=$(ls -d ios/*.xcworkspace | head -1)
@@ -166,6 +189,9 @@ jobs:
           mkdir out && cd out
           cp ../res/savat-android-apk/Savat.apk ../res/savat-android-apk/Savat-universal.apk .
           [ -f ../res/savat-ios-sim-app/Savat-iphone-simulator.zip ] && cp ../res/savat-ios-sim-app/Savat-iphone-simulator.zip . || true
+          mkdir -p ota
+          [ -d ../res/savat-ota-android/ota ] && cp -r ../res/savat-ota-android/ota/. ota/ || true
+          [ -d ../res/savat-ota-ios/ota ] && cp -r ../res/savat-ota-ios/ota/. ota/ || true
           [ -d ../res/savat-android-screens ] && cp -r ../res/savat-android-screens android-shots || true
           [ -d ../res/savat-ios-screens ] && cp -r ../res/savat-ios-screens ios-shots || true
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json

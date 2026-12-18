@@ -169,7 +169,6 @@ export default function HomeScreen() {
             <View style={st.secHead}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt style={st.secTitle} numberOfLines={1}>{t.best_title}</Txt>
-                <Txt style={st.secSub}>{products.length} {t.best_sub}</Txt>
               </View>
               <Pressable onPress={() => setTab('catalog', { cat: 'all' })} hitSlop={8} style={st.seeAll} accessibilityRole="link">
                 <Txt weight="bold" style={{ color: C.brand, fontSize: 13.5 }}>{CATS[0][lang]}</Txt>
@@ -187,7 +186,7 @@ export default function HomeScreen() {
                 onPress={() => setTab('catalog', { cat: 'all' })} accessibilityRole="button">
                 {({ pressed }) => (
                   <Txt weight="bold" style={{ color: pressed ? '#fff' : C.brand, fontSize: 14.5 }}>
-                    {t.more_btn} <Txt weight="medium" style={{ color: pressed ? '#fff' : C.brand, opacity: 0.8, fontSize: 14 }}>· {products.length - rec.length} {t.more_left}</Txt>
+                    {t.more_btn}
                   </Txt>
                 )}
               </Pressable>
