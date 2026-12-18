@@ -41,7 +41,7 @@
 
   .info { display: flex; flex-direction: column; gap: 16px; }
   .cat-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: var(--r-pill); text-transform: uppercase; letter-spacing: .04em; width: fit-content; }
-  .name { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.2; letter-spacing: -.02em; }
+  .name { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .sub { color: var(--ink-3); font-size: 14px; line-height: 1.6; }
 
   .price-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
@@ -188,6 +188,7 @@ function renderNotFound() {
 // Main
 var params = new URLSearchParams(window.location.search);
 var pid = params.get("p");
+if (pid && !/^\d+$/.test(pid)) pid = null;   // faqat raqamli id — so'rovga boshqa narsa qo'shilmasin
 
 if (!pid) {
   renderNotFound();
@@ -203,7 +204,8 @@ if (!pid) {
     }
   }).catch(function(){});
   Promise.all([
-    fetch(SB+"/rest/v1/products?id=eq."+pid+"&select=*", {
+    // Yashirilgan mahsulot bu sahifada ham ko'rinmasin (bosh sahifa uni ochmaydi — mijoz bosh sahifaga tushib qolardi)
+    fetch(SB+"/rest/v1/products?id=eq."+pid+"&select=*&or=(hidden.is.null,hidden.is.false)", {
       headers: { "apikey": KEY, "Authorization": "Bearer "+KEY }
     }).then(function(r){ return r.json(); }),
     fetch(SB+"/rest/v1/product_variants?product_id=eq."+pid+"&order=id", {
@@ -212,7 +214,7 @@ if (!pid) {
     setP
   ]).then(function(res) {
     var rows = res[0];
-    var variants = res[1] || [];
+    var variants = Array.isArray(res[1]) ? res[1] : [];
     if (!Array.isArray(rows) || rows.length === 0) { renderNotFound(); return; }
     renderProduct(rows[0], variants);
   }).catch(function() { renderNotFound(); });

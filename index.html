@@ -25,15 +25,15 @@
 <meta property="og:url" content="https://www.savatmarket.uz/" />
 <meta property="og:title" content="SAVAT.UZ — Xitoydan to'g'ridan-to'g'ri" />
 <meta property="og:description" content="Xitoy zavodlaridan to'g'ridan-to'g'ri buyurtma. Bozordan 3-5 marta arzon. Kargo va xizmat haqi ochiq narxda." />
-<meta property="og:image" content="https://www.savatmarket.uz/og-image.png" />
+<meta property="og:image" content="https://www.savatmarket.uz/apple-touch-icon.png" />
 <meta property="og:locale" content="uz_UZ" />
 <meta property="og:site_name" content="SAVAT.UZ" />
 
 <!-- Twitter Card -->
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="SAVAT.UZ — Xitoydan to'g'ridan-to'g'ri" />
 <meta name="twitter:description" content="Xitoy zavodlaridan to'g'ridan-to'g'ri buyurtma. Bozordan 3-5 marta arzon." />
-<meta name="twitter:image" content="https://www.savatmarket.uz/og-image.png" />
+<meta name="twitter:image" content="https://www.savatmarket.uz/apple-touch-icon.png" />
 
 <!-- JSON-LD Structured Data -->
 <script type="application/ld+json">
@@ -810,6 +810,17 @@
   }
   .toast.on { transform: translateX(-50%) translateY(0); opacity: 1; }
   .toast .ok { width: 20px; height: 20px; border-radius: 50%; background: var(--save); display: grid; place-items: center; }
+  /* Uzun so'z (model kodi, havola) tor ekranda sahifadan chiqib ketmasin */
+  .pd-title, .pd-sub, .ci-name, .mo-item span:first-child, .plf-sent-d { overflow-wrap: anywhere; }
+  /* Telefonda mahsulot sahifasi: footer pastki menyu + "Buyurtma" paneli ostida qolib ketmasin */
+  @media (max-width: 560px) { main:has(.pd-sticky) { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); } }
+  /* 360–400 px: narx + soni (−/+) + "Buyurtma berish" bir qatorga sig'sin */
+  @media (max-width: 400px) {
+    .pd-sticky { gap: 6px; padding: 10px; }
+    .pd-sticky-price b { font-size: 16px; }
+    .pd-sticky-order { padding: 0 12px; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .pd-sticky .stepper button { width: 26px; }
+  }
 
   /* Animations */
   @keyframes pop { 0%{transform:scale(.96)} 100%{transform:scale(1)} }
@@ -1438,6 +1449,18 @@
       auth_err_name: "Ismingizni kiriting", auth_err_phone: "To'g'ri raqam kiriting",
       auth_code_way: "Tasdiqlash kodi Telegram orqali keladi. Telegram bo'lmasa, SMS orqali keladi.",
       auth_code_check: "Kodni Telegram yoki SMS xabarlaringizdan tekshiring.",
+      plf_err_phone: "Telefon raqamni to'liq kiriting", plf_err_many: "Kod ko'p marta so'raldi. Birozdan keyin qayta urinib ko'ring.",
+      plf_err_fast: "Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.", plf_err_send: "Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.",
+      plf_err_short: "Kodni to'liq kiriting", plf_err_tries: "Urinishlar tugadi. Yangi kod so'rang.",
+      plf_err_bad: "Kod noto'g'ri yoki muddati o'tgan", plf_err_net: "Internet bilan aloqa yo'q. Qayta urinib ko'ring.",
+      plf_sent_a: "", plf_sent_b: " raqamiga kod yuborildi. Kod Telegram orqali keladi, Telegram bo'lmasa SMS orqali.",
+      plf_code_t: "Kodni kiriting", plf_code_lbl: "Tasdiqlash kodi", plf_checking: "Tekshirilmoqda...", plf_confirm: "Tasdiqlash",
+      plf_resend: "Kodni qayta yuborish", plf_change: "← Raqamni o'zgartirish", plf_optional: "(ixtiyoriy)",
+      plf_sending: "Yuborilmoqda...", plf_wait: "Qayta yuborish", plf_get: "Kod olish", sec: "s",
+      plf_same: "Kirish va ro'yxatdan o'tish bir xil: raqamingizga kelgan kodni kiritasiz.",
+      session_expired: "Sessiya tugadi. Raqamingizni qayta tasdiqlang.",
+      load_err_t: "Mahsulotlar yuklanmadi", load_err_d: "Internetni tekshirib, qayta urinib ko'ring.", retry: "Qayta urinish",
+      cat_empty: "Bu bo'limda hozircha mahsulot yo'q", chat_send_err: "Xabar yuborilmadi. Qayta urinib ko'ring.",
       // checkout
       checkout: "Rasmiylashtirish",
       co_login_req_t: "Raqamingizni tasdiqlang",
@@ -1548,6 +1571,18 @@
       auth_err_name: "Введите имя", auth_err_phone: "Введите верный номер",
       auth_code_way: "Код подтверждения придёт в Telegram. Если Telegram нет, придёт по SMS.",
       auth_code_check: "Проверьте Telegram или SMS.",
+      plf_err_phone: "Введите номер полностью", plf_err_many: "Код запрошен слишком много раз. Попробуйте позже.",
+      plf_err_fast: "Слишком часто. Попробуйте чуть позже.", plf_err_send: "Не удалось отправить код. Попробуйте чуть позже.",
+      plf_err_short: "Введите код полностью", plf_err_tries: "Попытки закончились. Запросите новый код.",
+      plf_err_bad: "Неверный или просроченный код", plf_err_net: "Нет связи с интернетом. Попробуйте ещё раз.",
+      plf_sent_a: "Код отправлен на номер ", plf_sent_b: ". Код придёт в Telegram, а если Telegram нет — по SMS.",
+      plf_code_t: "Введите код", plf_code_lbl: "Код подтверждения", plf_checking: "Проверяем...", plf_confirm: "Подтвердить",
+      plf_resend: "Отправить код повторно", plf_change: "← Изменить номер", plf_optional: "(необязательно)",
+      plf_sending: "Отправляем...", plf_wait: "Повторно через", plf_get: "Получить код", sec: "с",
+      plf_same: "Вход и регистрация одинаковы: введите код, пришедший на ваш номер.",
+      session_expired: "Сессия истекла. Подтвердите номер ещё раз.",
+      load_err_t: "Не удалось загрузить товары", load_err_d: "Проверьте интернет и попробуйте снова.", retry: "Повторить",
+      cat_empty: "В этом разделе пока нет товаров", chat_send_err: "Сообщение не отправлено. Попробуйте ещё раз.",
       // checkout
       checkout: "Оформить заказ",
       co_login_req_t: "Подтвердите номер",
@@ -1677,16 +1712,18 @@ window.savatToken = async function () {
   if (!u || !u.token) return null;
   let exp = u.exp;
   if (!exp) { try { exp = JSON.parse(atob(u.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp; } catch (e) {} }
-  if (exp && Date.now() / 1000 < exp - 60) return u.token;
-  if (!u.refresh) return null;   // eski kirish — qayta kirish kerak
+  if (exp && Date.now() / 1000 < exp - 60) { window.savatTokenDead = false; return u.token; }
+  if (!u.refresh) { window.savatTokenDead = true; return null; }   // eski kirish — qayta kirish kerak
   try {
     const r = await fetch("/api/sb/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       headers: { "apikey": "sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg", "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: u.refresh })
     });
-    if (!r.ok) return null;
+    // Server refresh tokenni rad etdi — sessiya tugagan (internet uzilishi bu yerga tushmaydi)
+    if (!r.ok) { if (r.status >= 400 && r.status < 500) window.savatTokenDead = true; return null; }
     const d = await r.json();
+    window.savatTokenDead = false;
     u.token = d.access_token; u.refresh = d.refresh_token || u.refresh;
     u.exp = Math.floor(Date.now() / 1000) + (d.expires_in || 3600);
     localStorage.setItem("savat_user", JSON.stringify(u));
@@ -1759,7 +1796,7 @@ function Header({ t, lang, setLang, cartCount, onCart, onHome, user, onAccount, 
           </div>
           <button className="acct-btn" onClick={onAccount}>
             <I.user style={{ width: 18, height: 18 }} />
-            <span className="acct-label">{user ? user.name.split(" ")[0] : t.login}</span>
+            <span className="acct-label">{user ? (user.name && !/^\+?\d/.test(user.name) ? String(user.name).split(" ")[0] : t.account) : t.login}</span>
           </button>
           <button className="cart-btn" onClick={onCart}>
             <I.cart />
@@ -2276,13 +2313,16 @@ function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
 
 /* ---- Grid section ---- */
 const PAGE_SIZE = 20;
+// Mahsulotdan orqaga qaytganda saralash va "Yana ko'rsatish" soni yo'qolmasin
+const GRID_MEM = { sort: "rec", limit: PAGE_SIZE, sig: null };
 function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, query, onSearch, allProducts, onSelect }) {
-  const [sort, setSort] = useState("rec");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [sort, setSort] = useState(GRID_MEM.sort);
+  const [limit, setLimit] = useState(GRID_MEM.limit);
   const bdf = window.SAVAT.breakdown;
   // Kategoriya, qidiruv yoki saralash o'zgarsa — boshidan 20 ta
   const sig = products.length + "|" + (products[0] && products[0].id) + "|" + sort + "|" + query;
-  useEffect(() => { setLimit(PAGE_SIZE); }, [sig]);
+  useEffect(() => { if (GRID_MEM.sig !== null && GRID_MEM.sig !== sig) setLimit(PAGE_SIZE); GRID_MEM.sig = sig; }, [sig]);
+  useEffect(() => { GRID_MEM.sort = sort; GRID_MEM.limit = limit; }, [sort, limit]);
   const sorted = sort === "rec" ? products : products.slice().sort((a, b) => {
     const A = bdf(a), B = bdf(b);
     if (sort === "cheap") return A.price - B.price;
@@ -2321,7 +2361,7 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
           <div style={{ fontFamily:"var(--display)", fontWeight:800, fontSize:18, color:"var(--ink)", marginBottom:8 }}>
             {t.not_found}
           </div>
-          <div style={{ fontSize:14 }}>"{query}" {t.no_products_for_query}</div>
+          <div style={{ fontSize:14 }}>{query ? <>"{query}" {t.no_products_for_query}</> : t.cat_empty}</div>
         </div>
       ) : (
         <>
@@ -2512,42 +2552,48 @@ function PhoneLoginForm({ t, onAuth }) {
     const id = setTimeout(() => setCooldown(c => c - 1), 1000);
     return () => clearTimeout(id);
   }, [cooldown]);
+  // Javob JSON bo'lmasa (proksi xatosi) yoki internet uzilsa ham tugma "Yuborilmoqda..." da qotib qolmasin
   const sb = (path, body) => fetch(SB_URL + path, {
     method: "POST",
     headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
     body: JSON.stringify(body)
-  }).then(r => r.json().then(d => ({ ok: r.ok, d })));
+  }).then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d })))
+    .catch(() => ({ ok: false, d: null, net: true }));
   const phoneDigits = phone.replace(/\D/g, "");
 
   const doSendCode = async () => {
-    if (!phoneValid(phone)) { setErr("Telefon raqamni to'liq kiriting"); return; }
+    if (loading) return;
+    if (!phoneValid(phone)) { setErr(t.plf_err_phone); return; }
     if (cooldown > 0) return;
     const key = "savat_otp_" + phoneDigits;
     const sent = Number(sessionStorage.getItem(key) || 0);
-    if (sent >= OTP_MAX_SENDS) { setErr("Kod ko'p marta so'raldi. Birozdan keyin qayta urinib ko'ring."); return; }
+    if (sent >= OTP_MAX_SENDS) { setErr(t.plf_err_many); return; }
     setLoading(true); setErr("");
-    const { ok, d } = await sb("/auth/v1/otp", { phone: "+" + phoneDigits, create_user: true, data: name.trim() ? { name: name.trim() } : undefined });
+    const { ok, d, net } = await sb("/auth/v1/otp", { phone: "+" + phoneDigits, create_user: true, data: name.trim() ? { name: name.trim() } : undefined });
     setLoading(false);
     if (!ok) {
       const msg = (d && (d.msg || d.error_description || d.message)) || "";
-      if (/rate|too many|seconds/i.test(msg)) setErr("Juda tez so'raldi. Birozdan keyin qayta urinib ko'ring.");
-      else setErr(/O'zbekiston/.test(msg) ? msg : "Kodni yuborib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
+      if (net) setErr(t.plf_err_net);
+      else if (/rate|too many|seconds/i.test(msg)) setErr(t.plf_err_fast);
+      else setErr(/O'zbekiston/.test(msg) ? msg : t.plf_err_send);
       return;
     }
     sessionStorage.setItem(key, String(sent + 1));
     setCooldown(OTP_COOLDOWN); setTries(0); setOtp("");
     setStep("code");
-    setInfo(maskPhone(phoneDigits) + " raqamiga kod yuborildi. Kod Telegram orqali keladi, Telegram bo'lmasa SMS orqali.");
+    setInfo(maskPhone(phoneDigits));
   };
   const doVerifyPhone = async () => {
+    if (loading) return;   // Enter + tugma bir vaqtda bosilsa kod ikki marta tekshirilmasin
     const code = otp.replace(/\D/g, "");
-    if (code.length < 4) { setErr("Kodni to'liq kiriting"); return; }
-    if (tries >= OTP_MAX_TRIES) { setErr("Urinishlar tugadi. Yangi kod so'rang."); return; }
+    if (code.length < 4) { setErr(t.plf_err_short); return; }
+    if (tries >= OTP_MAX_TRIES) { setErr(t.plf_err_tries); return; }
     setLoading(true); setErr("");
     preludeConfirm(phoneDigits, code, SB_KEY);
-    const { ok, d } = await sb("/auth/v1/verify", { type: "sms", phone: "+" + phoneDigits, token: code });
+    const { ok, d, net } = await sb("/auth/v1/verify", { type: "sms", phone: "+" + phoneDigits, token: code });
     setLoading(false);
-    if (!ok) { setTries(n => n + 1); setErr("Kod noto'g'ri yoki muddati o'tgan"); return; }
+    if (net) { setErr(t.plf_err_net); return; }
+    if (!ok || !d || !d.access_token) { setTries(n => n + 1); setErr(t.plf_err_bad); return; }
     const uPhone = (d.user && d.user.phone) || phoneDigits;
     const finalName = d.user?.user_metadata?.name || name.trim() || maskPhone(uPhone);
     sessionStorage.removeItem("savat_otp_" + phoneDigits);
@@ -2560,13 +2606,13 @@ function PhoneLoginForm({ t, onAuth }) {
     <div className="plf">
       <div className="plf-sent">
         <div className="plf-sent-ic"><AC_I.chat style={{ width: 26, height: 26 }} /></div>
-        <div className="plf-sent-t">Kodni kiriting</div>
-        <div className="plf-sent-d">{info}</div>
+        <div className="plf-sent-t">{t.plf_code_t}</div>
+        <div className="plf-sent-d">{t.plf_sent_a}{info}{t.plf_sent_b}</div>
         <div className="plf-hint"><b>{t.auth_code_check}</b></div>
       </div>
       <div className="auth-fields">
         <label className="field">
-          <span>Tasdiqlash kodi</span>
+          <span>{t.plf_code_lbl}</span>
           <div className="field-in">
             <AC_I.lock style={{ width: 18, height: 18 }} />
             <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="123456"
@@ -2577,14 +2623,14 @@ function PhoneLoginForm({ t, onAuth }) {
         {err && <p className="field-err">{err}</p>}
       </div>
       <button className="auth-submit" onClick={doVerifyPhone} disabled={loading}>
-        {loading ? "Tekshirilmoqda..." : "Tasdiqlash"} {!loading && <AC_I.arrow style={{ width: 18, height: 18 }} />}
+        {loading ? t.plf_checking : t.plf_confirm} {!loading && <AC_I.arrow style={{ width: 18, height: 18 }} />}
       </button>
       <p className="auth-note" style={{ cursor: cooldown > 0 ? "default" : "pointer", color: cooldown > 0 ? "var(--ink-3)" : "var(--brand)" }}
         onClick={() => { if (cooldown <= 0) doSendCode(); }}>
-        {cooldown > 0 ? "Kodni qayta yuborish: " + cooldown + " s" : "Kodni qayta yuborish"}
+        {cooldown > 0 ? t.plf_resend + ": " + cooldown + " " + t.sec : t.plf_resend}
       </p>
       <p className="auth-note" style={{ cursor: "pointer", color: "var(--brand)" }}
-        onClick={() => { setStep("phone"); setErr(""); }}>← Raqamni o'zgartirish</p>
+        onClick={() => { setStep("phone"); setErr(""); }}>{t.plf_change}</p>
     </div>
   );
 
@@ -2600,7 +2646,7 @@ function PhoneLoginForm({ t, onAuth }) {
           </div>
         </label>
         <label className="field">
-          <span>{t.auth_name} <span style={{ color: "var(--ink-3)", fontWeight: 500 }}>(ixtiyoriy)</span></span>
+          <span>{t.auth_name} <span style={{ color: "var(--ink-3)", fontWeight: 500 }}>{t.plf_optional}</span></span>
           <div className="field-in">
             <AC_I.user style={{ width: 18, height: 18 }} />
             <input value={name} onChange={e => setName(e.target.value)} placeholder={t.auth_name} />
@@ -2609,10 +2655,10 @@ function PhoneLoginForm({ t, onAuth }) {
         {err && <p className="field-err">{err}</p>}
       </div>
       <button className="auth-submit" onClick={doSendCode} disabled={loading || cooldown > 0}>
-        {loading ? "Yuborilmoqda..." : cooldown > 0 ? "Qayta yuborish " + cooldown + " s" : "Kod olish"} {!loading && !cooldown && <AC_I.arrow style={{ width: 18, height: 18 }} />}
+        {loading ? t.plf_sending : cooldown > 0 ? t.plf_wait + " " + cooldown + " " + t.sec : t.plf_get} {!loading && !cooldown && <AC_I.arrow style={{ width: 18, height: 18 }} />}
       </button>
       <p className="plf-hint">{t.auth_code_way}</p>
-      <p className="auth-note">Kirish va ro'yxatdan o'tish bir xil: raqamingizga kelgan kodni kiritasiz. {t.auth_note}</p>
+      <p className="auth-note">{t.plf_same} {t.auth_note}</p>
     </div>
   );
 }
@@ -2942,13 +2988,13 @@ function MobileMenu({ open, t, lang, setLang, onClose, onHome, user, onAccount, 
         <div className="mm-acct" onClick={() => { onClose(); onAccount(); }}>
           <div className="mm-acct-ic"><AC_I.user style={{ width: 20, height: 20 }} /></div>
           <div>
-            <div className="mm-acct-name">{user ? `${t.auth_hello}, ${user.name.split(" ")[0]}` : t.login}</div>
+            <div className="mm-acct-name">{user ? (user.name && !/^\+?\d/.test(user.name) ? `${t.auth_hello}, ${String(user.name).split(" ")[0]}` : t.account) : t.login}</div>
             <div className="mm-acct-sub">{user ? (user.phone || user.email) : t.auth_reg_tab}</div>
           </div>
         </div>
         <nav className="mm-nav">
           <button onClick={() => { onClose(); onHome(); }}>{t.nav_home}</button>
-          <button onClick={() => { onClose(); onCatalog && onCatalog(); onHome(); }}>{t.nav_catalog}</button>
+          <button onClick={() => { onClose(); if (onCatalog) onCatalog(); else onHome(); }}>{t.nav_catalog}</button>
           <button onClick={() => { onClose(); onMyOrders(); }}>{t.nav_track}</button>
           <button onClick={() => { onClose(); onHelp(); }}>{t.nav_help}</button>
         </nav>
@@ -3002,6 +3048,7 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onLogi
   const [pay, setPay] = useState("cash");
   const [err, setErr] = useState(false);
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);   // ikki marta tez bosilsa ham bitta buyurtma (state yangilanishini kutmaydi)
   const [sendErr, setSendErr] = useState(false);
 
   useEffect(() => {
@@ -3043,10 +3090,11 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onLogi
       // price = mahsulot + kargo (xizmat haqi butun buyurtmaga alohida qo'shiladi)
       return { id: it.p.id, name_uz: it.p.name.uz, name_ru: it.p.name.ru, qty: it.q, price: b.price, variant: it.variant || "", image_url: it.selectedImg || imgs[0] || null };
     });
-    if (sending) return;
+    if (sending || sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true); setSendErr(false);
     Promise.resolve(onPlace({ num, total, count, items: orderItems, region, city, address, phone, comment, pay, cargo_type: cargoType }))
-      .then((ok) => { if (!ok) { setSending(false); setSendErr(true); } });
+      .then((ok) => { if (ok === "auth") { sendingRef.current = false; setSending(false); return; } if (!ok) { sendingRef.current = false; setSending(false); setSendErr(true); } });
   };
 
   return (
@@ -3196,7 +3244,7 @@ function OrderSuccess({ order, t, onHome }) {
   );
 }
 
-function MyOrders({ user, t, lang, onHome, onAuth }) {
+function MyOrders({ user, t, lang, onHome, onAuth, onExpired }) {
   const [orders, setOrders] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const SB_URL = "/api/sb";
@@ -3209,7 +3257,7 @@ function MyOrders({ user, t, lang, onHome, onAuth }) {
     if (!user || !user.email) { setLoading(false); return; }
     setLoading(true);
     window.savatToken().then(tk => {
-      if (!tk) { setOrders([]); setLoading(false); return; }
+      if (!tk) { setOrders([]); setLoading(false); if (window.savatTokenDead && onExpired) onExpired(); return; }
       return fetch(SB_URL + "/rest/v1/orders?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.desc", {
         headers: { "apikey": SB_KEY, "Authorization": "Bearer " + tk }
       }).then(r => r.json()).then(data => { setOrders(Array.isArray(data) ? data : []); setLoading(false); });
@@ -3252,13 +3300,13 @@ function MyOrders({ user, t, lang, onHome, onAuth }) {
               <div className="mo-items">
                 {(o.items || []).map((it, i) => (
                   <div className="mo-item" key={i}>
-                    <span>{it.qty}× {(lang === "ru" ? it.name_ru : it.name_uz) || it.name_uz || it.name_ru}</span>
-                    <span>{Math.round(it.price * it.qty).toLocaleString()} {t.unit}</span>
+                    <span>{it.qty}× {(lang === "ru" ? it.name_ru : it.name_uz) || it.name_uz || it.name_ru}{it.variant ? " · " + it.variant : ""}</span>
+                    <span>{AC_D.fmt((Number(it.price) || 0) * (Number(it.qty) || 0))} {t.unit}</span>
                   </div>
                 ))}
               </div>
               <div className="mo-bot">
-                <span className="mo-total">{Math.round(o.total).toLocaleString()} <small>{t.unit}</small></span>
+                <span className="mo-total">{AC_D.fmt(Number(o.total) || 0)} <small>{t.unit}</small></span>
                 <span className={"mo-st mo-st-" + (STATUS_TONE[o.status] || "new")}>{STATUS_LABELS[o.status] || o.status}</span>
               </div>
             </div>
@@ -3269,8 +3317,9 @@ function MyOrders({ user, t, lang, onHome, onAuth }) {
   );
 }
 
-function HelpPage({ t, onHome, user, onLogin }) {
+function HelpPage({ t, onHome, user, onLogin, onExpired }) {
   const [chatOpen, setChatOpen] = React.useState(false);
+  const [chatErr, setChatErr] = React.useState(false);
   const [messages, setMessages] = React.useState([]);
   const [msg, setMsg] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -3287,9 +3336,12 @@ function HelpPage({ t, onHome, user, onLogin }) {
 
   const fetchMessages = React.useCallback(() => {
     if (!user) return;
-    window.savatToken().then(tk => tk && fetch(SB_URL + "/rest/v1/chats?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.asc", {
-      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + tk }
-    })).then(r => r ? r.json() : []).then(data => {
+    window.savatToken().then(tk => {
+      if (!tk && window.savatTokenDead && onExpired) { onExpired(); return null; }
+      return tk && fetch(SB_URL + "/rest/v1/chats?user_email=eq." + encodeURIComponent(user.email) + "&order=created_at.asc", {
+        headers: { "apikey": SB_KEY, "Authorization": "Bearer " + tk }
+      });
+    }).then(r => r ? r.json() : []).then(data => {
       const msgs = Array.isArray(data) ? data : [];
       if (!msgs.length) return;
       const maxId = msgs[msgs.length - 1].id;
@@ -3304,8 +3356,11 @@ function HelpPage({ t, onHome, user, onLogin }) {
         lastIdRef.current = maxId;
         setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
       }
-    });
+    }).catch(() => {});
   }, [user, chatOpen]);
+
+  // Boshqa raqam bilan kirilsa, oldingi mijozning xabarlari ko'rinib qolmasin
+  useEffect(() => { lastIdRef.current = 0; setMessages([]); setUnread(0); }, [user && user.email]);
 
   useEffect(() => {
     if (!user) return;
@@ -3326,13 +3381,21 @@ function HelpPage({ t, onHome, user, onLogin }) {
     setSending(true);
     const text = msg.trim();
     setMsg("");
-    const tk = await window.savatToken();
-    await fetch(SB_URL + "/rest/v1/chats", {
-      method: "POST",
-      headers: { "apikey": SB_KEY, "Authorization": "Bearer " + (tk || SB_KEY), "Content-Type": "application/json", "Prefer": "return=minimal" },
-      body: JSON.stringify({ user_email: user.email, sender: "user", message: text })
-    });
+    let ok = false;
+    try {
+      const tk = await window.savatToken();
+      if (!tk && window.savatTokenDead) { setMsg(text); setSending(false); if (onExpired) onExpired(); return; }
+      const r = await fetch(SB_URL + "/rest/v1/chats", {
+        method: "POST",
+        headers: { "apikey": SB_KEY, "Authorization": "Bearer " + (tk || SB_KEY), "Content-Type": "application/json", "Prefer": "return=minimal" },
+        body: JSON.stringify({ user_email: user.email, sender: "user", message: text })
+      });
+      ok = r.ok;
+    } catch (e) {}
     setSending(false);
+    // Yuborilmasa matn yo'qolmasin: qutiga qaytaramiz va aytamiz
+    if (!ok) { setMsg(text); setChatErr(true); return; }
+    setChatErr(false);
     fetchMessages();
   };
 
@@ -3378,8 +3441,8 @@ function HelpPage({ t, onHome, user, onLogin }) {
         </button>
       )}
 
-      {chatOpen && (
-        <div style={{ position: "fixed", bottom: 80, right: 16, width: "calc(100% - 32px)", maxWidth: 420, height: 500, background: "#fff", borderRadius: 20, boxShadow: "0 8px 40px rgba(0,0,0,.18)", display: "flex", flexDirection: "column", overflow: "hidden", zIndex: 100 }}>
+      {chatOpen && user && (
+        <div style={{ position: "fixed", bottom: 80, right: 16, width: "calc(100% - 32px)", maxWidth: 420, height: 500, maxHeight: "calc(100vh - 100px)", background: "#fff", borderRadius: 20, boxShadow: "0 8px 40px rgba(0,0,0,.18)", display: "flex", flexDirection: "column", overflow: "hidden", zIndex: 100 }}>
           <div style={{ background: "linear-gradient(135deg,#5b21b6,#7c3aed)", padding: "14px 16px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
             <div style={{ width: 36, height: 36, background: "rgba(255,255,255,.2)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}><AC_I.basket style={{ width: 18, height: 18 }} /></div>
             <div style={{ flex: 1 }}>
@@ -3399,7 +3462,7 @@ function HelpPage({ t, onHome, user, onLogin }) {
               return (
                 <div key={i} style={{ display: "flex", justifyContent: isUser ? "flex-end" : "flex-start", alignItems: "flex-end", gap: 6 }}>
                   {!isUser && <div style={{ width: 26, height: 26, background: "linear-gradient(135deg,#5b21b6,#7c3aed)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }}><AC_I.basket style={{ width: 14, height: 14 }} /></div>}
-                  <div style={{ maxWidth: "75%", padding: "9px 13px", borderRadius: isUser ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isUser ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "#fff", color: isUser ? "#fff" : "#1b1430", fontSize: 14, lineHeight: 1.5, boxShadow: "0 1px 4px rgba(0,0,0,.07)" }}>
+                  <div style={{ maxWidth: "75%", padding: "9px 13px", borderRadius: isUser ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isUser ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "#fff", color: isUser ? "#fff" : "#1b1430", fontSize: 14, lineHeight: 1.5, boxShadow: "0 1px 4px rgba(0,0,0,.07)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                     {m.message}
                   </div>
                 </div>
@@ -3407,6 +3470,7 @@ function HelpPage({ t, onHome, user, onLogin }) {
             })}
             <div ref={bottomRef} />
           </div>
+          {chatErr && <div style={{ padding: "6px 12px 0", background: "#fff", color: "#e11d48", fontSize: 12.5, fontWeight: 600 }}>{t.chat_send_err}</div>}
           <div style={{ padding: "10px 12px", borderTop: "1px solid #ece8f4", display: "flex", gap: 8, background: "#fff", flexShrink: 0 }}>
             <input ref={inputRef} value={msg} onChange={e => setMsg(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); sendMsg(); } }}
@@ -3721,7 +3785,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
     fetch(SB + "/rest/v1/product_variants?product_id=eq." + p.id + "&order=id", {
       headers: { apikey: KEY }
     }).then(r => r.json()).then(rows => {
-      setVariants(rows || []);
+      setVariants(Array.isArray(rows) ? rows : []);
       if (Array.isArray(rows)) {
         // Oldindan tanlangan rang — asosiy rasmda ko'rinayotgan rang (yoki qidiruvda topilgan rasm rangi)
         const main = p._startImg || (p.image_urls && p.image_urls[0]) || p.image_url;
@@ -3733,7 +3797,9 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
 
   const types = [...new Set(variants.map(v => v.type))];
   const allSelected = types.length === 0 || types.every(tp => selVars[tp]);
-  const varLabel = Object.values(selVars).map(v => v.value).join(", ");
+  // Bir xil tanlov har doim bir xil yozilsin (avval o'lcham, keyin rang tanlansa ham "Qora, 42"), aks holda savatda ikki qator bo'lardi
+  const VAR_ORDER = ["color", "size", "model"];
+  const varLabel = Object.keys(selVars).sort((a, b) => ((VAR_ORDER.indexOf(a) + 1) || 9) - ((VAR_ORDER.indexOf(b) + 1) || 9)).map(k => selVars[k].value).join(", ");
   const qty = qtyFor(p.id, varLabel);
   const pdImgs = (p.image_urls && p.image_urls.length > 0) ? p.image_urls : (p.image_url ? [p.image_url] : []);
   // Rang tanlansa, rasm alohida so'ralmaydi — rangning o'z rasmi buyurtmaga yoziladi
@@ -3751,7 +3817,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const doAdd = (e) => { if (!canOrder) { askPick(); return; } onAdd(p, e, varLabel, orderImg); };
   const under = p.weight < 1;
 
-  const wLabel = p.weight < 1 ? Math.round(p.weight * 1000) + " g" : p.weight + " kg";
+  const wLabel = D.weightLabel(p.weight);
   const rows = [
     { ic: <Ico.factory />, lbl: t.pc_china, val: b.china },
     { ic: <Ico.truck />, lbl: t.cargo_avto + " · " + D.cargoDays("avto") + " " + t.cargo_days_suffix, val: b.cargoAvto },
@@ -3778,8 +3844,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
             {p.rating && <><span className="stars" style={{ fontSize: 15 }}>{"★".repeat(Math.round(p.rating))}</span><b>{p.rating}</b><span className="sep" /></>}
             {p.sold > 0 && <><span>{D.fmt(p.sold)} {t.sold}</span><span className="sep" /></>}
             {p.china_sold > 0 && <><span><b>{D.fmt(p.china_sold)}+</b> {t.china_sold}</span><span className="sep" /></>}
-            <span><b>{p.days}</b> {t.delivery_days}</span>
-            <span className="sep" />
+            {p.days ? <><span><b>{p.days}</b> {t.delivery_days}</span><span className="sep" /></> : null}
             <span>{t.weight}: <b>{wLabel}</b></span>
           </div>
 
@@ -3928,7 +3993,7 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
 
 /* ---------- App ---------- */
 function App() {
-  const [lang, setLang] = useState(() => localStorage.getItem("savat_lang") || "uz");
+  const [lang, setLang] = useState(() => localStorage.getItem("savat_lang") === "ru" ? "ru" : "uz");
   const [view, setView] = useState(() => { var v = new URLSearchParams(window.location.search).get("v"); return (v === "help" || v === "myorders") ? v : "home"; }); // home | product | checkout | success | help | myorders
   const [current, setCurrent] = useState(null);
   const [cat, setCat] = useState("all");
@@ -3940,6 +4005,8 @@ function App() {
   const [toast, setToast] = useState(null);
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
+  const homeScroll = useRef(null);   // katalogdagi joy — mahsulotdan qaytganda tiklanadi
+  const backTo = useRef(null);       // rasmiylashtirishdan "Orqaga" qaysi mahsulotga qaytadi
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem("savat_user") || "null"); } catch (e) { return null; }
   });
@@ -3949,7 +4016,7 @@ function App() {
   const [query, setQuery] = useState("");
   const toastTimer = useRef(null);
 
-  const t = D.I18N[lang];
+  const t = D.I18N[lang] || D.I18N.uz;
   useEffect(() => { localStorage.setItem("savat_lang", lang); }, [lang]);
   useEffect(() => { localStorage.setItem("savat_cargo", cargoType); }, [cargoType]);
   useEffect(() => { localStorage.setItem("savat_cart", JSON.stringify(cart)); }, [cart]);
@@ -3963,6 +4030,11 @@ function App() {
       .then((rows) => {
         if (rows && rows.length) {
           setProducts(rows);
+          // Savat localStorage'da eski narx/rasm bilan saqlanadi. Yangi ma'lumot bilan almashtiramiz,
+          // saytdan olib tashlangan (o'chirilgan/yashirilgan) mahsulotlar savatdan chiqadi —
+          // aks holda savatdagi narx mahsulot sahifasidagidan farq qiladi.
+          setCart((c) => (Array.isArray(c) ? c : []).filter((it) => it && it.p && rows.some((r) => r.id === it.p.id))
+            .map((it) => Object.assign({}, it, { p: rows.find((r) => r.id === it.p.id) })));
           // URL ?p= ni global variable ga saqla
           var params = new URLSearchParams(window.location.search);
           var pid = params.get("p");
@@ -4018,7 +4090,7 @@ function App() {
   const removeItem = (id, variant) => { const v = variant || ""; setCart((c) => c.filter((it) => !(it.p.id === id && (it.variant || "") === v))); };
   const decItem = (id, variant) => { const v = variant || ""; setCart((c) => c.flatMap((it) => (it.p.id === id && (it.variant || "") === v) ? (it.q > 1 ? [{ ...it, q: it.q - 1 }] : []) : [it])); };
   const cartQty = (id, variant) => { const v = variant || ""; const it = cart.find((i) => i.p.id === id && (i.variant || "") === v); return it ? it.q : 0; };
-  const openProduct = (p, startImg) => { setCurrent(startImg ? Object.assign({}, p, { _startImg: startImg }) : p); setView("product"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", "?p="+p.id); };
+  const openProduct = (p, startImg) => { if (view === "home") homeScroll.current = window.scrollY; setCurrent(startImg ? Object.assign({}, p, { _startImg: startImg }) : p); setView("product"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", "?p="+p.id); };
 
   useEffect(() => {
     if (!productsLoading && window.__savatOpenProduct) {
@@ -4043,7 +4115,18 @@ function App() {
     if (window.location.search !== want) window.history.pushState({}, "", window.location.pathname + want);
   }, [view, productsLoading]);
 
-  const goHome = () => { setView("home"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", window.location.pathname); };
+  const goHome = () => { setView("home"); window.scrollTo({ top: 0 }); if (window.location.search) window.history.pushState({}, "", window.location.pathname); };
+  // Boshqa sahifaga o'tganda tepadan ochilsin (footer'dan bosilganda pastda qolib ketmasin)
+  const goView = (v) => { setView(v); window.scrollTo({ top: 0 }); };
+  const goCatalog = () => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({ behavior: "smooth" }), 60); };
+  // Mahsulotdan katalogga qaytish: oldingi joyiga (ko'rsatilgan mahsulotlar soni ham saqlanadi)
+  const backToList = () => {
+    const y = homeScroll.current;
+    if (y == null) { goHome(); return; }
+    setView("home");
+    if (window.location.search) window.history.pushState({}, "", window.location.pathname);
+    setTimeout(() => window.scrollTo({ top: y }), 30);
+  };
 
   // Browser back tugmasi bosilganda
   useEffect(() => {
@@ -4055,14 +4138,18 @@ function App() {
         var found = (productsRef.current || []).find(function(x){ return x.id === pid; });
         if (found) { setCurrent(found); setView("product"); window.scrollTo({ top: 0 }); return; }
       }
-      setView(v === "help" || v === "myorders" ? v : "home");
+      var next = v === "help" || v === "myorders" ? v : "home";
+      setView(next);
+      var y = next === "home" ? homeScroll.current : null;
       window.scrollTo({ top: 0 });
+      if (y) setTimeout(function(){ window.scrollTo({ top: y }); }, 30);
     };
     window.addEventListener("popstate", handler);
     return function() { window.removeEventListener("popstate", handler); };
   }, []);
   const goCheckout = () => {
     if (cart.length === 0) return;
+    backTo.current = view === "product" ? current : null;
     setCartOpen(false);
     setView("checkout");
     window.scrollTo({ top: 0 });
@@ -4072,7 +4159,9 @@ function App() {
   const onLogout = () => { setUser(null); };
   // Buyurtma bazaga haqiqatan yozilgandan keyingina "muvaffaqiyatli" ko'rsatiladi.
   // Xato bo'lsa savat saqlanib qoladi va mijozga qayta urinish aytiladi.
-  const placeOrder = (o) => {
+  const placeOrder = async (o) => {
+    // Sessiya tugagan bo'lsa buyurtma bazaga yozilmaydi — "internetni tekshiring" o'rniga qayta kirish formasi chiqadi
+    if (user && !(await window.savatToken()) && window.savatTokenDead) { setUser(null); showToast(t.session_expired); return "auth"; }
     return D.saveOrder({ ...o, user_email: user ? user.email : null })
       .then((r) => {
         if (!r.ok) return r.text().then((txt) => { throw new Error("HTTP " + r.status + " " + txt); });
@@ -4092,7 +4181,7 @@ function App() {
       <Header t={t} lang={lang} setLang={setLang} cartCount={cartCount}
         onCart={() => setCartOpen(true)} onHome={goHome}
         user={user} onAccount={onAccount} onMenu={() => setMenuOpen(true)}
-        onMyOrders={() => setView("myorders")} onHelp={() => setView("help")} onCatalog={() => { goHome(); document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}); }}
+        onMyOrders={() => goView("myorders")} onHelp={() => goView("help")} onCatalog={goCatalog}
         query={query} onSearch={(v) => { setQuery(v); if(view !== "home") setView("home"); }}
         products={products} onSelect={(p) => { setQuery(""); openProduct(p); }} />
       <MobileSearch t={t} query={query} lang={lang}
@@ -4101,7 +4190,7 @@ function App() {
 
       {view === "home" && (
         <main>
-          {featured ? <Hero t={t} lang={lang} product={featured} list={heroList} onView={openProduct} onAdd={addToCart} /> : (
+          {featured ? <Hero t={t} lang={lang} product={featured} list={heroList} onView={openProduct} onAdd={addToCart} /> : !productsLoading ? null : (
             <div className="wrap" style={{ minHeight: 320, padding: "32px 0" }}>
               <div className="hero-grid" style={{ alignItems: "stretch", minHeight: 240 }}>
                 <div>
@@ -4141,6 +4230,12 @@ function App() {
                 ))}
               </div>
             </div>
+          ) : !products.length ? (
+            <div className="wrap" style={{ textAlign: "center", padding: "48px 0", color: "var(--ink-3)" }}>
+              <div style={{ fontFamily: "var(--display)", fontWeight: 800, fontSize: 18, color: "var(--ink)", marginBottom: 8 }}>{t.load_err_t}</div>
+              <div style={{ fontSize: 14, marginBottom: 16 }}>{t.load_err_d}</div>
+              <button className="btn-primary" style={{ margin: "0 auto" }} onClick={() => window.location.reload()}>{t.retry}</button>
+            </div>
           ) : (
             <Bestsellers products={list} t={t} lang={lang} qtyFor={cartQty} query={query} onSearch={setQuery} allProducts={products} onSelect={openProduct}
               onView={openProduct}
@@ -4152,43 +4247,43 @@ function App() {
           )}
           <Why t={t} />
           <Reviews t={t} lang={lang} />
-          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
+          <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
       {view === "product" && (
         <main>
-          <ProductDetail key={current.id + "|" + (current._startImg || "")} p={current} t={t} lang={lang} qtyFor={cartQty} onBack={goHome}
-            onAdd={(p, e, v, imgUrl) => addToCart(p, e, v, imgUrl)} onOrder={(p, v, imgUrl) => { if (cartQty(p.id, v) === 0) addToCart(p, null, v, imgUrl); setCartOpen(false); setView("checkout"); window.scrollTo({ top: 0 }); }}
+          <ProductDetail key={current.id + "|" + (current._startImg || "")} p={current} t={t} lang={lang} qtyFor={cartQty} onBack={backToList}
+            onAdd={(p, e, v, imgUrl) => addToCart(p, e, v, imgUrl)} onOrder={(p, v, imgUrl) => { if (cartQty(p.id, v) === 0) addToCart(p, null, v, imgUrl); backTo.current = p; setCartOpen(false); setView("checkout"); window.scrollTo({ top: 0 }); }}
             onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />
-          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
+          <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
       {view === "checkout" && (
         <main>
           <Checkout items={cart} t={t} lang={lang} user={user}
-            onBack={() => (current ? openProduct(current) : goHome())}
+            onBack={() => (backTo.current ? openProduct(backTo.current) : goHome())}
             onPlace={placeOrder} onRequireAuth={() => setAuthOpen(true)} onLoginInline={onAuth}
             onRemove={removeItem} onQty={changeQty}
             cargoType={cargoType} onCargoType={setCargoType} />
-          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
+          <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
       {view === "success" && order && (
         <main>
           <OrderSuccess order={order} t={t} onHome={goHome} />
-          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
+          <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
       {view === "myorders" && (
         <main>
-          <MyOrders user={user} t={t} lang={lang} onHome={goHome} onAuth={onAuth} />
-          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
+          <MyOrders user={user} t={t} lang={lang} onHome={goHome} onAuth={onAuth} onExpired={() => setUser(null)} />
+          <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
       {view === "help" && (
         <main>
-          <HelpPage t={t} onHome={goHome} user={user} onLogin={() => setAuthOpen(true)} />
-          <Footer t={t} onHome={goHome} onCatalog={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 50); }} onHelp={() => setView("help")} onMyOrders={() => setView("myorders")} />
+          <HelpPage t={t} onHome={goHome} user={user} onLogin={() => setAuthOpen(true)} onExpired={() => setUser(null)} />
+          <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
 
@@ -4200,9 +4295,9 @@ function App() {
       <MobileMenu open={menuOpen} t={t} lang={lang} setLang={setLang}
         onClose={() => setMenuOpen(false)} onHome={goHome}
         user={user} onAccount={() => setAuthOpen(true)} onLogout={onLogout}
-        onMyOrders={() => setView("myorders")}
-        onHelp={() => { setMenuOpen(false); setView("help"); }}
-        onCatalog={() => { setMenuOpen(false); goHome(); }} />
+        onMyOrders={() => goView("myorders")}
+        onHelp={() => { setMenuOpen(false); goView("help"); }}
+        onCatalog={() => { setMenuOpen(false); goCatalog(); }} />
 
       {/* Bottom Navigation — faqat mobile */}
       <nav className="bottom-nav">
@@ -4210,7 +4305,7 @@ function App() {
           <Ico.home style={{ width: 22, height: 22 }} />
           <span>{t.nav_home}</span>
         </button>
-        <button onClick={() => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({behavior:"smooth"}), 100); }}>
+        <button onClick={goCatalog}>
           <Ico.grid style={{ width: 22, height: 22 }} />
           <span>{t.nav_catalog}</span>
         </button>

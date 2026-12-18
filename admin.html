@@ -451,6 +451,8 @@ function loadOrders() {
     return r.json();
   }).then(function(orders){
     var cont = document.getElementById("content");
+    if(!cont) return;
+    if(!Array.isArray(orders)){ cont.innerHTML='<div class="empty" style="color:#e11d48">⚠️ Buyurtmalar yuklanmadi'+(orders&&orders.message?': '+h(orders.message):'')+'</div>'; return; }
     if(!orders.length){ cont.innerHTML='<div class="empty">Hozircha buyurtmalar yo\'q</div>'; return; }
     cont.innerHTML = orders.map(function(o){
       var items = (o.items||[]).map(function(it){
@@ -489,7 +491,7 @@ function loadOrders() {
         '<div class="order-body">'+
           '<div class="items-list">'+items+'</div>'+
           '<div>'+
-            (o.user_email?'<div class="info-row"><b>Email:</b> '+h(o.user_email)+'</div>':'')+
+            (o.user_email?'<div class="info-row"><b>'+(/^\d+$/.test(o.user_email)?'Akkaunt (tel):':'Email:')+'</b> '+h(/^\d+$/.test(o.user_email)?'+'+o.user_email:o.user_email)+'</div>':'')+
             '<div class="info-row"><b>Tel:</b> '+h(o.phone||"—")+'</div>'+
             '<div class="info-row"><b>Hudud:</b> '+(REGIONS[o.region]||h(o.region||"—"))+'</div>'+
             '<div class="info-row"><b>Shahar:</b> '+h(o.city||"—")+'</div>'+
@@ -504,24 +506,39 @@ function loadOrders() {
               var goods = (o.items||[]).reduce(function(s,it){ return s + (it.price||0)*(it.qty||0); }, 0);
               var service = Math.round((o.total||0) - goods);
               if (service <= 0) return '';
-              return '<div class="info-row"><b>Mahsulotlar (kargo bilan):</b> '+fmt(goods)+' so\'m</div>'+
-                     '<div class="info-row"><b>Savat xizmati:</b> '+fmt(service)+' so\'m</div>';
+              // Avia tanlangan bo'lsa, farq ham shu yerga tushadi (avia farqi items narxida yo'q)
+              return '<div class="info-row"><b>Mahsulotlar (avto kargo bilan):</b> '+fmt(goods)+' so\'m</div>'+
+                     '<div class="info-row"><b>'+(o.cargo_type==="avia"?'Savat xizmati + avia farqi:':'Savat xizmati:')+'</b> '+fmt(service)+' so\'m</div>';
             })()+
           '</div>'+
         '</div>'+
       '</div>';
     }).join("");
     document.querySelectorAll("select.status").forEach(function(sel){
+      var prevVal = sel.value;
       sel.onchange = function(){
-        sel.className="status "+statusClass(sel.value);
+        var want = sel.value;
+        sel.className="status "+statusClass(want);
+        sel.disabled = true;
+        // Saqlanmasa (sessiya tugagan, internet yo'q) holat eskisiga qaytadi va admin ko'radi
         fetch(SB+"/rest/v1/orders?id=eq."+sel.getAttribute("data-id"),{
           method:"PATCH",
-          headers:{"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
-          body:JSON.stringify({status:sel.value})
+          headers:{"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=representation"},
+          body:JSON.stringify({status:want})
+        }).then(function(r){
+          if(!r.ok) throw new Error(String(r.status));
+          return r.json().then(function(rows){ if(!rows || !rows.length) throw new Error("ruxsat yo'q — qayta kiring"); });
+        }).then(function(){ prevVal = want; sel.disabled = false; })
+        .catch(function(e){
+          sel.value = prevVal; sel.className = "status "+statusClass(prevVal); sel.disabled = false;
+          alert("Holat saqlanmadi: " + e.message);
         });
       };
     });
-  }).catch(function(){});
+  }).catch(function(e){
+    var cont = document.getElementById("content");
+    if(cont && e) cont.innerHTML = '<div class="empty" style="color:#e11d48">⚠️ Buyurtmalar yuklanmadi. Internetni tekshirib, sahifani yangilang.</div>';
+  });
 }
 
 // "Rasm orqali qidirish" uchun: AI har mahsulotning 4 tagacha rasmiga qarab so'zlar yozadi (products.img_tags).
@@ -569,9 +586,14 @@ function loadProducts(highlightName) {
   var authToken = token;
   fetch(SB+"/rest/v1/products?select=*&order=id",{
     headers:{"apikey":KEY,"Authorization":"Bearer "+authToken}
-  }).then(function(r){ return r.json(); })
+  }).then(function(r){
+    if(r.status===401){ doLogout(); return Promise.reject(); }
+    return r.json();
+  })
   .then(function(products){
     var cont = document.getElementById("content");
+    if(!cont) return;
+    if(!Array.isArray(products)){ cont.innerHTML='<div class="empty" style="color:#e11d48">⚠️ Mahsulotlar yuklanmadi'+(products&&products.message?': '+h(products.message):'')+'</div>'; return; }
     cont.innerHTML =
       '<div class="add-btn-row">'+
         '<span>Jami: <b>'+products.length+'</b> ta mahsulot</span>'+
@@ -596,9 +618,10 @@ function loadProducts(highlightName) {
             imgHtml+
             '<div class="prod-name">'+h(p.name_uz)+(p.sku?' <span style="font-size:11px;font-weight:700;background:#f0e8ff;color:#6c2bd9;padding:2px 8px;border-radius:999px;vertical-align:middle">'+h(p.sku)+'</span>':'')+'</div>'+
             '<div class="prod-sub">'+h(p.sub_uz||"")+'</div>'+
-            '<div class="prod-prices">Xitoy: <b>'+fmt(p.china)+'</b> | Biz: <b>'+fmt(p.market)+'</b> so\'m | '+p.weight+' kg</div>'+
+            '<div class="prod-prices">Xitoy: <b>'+fmt(p.china)+'</b> | Bozor: <b>'+fmt(p.market)+'</b> so\'m | '+p.weight+' kg</div>'+
             '<div class="prod-actions">'+
               '<button class="btn btn-sm btn-ghost" onclick="editProduct(\''+encodeURIComponent(JSON.stringify(p)).replace(/'/g,'%27')+'\')">Tahrirlash</button>'+
+              '<button class="btn btn-sm btn-ghost" onclick="toggleHidden('+p.id+','+(p.hidden?'false':'true')+')">'+(p.hidden?'👁 Saytda ko\'rsatish':'🙈 Yashirish')+'</button>'+
               '<button class="btn btn-sm btn-danger" onclick="deleteProduct('+p.id+',\''+encodeURIComponent(p.name_uz||'').replace(/'/g,'%27')+'\')">O\'chirish</button>'+
             '</div>'+
           '</div>';
@@ -667,7 +690,23 @@ function loadProducts(highlightName) {
         });
       }, 200);
     }
+  }).catch(function(e){
+    var cont = document.getElementById("content");
+    if(cont && e) cont.innerHTML = '<div class="empty" style="color:#e11d48">⚠️ Mahsulotlar yuklanmadi. Internetni tekshirib, sahifani yangilang.</div>';
   });
+}
+
+// Saytdan yashirish / qaytarish (o'chirmasdan)
+function toggleHidden(id, hide) {
+  fetch(SB+"/rest/v1/products?id=eq."+id,{
+    method:"PATCH",
+    headers:{"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=representation"},
+    body: JSON.stringify({ hidden: hide })
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(r.status + " " + t.slice(0, 160)); });
+    return r.json().then(function(rows){ if(!rows || !rows.length) throw new Error("ruxsat yo'q — qayta kiring"); });
+  }).then(function(){ loadProducts(); })
+  .catch(function(e){ alert("Saqlanmadi: " + e.message); });
 }
 
 function editProduct(pEnc) {
@@ -716,9 +755,19 @@ function deleteProduct(id, name) {
 
 function openProductModal(p) {
   var isEdit = !!p;
-  var CARGO_PER_KG = 120000;
-  var SERVICE_UNDER = 20000;
-  var SERVICE_PER_KG = 15000;
+  // Saytdagi narx bilan bir xil: Xitoy narxi + avto kargo (Sozlamalardan). Xizmat haqi savatda bir marta olinadi.
+  var CARGO_PER_KG = SETTINGS_DEFAULTS.cargo_avto;
+  var SERVICE_UNDER = SETTINGS_DEFAULTS.service_under;
+  var SERVICE_PER_KG = SETTINGS_DEFAULTS.service_per_kg;
+  fetch(SB + "/rest/v1/settings?id=eq.1&select=cargo_avto,service_under,service_per_kg", { headers: { "apikey": KEY, "Authorization": "Bearer " + token } })
+    .then(function(r){ return r.json(); }).then(function(rows){
+      var st = Array.isArray(rows) && rows[0];
+      if(!st) return;
+      if(st.cargo_avto > 0) CARGO_PER_KG = st.cargo_avto;
+      if(st.service_under > 0) SERVICE_UNDER = st.service_under;
+      if(st.service_per_kg > 0) SERVICE_PER_KG = st.service_per_kg;
+      if(window.updateCalc) window.updateCalc();
+    }).catch(function(){});
   function calcTotal(china, weight) {
     if(!china || !weight) return 0;
     var cargo = Math.round(weight * CARGO_PER_KG / 1000) * 1000;
@@ -786,9 +835,9 @@ function openProductModal(p) {
       // Kalkulyator natija
       '<div id="calcResult" style="background:#fff;border-radius:10px;padding:12px;border:1.5px solid var(--line);display:none">'+
         '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">'+
-          '<div style="text-align:center"><div style="font-size:11px;color:var(--ink-3);font-weight:600">Kargo</div><div id="cr_cargo" style="font-size:15px;font-weight:800;color:var(--ink)">—</div></div>'+
-          '<div style="text-align:center"><div style="font-size:11px;color:var(--ink-3);font-weight:600">Xizmat</div><div id="cr_svc" style="font-size:15px;font-weight:800;color:var(--ink)">—</div></div>'+
-          '<div style="text-align:center"><div style="font-size:11px;color:var(--ink-3);font-weight:600">Jami narx</div><div id="cr_total" style="font-size:15px;font-weight:800;color:#6c2bd9">—</div></div>'+
+          '<div style="text-align:center"><div style="font-size:11px;color:var(--ink-3);font-weight:600">Avto kargo</div><div id="cr_cargo" style="font-size:15px;font-weight:800;color:var(--ink)">—</div></div>'+
+          '<div style="text-align:center"><div style="font-size:11px;color:var(--ink-3);font-weight:600">Xizmat (savatda)</div><div id="cr_svc" style="font-size:15px;font-weight:800;color:var(--ink)">—</div></div>'+
+          '<div style="text-align:center"><div style="font-size:11px;color:var(--ink-3);font-weight:600">Saytdagi narx</div><div id="cr_total" style="font-size:15px;font-weight:800;color:#6c2bd9">—</div></div>'+
         '</div>'+
         '<div id="cr_save" style="background:#e7f7ee;border-radius:8px;padding:8px 12px;text-align:center;font-size:13px;font-weight:700;color:#12a150"></div>'+
       '</div>'+
@@ -850,7 +899,7 @@ function openProductModal(p) {
     if(!china || !weight) { if(res) res.style.display="none"; return; }
     var cargo = Math.round(weight * CARGO_PER_KG / 1000) * 1000;
     var svc = weight < 1 ? SERVICE_UNDER : Math.ceil(weight) * SERVICE_PER_KG;
-    var total = china + cargo + svc;
+    var total = china + cargo;   // saytda ko'rinadigan narx (xizmat haqi savatda qo'shiladi)
     if(res) {
       res.style.display="block";
       document.getElementById("cr_cargo").textContent = fmt(cargo)+" so'm";
@@ -859,6 +908,7 @@ function openProductModal(p) {
       var saveEl = document.getElementById("cr_save");
       if(market > total) {
         var pct = Math.round((market-total)/market*100);
+        saveEl.style.background="#e7f7ee"; saveEl.style.color="#12a150";
         saveEl.textContent = "✅ Mijoz "+pct+"% tejaydi — "+fmt(market-total)+" so'm kam to'laydi";
         saveEl.style.display="block";
       } else if(market && market <= total) {
@@ -915,8 +965,10 @@ function openProductModal(p) {
         var previewUrl = canvas.toDataURL("image/jpeg", 0.88);
         canvas.toBlob(function(blob){ cb(blob, previewUrl); }, "image/jpeg", 0.88);
       };
+      img.onerror = function(){ cb(null, null); };   // masalan HEIC — brauzer ocholmaydi
       img.src = e.target.result;
     };
+    reader.onerror = function(){ cb(null, null); };
     reader.readAsDataURL(file);
   }
 
@@ -927,7 +979,8 @@ function openProductModal(p) {
     var done = 0;
     arr.forEach(function(file){
       compressFile(file, function(blob, previewUrl){
-        window._imgList.push({url: previewUrl, blob: blob, isNew: true});
+        if(blob && previewUrl) window._imgList.push({url: previewUrl, blob: blob, isNew: true});
+        else { var er = document.getElementById("modalErr"); if(er) er.textContent = "Bu rasmni ochib bo'lmadi (" + file.name + "). JPG yoki PNG yuklang."; }
         done++;
         if(done === arr.length) renderImgsGrid();
       });
@@ -1010,7 +1063,8 @@ function openProductModal(p) {
     renderVarList(type);
   };
 
-  document.addEventListener("click", function varClickHandler(e) {
+  // Hujjatga faqat BIR marta ulanadi: har ochilishda qo'shilsa, "×" bir bosishda bir nechta variantni o'chirardi
+  if(!window.__varHandlersBound) document.addEventListener("click", function varClickHandler(e) {
     var btn = e.target.closest ? e.target.closest(".var-remove-btn") : null;
     if(!btn) return;
     var idx = parseInt(btn.getAttribute("data-ridx"));
@@ -1120,7 +1174,7 @@ function openProductModal(p) {
   };
 
   // Quick button delegation - data attribute orqali
-  document.addEventListener("click", function quickDelegation(e) {
+  if(!window.__varHandlersBound) document.addEventListener("click", function quickDelegation(e) {
     var btn = e.target.closest ? e.target.closest("[data-qcolor-idx],[data-qsize],[data-qsize-all],[data-qmodel]") : null;
     if(!btn) return;
     if(btn.hasAttribute("data-qcolor-idx")) {
@@ -1135,15 +1189,24 @@ function openProductModal(p) {
       window.quickAddModel(btn.getAttribute("data-qmodel"));
     }
   });
+  window.__varHandlersBound = true;
 
+  window._variantsLoadFailed = false;
   if(p && p.id) {
     fetch(SB+"/rest/v1/product_variants?product_id=eq."+p.id+"&order=id",{
       headers:{"apikey":KEY,"Authorization":"Bearer "+token}
     }).then(function(r){ return r.json(); })
     .then(function(rows){
-      window._variants = rows.map(function(r){ return {id:r.id,type:r.type,value:r.value,color_hex:r.color_hex||""}; });
+      if(!Array.isArray(rows)) throw new Error("variants");
+      // image_url saqlanadi: aks holda tahrirlab saqlaganda rang rasmlari o'chib ketardi
+      window._variants = rows.map(function(r){ return {id:r.id,type:r.type,value:r.value,color_hex:r.color_hex||"",image_url:r.image_url||null}; });
       rebuildVariantSections(currentCat);
-    }).catch(function(){ rebuildVariantSections(currentCat); });
+    }).catch(function(){
+      // Yuklanmasa, saqlaganda bazadagi variantlarga tegilmaydi (bo'sh ro'yxat bilan o'chirib yubormaslik uchun)
+      window._variantsLoadFailed = true;
+      rebuildVariantSections(currentCat);
+      var er = document.getElementById("modalErr"); if(er) er.textContent = "Variantlar yuklanmadi — saqlaganda ularga tegilmaydi.";
+    });
   } else {
     rebuildVariantSections(currentCat);
   }
@@ -1323,6 +1386,8 @@ function saveProduct(id) {
       china:china, market:market, weight:weight,
       cat:document.getElementById("f_cat").value,
       sku:document.getElementById("f_sku").value.trim()||null,
+      rating: parseFloat(document.getElementById("f_rating").value) || null,
+      days: parseInt(document.getElementById("f_days").value) || null,
       image_url: firstUrl,
       image_urls: finalUrls.length > 0 ? finalUrls : null
     };
@@ -1336,24 +1401,28 @@ function saveProduct(id) {
       if(!r.ok){ btn.disabled=false; btn.textContent="Saqlash"; document.getElementById("modalErr").textContent="Xatolik yuz berdi"; return; }
       return r.json().catch(function(){ return [{id:id}]; });
     }).then(function(rows){
+      if(rows === undefined) return;   // xato yuqorida ko'rsatildi
       var productId = id || (rows && rows[0] ? rows[0].id : null);
       var variants = window._variants || [];
       if(!productId){ closeModal(); loadProducts(); return; }
+      if(id && window._variantsLoadFailed){ closeModal(); loadProducts(); return; }
+      var vFail = function(msg){ btn.disabled=false; btn.textContent="Saqlash"; document.getElementById("modalErr").textContent="Mahsulot saqlandi, lekin variantlar saqlanmadi: "+msg+". Qayta \"Saqlash\"ni bosing."; };
       // Always delete old variants first, then insert new if any
       fetch(SB+"/rest/v1/product_variants?product_id=eq."+productId,{
         method:"DELETE",
         headers:{"apikey":KEY,"Authorization":"Bearer "+token,"Prefer":"return=minimal"}
-      }).then(function(){
+      }).then(function(r){
+        if(!r.ok) return vFail(String(r.status));
         if(variants.length === 0){ closeModal(); loadProducts(); return; }
         var vRows = variants.map(function(v){
-          return {product_id:productId, type:v.type, value:v.value, color_hex:v.color_hex||null};
+          return {product_id:productId, type:v.type, value:v.value, color_hex:v.color_hex||null, image_url:v.image_url||null};
         });
-        fetch(SB+"/rest/v1/product_variants",{
+        return fetch(SB+"/rest/v1/product_variants",{
           method:"POST",
           headers:{"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
           body:JSON.stringify(vRows)
-        }).then(function(){ closeModal(); loadProducts(); });
-      });
+        }).then(function(r2){ if(!r2.ok) return vFail(String(r2.status)); closeModal(); loadProducts(); });
+      }).catch(function(e){ vFail(e && e.message || "internet"); });
     });
   }
 
@@ -1377,7 +1446,7 @@ function saveProduct(id) {
       method:"POST",
       headers:{"apikey":ANON_KEY,"Authorization":"Bearer "+token,"Content-Type":"image/jpeg","x-upsert":"true"},
       body:item.blob
-    }).then(function(r){ return r.json(); })
+    }).then(function(r){ if(!r.ok) throw new Error(String(r.status)); return r.json().catch(function(){ return {}; }); })
     .then(function(){
       uploadedUrls[i] = SB+"/storage/v1/object/public/products/"+fileName;
       done++;
@@ -1408,6 +1477,7 @@ function deleteOrder(id, num) {
         method:"DELETE",
         headers:{"apikey":KEY,"Authorization":"Bearer "+authToken,"Prefer":"return=minimal"}
       }).then(function(r){
+        if(!r.ok) { alert("Buyurtma o'chirilmadi (" + r.status + "). Qayta kiring va yana urinib ko'ring."); return; }
         // DOM dan o'chirish - sahifa yangilanishini kutmasdan
         var card = document.querySelector('.order-card[data-order-id="'+id+'"]');
         if(card) card.remove();
@@ -3396,7 +3466,8 @@ function loadMessages() {
   }).then(function(r){ return r.json(); })
   .then(function(msgs){
     var seen = {}; var users = [];
-    (msgs||[]).forEach(function(m){ if(!seen[m.user_email]){ seen[m.user_email]=true; users.push(m.user_email); } });
+    if(!Array.isArray(msgs)) msgs = [];
+    msgs.forEach(function(m){ if(!seen[m.user_email]){ seen[m.user_email]=true; users.push(m.user_email); } });
     var cont = document.getElementById("content");
     if(!users.length){ cont.innerHTML='<div class="empty">Hozircha xabarlar yo\'q</div>'; return; }
 
@@ -3511,11 +3582,13 @@ function sendAdminMsg(email) {
   var text = input.value.trim();
   input.value = "";
   input.focus();
+  // Yuborilmasa javob yo'qolmasin: matn qaytariladi va admin ko'radi
+  var fail = function(why){ var el = document.getElementById("adminInput"); if(el && !el.value) el.value = text; alert("Xabar yuborilmadi" + (why ? " (" + why + ")" : "") + ". Qayta urinib ko'ring."); };
   fetch(SB+"/rest/v1/chats",{
     method:"POST",
     headers:{"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":"return=minimal"},
     body:JSON.stringify({user_email:email, sender:"admin", message:text})
-  });
+  }).then(function(r){ if(!r.ok) fail(String(r.status)); }).catch(function(){ fail(""); });
 }
 
 // Eskirgan token bilan ochilmasin: avval yangilaymiz, bo'lmasa qayta kirish
