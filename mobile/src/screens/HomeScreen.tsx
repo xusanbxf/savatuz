@@ -7,10 +7,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { CategoryTiles } from '../components/CategoryTiles';
+import { HeroBanner, HeroBannerSkeleton, makeSlides } from '../components/HeroBanner';
 import { useStore } from '../state/store';
 import { useNav } from '../nav';
 import { breakdown, CATS, fmt, Product } from '../lib/pricing';
 import { Icons } from '../lib/icons';
+import { TabIcons } from '../lib/tabIcons';
 import { Btn, EmptyState, ProductImage, Skeleton, Txt } from '../components/ui';
 import ProductCard, { ProductCardSkeleton, SearchIcon } from '../components/ProductCard';
 import { C, R, shadow1, shadowBrand } from '../theme';
@@ -80,6 +82,7 @@ export default function HomeScreen() {
     return out.length ? out : featured ? [featured] : [];
   }, [products, featured]);
 
+  const slides = useMemo(() => makeSlides(heroList), [heroList]);
   const rec = useMemo(() => products.slice(0, REC_COUNT), [products]);
   const cardW = Math.floor((width - PAD * 2 - GAP) / 2);
   const loading = productsLoading && !products.length;
@@ -100,7 +103,7 @@ export default function HomeScreen() {
             </View>
           </Pressable>
           <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={st.menuBtn} accessibilityRole="button" accessibilityLabel={t.menu}>
-            <Icons.menu size={22} color={C.ink} />
+            <TabIcons.menu size={23} color={C.ink} />
           </Pressable>
         </View>
         <View style={st.searchRow}>
@@ -110,7 +113,7 @@ export default function HomeScreen() {
           </Pressable>
           <Pressable style={st.camBtn} onPress={() => navigate({ name: 'photoSearch' })} accessibilityRole="button"
             accessibilityLabel={lang === 'ru' ? 'Поиск по фото' : 'Rasm orqali qidirish'}>
-            <Icons.camera size={21} color={C.brand} />
+            <TabIcons.camera size={22} color={C.brand} />
           </Pressable>
         </View>
       </View>
@@ -131,7 +134,7 @@ export default function HomeScreen() {
         ) : null}
 
         {/* Haftaning hiti */}
-        {loading ? <HeroSkeleton /> : heroList.length ? <HeroShowcase items={heroList} onView={openProduct} /> : null}
+        {loading ? <HeroBannerSkeleton pad={PAD} /> : heroList.length ? <HeroBanner pad={PAD} slides={slides} onOpen={(sl) => sl.kind === 'product' ? openProduct(sl.p) : setTab('catalog', { cat: 'all' })} /> : null}
 
         {/* Kategoriyalar */}
         {!failed ? (
@@ -194,138 +197,6 @@ function chunk<T>(arr: T[], n: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
   return out;
-}
-
-/* ---- Haftaning hiti: avtomatik aylanadigan slayder (sayt: HeroShowcase) ---- */
-function HeroShowcase({ items, onView }: { items: Product[]; onView: (p: Product) => void }) {
-  const { t, lang } = useStore();
-  const { route } = useNav();
-  const { width } = useWindowDimensions();
-  const slideW = width - PAD * 2 - 2; // kartaning 1px chegarasi ikki tomondan
-  const n = items.length;
-  const listRef = useRef<FlatList<Product>>(null);
-  const [idx, setIdx] = useState(0);
-  const idxRef = useRef(0); idxRef.current = idx;
-  const [dragging, setDragging] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [active, setActive] = useState(AppState.currentState === 'active');
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
-    const a = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    const b = AppState.addEventListener('change', (s) => setActive(s === 'active'));
-    return () => { a.remove(); b.remove(); };
-  }, []);
-
-  // Cheksiz aylanish: oxiriga birinchisining, boshiga oxirgisining nusxasi qo'yiladi.
-  // Nusxaga yetganda ko'rinmas sakrash bilan haqiqiy slaydga o'tamiz — oxiridan birinchisiga to'g'ridan-to'g'ri o'tadi.
-  const loop = n > 1;
-  const data = useMemo(() => (loop ? [items[n - 1], ...items, items[0]] : items), [items, n, loop]);
-  const base = loop ? 1 : 0; // haqiqiy 0-slayd qaysi o'rinda
-  const jumpTo = useCallback((pos: number) => listRef.current?.scrollToOffset({ offset: pos * slideW, animated: false }), [slideW]);
-
-  // Ro'yxat o'zgarsa (yangilash) — boshiga. Joylashuv tugamaguncha nusxaga sakrashni tekshirmaymiz
-  const ready = useRef(false);
-  useEffect(() => {
-    ready.current = false;
-    setIdx(0);
-    jumpTo(base);
-    const id = setTimeout(() => { jumpTo(base); ready.current = true; }, 250);
-    return () => clearTimeout(id);
-  }, [items, base, jumpTo]);
-
-  const go = useCallback((k: number) => {
-    if (!n) return;
-    const next = ((k % n) + n) % n;
-    setIdx(next);
-    // k = n (oxiridan keyin) -> oxirgi nusxa; k = -1 -> boshdagi nusxa; keyin onScroll haqiqiysiga sakraydi
-    const pos = loop ? Math.max(-1, Math.min(n, k)) + 1 : next;
-    listRef.current?.scrollToOffset({ offset: pos * slideW, animated: true });
-  }, [n, slideW, loop]);
-
-  // Har 4 soniyada keyingisi (sayt kabi). Barmoq bilan surilayotganda, boshqa sahifa ochiq yoki ilova fonda bo'lsa — to'xtaydi
-  useEffect(() => {
-    if (n < 2 || dragging || reduceMotion || !active || route) return;
-    const id = setInterval(() => go(idxRef.current + 1), 4000);
-    return () => clearInterval(id);
-  }, [n, dragging, reduceMotion, active, route, go]);
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (!loop || !ready.current) return;
-    const x = e.nativeEvent.contentOffset.x;
-    if (x >= (n + 1) * slideW - 1) { jumpTo(1); setIdx(0); }
-    else if (x <= 1 && x >= -50) { jumpTo(n); setIdx(n - 1); }
-  };
-
-  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const pos = Math.round(e.nativeEvent.contentOffset.x / slideW);
-    if (!loop) { if (pos >= 0 && pos < n) setIdx(pos); return; }
-    if (pos >= n + 1) { jumpTo(1); setIdx(0); }
-    else if (pos <= 0) { jumpTo(n); setIdx(n - 1); }
-    else setIdx(pos - 1);
-  };
-
-  return (
-    <View style={{ paddingHorizontal: PAD, marginTop: 14 }}>
-      <View style={st.kicker}>
-        <View style={st.kickerDot} />
-        <Txt weight="semibold" style={st.kickerTxt}>{t.hero_kicker}</Txt>
-      </View>
-      <View style={[st.heroCard, shadow1]}>
-        <FlatList
-          ref={listRef}
-          data={data}
-          keyExtractor={(p, i) => String(p.id) + '-' + i}
-          horizontal
-          initialScrollIndex={base}
-          contentOffset={{ x: base * slideW, y: 0 }}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          decelerationRate="fast"
-          getItemLayout={(_, i) => ({ length: slideW, offset: slideW * i, index: i })}
-          onScrollBeginDrag={() => setDragging(true)}
-          onScrollEndDrag={() => setDragging(false)}
-          onMomentumScrollEnd={onEnd}
-          renderItem={({ item: p }) => {
-            const b = breakdown(p);
-            return (
-              <Pressable style={[st.slide, { width: slideW }]} onPress={() => onView(p)} accessibilityRole="button" accessibilityLabel={p.name[lang]}>
-                <View style={st.heroMedia}>
-                  <ProductImage p={p} style={StyleSheet.absoluteFill} />
-                  {b.pct > 0 ? <View style={st.heroDisc}><Txt weight="bold" style={{ color: '#fff', fontSize: 11 }}>−{b.pct}%</Txt></View> : null}
-                </View>
-                <View style={st.heroBody}>
-                  <Txt weight="semibold" numberOfLines={2} style={st.heroName}>{p.name[lang]}</Txt>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 }}>
-                    {b.pct > 0 ? <Txt style={st.heroWas}>{fmt(b.market)}</Txt> : null}
-                    <Txt numberOfLines={1} style={st.heroPrice}>{fmt(b.price)}<Txt weight="semibold" style={st.heroUnit}> {t.unit}</Txt></Txt>
-                  </View>
-                  {b.save > 0 ? (
-                    <Txt weight="semibold" numberOfLines={1} style={st.heroSave}>{t.hero_save}: {fmt(b.save)} {t.unit}</Txt>
-                  ) : null}
-                  <View style={st.heroCta}>
-                    <Txt weight="bold" numberOfLines={1} style={{ color: '#fff', fontSize: 12.5, flexShrink: 1 }}>{t.hero_cta}</Txt>
-                    <Icons.arrow size={15} color="#fff" strokeWidth={2.2} />
-                  </View>
-                </View>
-              </Pressable>
-            );
-          }}
-        />
-      </View>
-      {n > 1 ? (
-        <View style={st.dots}>
-          {items.map((p, k) => (
-            <Pressable key={p.id} onPress={() => go(k)} hitSlop={6} accessibilityLabel={String(k + 1)}>
-              <View style={[st.dot, k === idx && st.dotOn]} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
 }
 
 function HeroSkeleton() {

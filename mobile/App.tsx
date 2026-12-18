@@ -17,6 +17,7 @@ import { StoreProvider, useStore } from './src/state/store';
 import { NavProvider, TabName, useNav } from './src/nav';
 import { C } from './src/theme';
 import { Icons } from './src/lib/icons';
+import { TabIcons } from './src/lib/tabIcons';
 import { Txt } from './src/components/ui';
 import { LoginSheet } from './src/components/LoginSheet';
 import { MenuSheet } from './src/components/MenuSheet';
@@ -106,30 +107,32 @@ function BottomNav() {
   const insets = useSafeAreaInsets();
   // Mahsulot va rasmiylashtirish sahifalarida o'zining pastki paneli bor
   if (route && (route.name === 'product' || route.name === 'checkout')) return null;
-  const items: { id: TabName; label: string; icon: keyof typeof Icons }[] = [
+  const items: { id: TabName; label: string; icon: keyof typeof TabIcons }[] = [
     { id: 'home', label: t.nav_home, icon: 'home' },
-    { id: 'catalog', label: t.nav_catalog, icon: 'grid' },
-    { id: 'orders', label: t.nav_track, icon: 'box' },
+    { id: 'catalog', label: t.nav_catalog, icon: 'catalog' },
+    { id: 'orders', label: t.nav_track, icon: 'orders' },
     { id: 'help', label: t.nav_help, icon: 'help' },
     { id: 'cart', label: t.cart_title, icon: 'cart' },
   ];
   return (
-    <View style={[st.nav, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+    <View style={[st.navWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View style={st.nav}>
       {items.map((it) => {
         const active = !route && tab === it.id;
-        const Ic = Icons[it.icon];
+        const Ic = TabIcons[it.icon];
         return (
           <Pressable key={it.id} style={st.navBtn} onPress={() => setTab(it.id)} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-            <View>
-              <Ic size={22} color={active ? C.brand : C.ink3} />
+            <View style={[st.navIc, active && st.navIcOn]}>
+              <Ic size={23} color={active ? C.brand : '#8A8B99'} on={active} />
               {it.id === 'cart' && cartCount > 0 ? (
                 <View style={st.badge}><Txt weight="bold" style={{ color: '#fff', fontSize: 10 }}>{cartCount > 99 ? '99+' : cartCount}</Txt></View>
               ) : null}
             </View>
-            <Txt weight={active ? 'bold' : 'medium'} numberOfLines={1} style={{ fontSize: 10.5, color: active ? C.brand : C.ink3, marginTop: 3 }}>{it.label}</Txt>
+            <Txt weight={active ? 'bold' : 'medium'} numberOfLines={1} style={{ fontSize: 10.5, color: active ? C.brand : '#8A8B99', marginTop: 2 }}>{it.label}</Txt>
           </Pressable>
         );
       })}
+    </View>
     </View>
   );
 }
@@ -147,14 +150,19 @@ function Toast() {
 }
 
 const st = StyleSheet.create({
+  // Saytdagi kabi: suzib turgan, oq, yumaloq burchakli pastki menyu
+  navWrap: { backgroundColor: C.bg, paddingHorizontal: 10, paddingTop: 6 },
   nav: {
-    flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line,
-    paddingTop: 6,
+    height: 64, flexDirection: 'row', paddingHorizontal: 4,
+    backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(27,28,36,0.07)',
+    shadowColor: '#1b1c24', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 12,
   },
   navBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
+  navIc: { width: 46, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  navIcOn: { backgroundColor: C.brandSoft },
   badge: {
-    position: 'absolute', top: -6, right: -10, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
-    backgroundColor: C.hot, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff',
+    position: 'absolute', top: -4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+    backgroundColor: '#E8264F', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff',
   },
   toast: {
     position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8,
