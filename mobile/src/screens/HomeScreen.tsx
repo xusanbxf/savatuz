@@ -140,7 +140,7 @@ export default function HomeScreen() {
         {!failed ? (
           <View style={{ paddingHorizontal: PAD, marginTop: 22 }}>
             <Txt style={st.secTitle}>{t.cats_title}</Txt>
-            <CategoryTiles bleed padding={PAD} onPick={(id) => setTab('catalog', { cat: id })} />
+            <CategoryTiles padding={0} onPick={(id) => setTab('catalog', { cat: id })} />
           </View>
         ) : null}
 
