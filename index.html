@@ -1126,10 +1126,6 @@
   .bn-price small { font-size: 16px; font-weight: 700; opacity: .8; }
   .bn-btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 999px; background: #fff; color: #1d1240; font-weight: 700; font-size: 14.5px; box-shadow: 0 10px 24px -12px rgba(0,0,0,.45); }
   .bn-pics { position: relative; z-index: 1; flex: 0 0 auto; width: 320px; height: 320px; }
-  .bn-gift2 .bn-pic { width: 150px; height: 150px; }
-  .bn-g2-p0 { left: 0; top: 18px; transform: rotate(-8deg); z-index: 1; }
-  .bn-g2-p1 { right: 0; top: 0; transform: rotate(7deg); z-index: 1; }
-  .bn-g2-gift { position: absolute; z-index: 2; left: 50%; bottom: -8px; width: 62%; height: auto; transform: translateX(-50%); filter: drop-shadow(0 16px 22px rgba(30,0,8,.5)); }
   .bn-pic { position: absolute; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 50px -22px rgba(0,0,0,.55); border: 5px solid #fff; }
   .bn-pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 16px; }
   .bn-pic .hero-show-fallback { position: static; height: 100%; display: grid; place-items: center; color: var(--brand); }
@@ -1196,10 +1192,6 @@
     .bn-gift { width: 136px; height: 136px; margin-right: -6px; }
     .bn-gift::before { width: 14px; height: 14px; }
     .bn-gift::after { width: 10px; height: 10px; }
-    .bn-gift2 { width: 140px; height: 128px; }
-    .bn-gift2 .bn-pic { width: 62px; height: 62px; }
-    .bn-g2-p0 { top: 6px; } .bn-g2-p1 { top: 0; }
-    .bn-g2-gift { width: 66%; bottom: -4px; }
     .bn-pic { border-width: 3px; border-radius: 14px; }
     .bn-pic img { border-radius: 10px; }
     .bn-trio .bn-pic-0 { width: 80px; height: 80px; top: 0; }
@@ -1248,8 +1240,6 @@
   .bn-gift::after { top: 2%; right: 16%; width: 15px; height: 15px; animation-delay: 1.3s; }
   @keyframes bnTwinkle { 0%,100% { opacity: .15; transform: scale(.5); } 50% { opacity: 1; transform: scale(1); } }
   @media (prefers-reduced-motion: reduce) { .bn-gift::before, .bn-gift::after { animation: none; opacity: .8; } }
-  .bn-gift-1 { background: radial-gradient(closest-side, rgba(255,236,200,.55), rgba(255,200,160,.18) 55%, transparent 75%); }
-  .bn-gift-1 img { filter: drop-shadow(0 14px 22px rgba(30,0,8,.5)); }
   .bn-gift-3 img { filter: drop-shadow(0 12px 20px rgba(20,0,40,.35)); }
   /* hide sub-pixel peek of the neighbour slide at the edges */
   .hero-banner { border-radius: 26px; box-shadow: 0 26px 60px -34px rgba(11,26,74,.7); }
@@ -2373,8 +2363,7 @@ function Hero({ t, lang, product, list, onView, onAdd }) {
   const [idx, setIdx] = useState(0);
   // first slide: Savat's own message with a few product photos; then the week's products
   // Husan, 18.12: every order comes with a small gift. Wording is his; nothing more specific is promised.
-  const winterPics = items.filter((p) => WINTER.test(p.name.uz || ""));
-  const BONUS_SLIDE = { id: -2, bonus: true, pics: (winterPics.length >= 2 ? winterPics : items).slice(0, 2) };
+  const BONUS_SLIDE = { id: -2, bonus: true };
   const slides = React.useMemo(() => [BONUS_SLIDE, { id: -1, brand: true, pics: items.slice(0, 3) }].concat(items), [items]);
   useEffect(() => { if (idx >= slides.length) setIdx(0); }, [slides.length]);
   const open = (p) => {
@@ -2424,45 +2413,20 @@ const BnDeco = () => (
     </svg>
   </>
 );
-const GIFT_V = (() => { try { const m = /[?&]gift=([123])/.exec(location.search); return m ? +m[1] : 1; } catch (e) { return 1; } })();
-const GiftArt = () => (
-  <svg viewBox="0 0 220 220" width="100%" height="100%" aria-hidden="true">
-    <ellipse cx="110" cy="196" rx="74" ry="10" fill="rgba(0,0,0,.22)" />
-    <rect x="42" y="96" width="136" height="96" rx="10" fill="#ffffff" />
-    <rect x="42" y="96" width="136" height="20" fill="#ece8f3" />
-    <rect x="32" y="74" width="156" height="32" rx="9" fill="#f7f5fb" />
-    <rect x="99" y="74" width="22" height="118" fill="#f2b84b" />
-    <rect x="99" y="74" width="22" height="32" fill="#e5a634" />
-    <path d="M110 76 C 92 44, 58 46, 66 66 C 70 76, 92 78, 110 76 Z" fill="#f2b84b" />
-    <path d="M110 76 C 128 44, 162 46, 154 66 C 150 76, 128 78, 110 76 Z" fill="#e5a634" />
-    <path d="M110 76 C 96 56, 78 56, 80 64" fill="none" stroke="#c98a1f" strokeWidth="2.5" strokeLinecap="round" />
-    <path d="M110 76 C 124 56, 142 56, 140 64" fill="none" stroke="#b97c14" strokeWidth="2.5" strokeLinecap="round" />
-    <circle cx="110" cy="76" r="9" fill="#d99a2b" />
-    <path d="M30 40 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#fff" opacity=".9" />
-    <path d="M186 28 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#ffe7a8" />
-    <path d="M196 120 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff" opacity=".8" />
-  </svg>
-);
 function BannerSlide({ p, k, t, lang }) {
   const I = window.Icons;
   if (p.bonus) {
-    // Three gift-slide options for Husan to pick from (preview only): ?gift=1, 2 or 3
-    const v = GIFT_V;
-    const bg = v === 3 ? "linear-gradient(125deg, #2b0c57 0%, #6a2bc4 52%, #e0558f 100%)" : "linear-gradient(125deg, #4a0a1f 0%, #a01a3a 52%, #e0485a 100%)";
+    // Husan picked the drawn gift (option 3) on 18.12
+    const bg = "linear-gradient(125deg, #2b0c57 0%, #6a2bc4 52%, #e0558f 100%)";
     return (
-      <div className={"bn bn-bonus bn-bonus-" + v} style={{ background: bg }}>
+      <div className="bn bn-bonus" style={{ background: bg }}>
         <BnDeco />
         <div className="bn-text">
           <span className="bn-tag"><Flake style={{ width: 13, height: 13 }} />{t.bonus_tag}</span>
           <h2 className="bn-h">{t.bonus_t}</h2>
           <span className="bn-btn">{t.bonus_btn}<I.arrow style={{ width: 17, height: 17 }} /></span>
         </div>
-        {v === 1 && <div className="bn-pics bn-gift bn-gift-1"><img src="/img/cat/gift-1.webp" alt="" width="420" height="445" decoding="async" draggable={false} /></div>}
-        {v === 2 && <div className="bn-pics bn-gift2">
-          {(p.pics || []).map((q, n) => <div className={"bn-pic bn-g2-p" + n} key={q.id}><HeroSlideImg p={q} lang={lang} /></div>)}
-          <img className="bn-g2-gift" src="/img/cat/gift-2.webp" alt="" width="360" height="381" decoding="async" draggable={false} />
-        </div>}
-        {v === 3 && <div className="bn-pics bn-gift bn-gift-3"><img src="/img/cat/gift-3.svg" alt="" width="240" height="240" decoding="async" draggable={false} /></div>}
+        <div className="bn-pics bn-gift bn-gift-3"><img src="/img/cat/gift.svg" alt="" width="240" height="240" decoding="async" draggable={false} /></div>
       </div>
     );
   }
