@@ -2145,30 +2145,62 @@ function HeroSlideImg({ p, lang }) {
 
 function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
   const n = items.length;
+  const loop = n > 1;
+  // Endless loop (Husan, 18.12): the track holds a copy of the last slide before the first and a copy of the
+  // first after the last. Going past either end slides onto the copy, then jumps to the real slide without animation.
+  const [pos, setPos] = useState(loop ? idx + 1 : 0);
+  const [anim, setAnim] = useState(true);
+  const posRef = useRef(pos); posRef.current = pos;
   const [paused, setPaused] = useState(false);
   const touch = useRef(null);
   const moved = useRef(false);
+  const real = (p) => loop ? ((p - 1) % n + n) % n : 0;
+  useEffect(() => { setAnim(false); setPos(loop ? 1 : 0); setIdx(0); }, [n]);
+  useEffect(() => { const k = real(pos); if (k !== idx) setIdx(k); }, [pos]);
+  // after a jump without animation, switch the animation back on once the browser has drawn the new place
   useEffect(() => {
-    if (n < 2 || paused) return;
+    if (anim) return;
+    let r2; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setAnim(true)); });
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  }, [anim]);
+  const settle = () => {
+    const p = posRef.current;
+    if (p <= 0) { setAnim(false); setPos(n); }
+    else if (p >= n + 1) { setAnim(false); setPos(1); }
+  };
+  // if the transition end is missed (tab in the background, fast taps), settle anyway
+  useEffect(() => {
+    if (!loop || (pos > 0 && pos < n + 1)) return;
+    const id = setTimeout(settle, 650);
+    return () => clearTimeout(id);
+  }, [pos, n]);
+  const step = (dir) => {
+    if (!loop) return;
+    const p = posRef.current;
+    if (p <= 0 || p >= n + 1) return;          // still on a copy: wait for the jump
+    setAnim(true); setPos(p + dir);
+  };
+  const go = (k) => { if (loop) { setAnim(true); setPos(((k % n) + n) % n + 1); } };
+  useEffect(() => {
+    if (!loop || paused) return;
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
-    const id = setInterval(() => { if (!document.hidden) setIdx((k) => (k + 1) % n); }, 4000);
+    const id = setInterval(() => { if (!document.hidden) step(1); }, 4000);
     return () => clearInterval(id);
   }, [n, paused]);
-  const go = (k) => setIdx(((k % n) + n) % n);
   const onTouchStart = (e) => { touch.current = e.touches[0].clientX; moved.current = false; setPaused(true); };
   const onTouchEnd = (e) => {
     const x0 = touch.current; touch.current = null; setPaused(false);
     if (x0 == null) return;
     const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 40) { moved.current = true; go(idx + (dx < 0 ? 1 : -1)); }
+    if (Math.abs(dx) > 40) { moved.current = true; step(dx < 0 ? 1 : -1); }
   };
   // Mouse: drag the card left/right
   const cardRef = useRef(null);
   const drag = useRef(null);
   const [dragX, setDragX] = useState(0);
   const onPointerDown = (e) => {
-    if (e.pointerType !== "mouse" || e.button !== 0 || n < 2) return;
+    if (e.pointerType !== "mouse" || e.button !== 0 || !loop) return;
     drag.current = { x: e.clientX }; moved.current = false;
   };
   const onPointerMove = (e) => {
@@ -2181,57 +2213,58 @@ function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
     if (!drag.current) return;
     const dx = e.clientX - drag.current.x;
     drag.current = null; setDragX(0);
-    if (Math.abs(dx) > 50) go(idx + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
   };
-  // Mouse wheel / trackpad: next or previous product; the page scrolls on past the last one
-  const idxRef = useRef(idx); idxRef.current = idx;
+  // Mouse wheel / trackpad: next or previous product; a vertical wheel lets the page scroll on past the last one
   const wheelAt = useRef(0);
   useEffect(() => {
     const el = cardRef.current;
-    if (!el || n < 2) return;
+    if (!el || !loop) return;
     const onWheel = (e) => {
       const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-      const d = horiz ? e.deltaX : (e.shiftKey ? e.deltaY : e.deltaY);
+      const d = horiz ? e.deltaX : e.deltaY;
       if (Math.abs(d) < 4) return;
-      const k = idxRef.current;
+      const k = real(posRef.current);
       const dir = d > 0 ? 1 : -1;
       if (!horiz && ((dir > 0 && k >= n - 1) || (dir < 0 && k <= 0))) return;
       e.preventDefault();
       const now = Date.now();
       if (now - wheelAt.current < 550) return;
       wheelAt.current = now;
-      setIdx(((k + dir) % n + n) % n);
+      step(dir);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [n]);
   const cur = items[idx] || items[0];
+  const slides = loop
+    ? [{ p: items[n - 1], key: "copy-last" }].concat(items.map((p) => ({ p, key: p.id })), [{ p: items[0], key: "copy-first" }])
+    : items.map((p) => ({ p, key: p.id }));
   return (
     <div className="hero-show up" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="hero-show-card" role="button" tabIndex={0}
         onClick={() => { if (moved.current) { moved.current = false; return; } onView(cur); }}
-        onKeyDown={(e) => { if (e.key === "Enter") onView(cur); if (e.key === "ArrowRight") go(idx + 1); if (e.key === "ArrowLeft") go(idx - 1); }}
+        onKeyDown={(e) => { if (e.key === "Enter") onView(cur); if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }}
         ref={cardRef}
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag}
         onPointerLeave={(e) => { if (drag.current) endDrag(e); }}
         onDragStart={(e) => e.preventDefault()}>
-        <div className={"hero-track" + (dragX ? " dragging" : "")}
-          style={{ transform: "translateX(calc(-" + (idx * 100) + "% + " + dragX + "px))" }}>
-          {items.map((p) => {
+        <div className={"hero-track" + (dragX || !anim ? " dragging" : "")}
+          onTransitionEnd={(e) => { if (e.target === e.currentTarget) settle(); }}
+          style={{ transform: "translateX(calc(-" + (pos * 100) + "% + " + dragX + "px))" }}>
+          {slides.map(({ p, key }) => {
             const b = breakdown(p);
             return (
-              <div className="hero-slide" key={p.id}>
+              <div className="hero-slide" key={key} aria-hidden={typeof key === "string" ? true : undefined}>
                 <div className="hero-show-media">
                   <HeroSlideImg p={p} lang={lang} />
-                  {b.pct > 0 && <span className="badge-disc">−{b.pct}%</span>}
                   {p.hit && <span className="hero-show-hit"><I.flame style={{ width: 12, height: 12 }} />HIT</span>}
                 </div>
                 <div className="hero-show-body">
                   <div className="hero-show-info">
                     <p className="hero-show-name">{p.name[lang]}</p>
                     <div>
-                      {b.pct > 0 && <span className="hero-show-was">{fmt(b.market)}</span>}
                       <span className="hero-show-price">{fmt(b.price)}<small>{t.unit}</small></span>
                     </div>
                   </div>
@@ -2241,14 +2274,14 @@ function HeroShowcase({ t, lang, items, idx, setIdx, onView }) {
             );
           })}
         </div>
-        {n > 1 && <>
+        {loop && <>
           <button className="hero-arr hero-arr-l" aria-label="prev"
-            onClick={(e) => { e.stopPropagation(); go(idx - 1); }}><I.chevron style={{ transform: "rotate(90deg)" }} /></button>
+            onClick={(e) => { e.stopPropagation(); step(-1); }}><I.chevron style={{ transform: "rotate(90deg)" }} /></button>
           <button className="hero-arr hero-arr-r" aria-label="next"
-            onClick={(e) => { e.stopPropagation(); go(idx + 1); }}><I.chevron style={{ transform: "rotate(-90deg)" }} /></button>
+            onClick={(e) => { e.stopPropagation(); step(1); }}><I.chevron style={{ transform: "rotate(-90deg)" }} /></button>
         </>}
       </div>
-      {n > 1 && (
+      {loop && (
         <div className="hero-dots">
           {items.map((p, k) => (
             <button key={p.id} className={k === idx ? "on" : ""} aria-label={String(k + 1)}
