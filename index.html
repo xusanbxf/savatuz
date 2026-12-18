@@ -861,22 +861,51 @@
   .plf-sent .plf-hint { margin-top: 8px; color: var(--ink); }
 
   /* ===== MOBILE MENU ===== */
-  .mm-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(4px); z-index: 110; opacity: 0; pointer-events: none; transition: .25s; }
+  .mm-scrim { position: fixed; inset: 0; background: rgba(22,14,48,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 110; opacity: 0; pointer-events: none; transition: opacity .3s; }
   .mm-scrim.on { opacity: 1; pointer-events: auto; }
-  .mm { position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 86vw; background: var(--surface); z-index: 115; transform: translateX(-100%); transition: transform .3s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column; border-right: 1px solid var(--line); box-shadow: 20px 0 60px rgba(27,20,50,.15); }
+  .mm { position: fixed; top: 0; left: 0; bottom: 0; width: 318px; max-width: 86vw; z-index: 115; transform: translateX(-104%); transition: transform .38s cubic-bezier(.22,1,.36,1); display: flex; flex-direction: column;
+    background: radial-gradient(120% 60% at 0% 0%, #F1ECFF 0%, rgba(241,236,255,0) 60%), #fff;
+    border-radius: 0 26px 26px 0; box-shadow: 24px 0 70px -20px rgba(40,20,110,.35); overflow: hidden;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .mm.on { transform: translateX(0); }
-  .mm-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--line); }
-  .mm-acct { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; border-bottom: 1px solid var(--line); transition: .15s; }
-  .mm-acct:hover { background: var(--surface-2); }
-  .mm-acct-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
-  .mm-acct-name { font-weight: 600; font-size: 14.5px; color: var(--ink); }
-  .mm-acct-sub { color: var(--ink-3); font-size: 12.5px; }
-  .mm-nav { display: flex; flex-direction: column; padding: 10px; gap: 2px; flex: 1; }
-  .mm-nav button { text-align: left; padding: 13px 14px; border-radius: 10px; font-weight: 500; font-size: 15px; color: var(--ink-3); transition: .15s; }
-  .mm-nav button:hover { background: var(--surface-2); color: var(--ink); }
-  .mm-foot { padding: 16px 20px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
-  .mm-logout { color: var(--hot); font-weight: 600; font-size: 13.5px; padding: 7px 12px; border-radius: 8px; }
-  .mm-logout:hover { background: var(--hot-soft); }
+  .mm-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 8px 22px; }
+  .mm-head .x-btn { width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(27,28,36,.08), inset 0 0 0 1px rgba(27,28,36,.06); }
+  .mm-acct { display: flex; align-items: center; gap: 13px; margin: 10px 16px 6px; padding: 14px 14px; border-radius: 20px; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, #6A3DF5 0%, #8E5CFF 55%, #B07BFF 100%);
+    box-shadow: 0 14px 28px -14px rgba(106,61,245,.75), inset 0 1px 0 rgba(255,255,255,.22); position: relative; overflow: hidden; transition: transform .2s; }
+  .mm-acct::after { content: ""; position: absolute; right: -30px; top: -40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .mm-acct:active { transform: scale(.98); }
+  .mm-acct-ic { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; display: grid; place-items: center; flex: none; font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: .3px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
+  .mm-acct-txt { flex: 1; min-width: 0; position: relative; z-index: 1; }
+  .mm-acct-name { font-family: var(--display); font-weight: 800; font-size: 16px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mm-acct-sub { color: rgba(255,255,255,.8); font-size: 12.5px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .mm-acct-go { position: relative; z-index: 1; opacity: .85; }
+  .mm-sec { font-family: var(--display); font-size: 11px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; color: #9A9CAD; padding: 16px 24px 6px; }
+  .mm-nav { display: flex; flex-direction: column; padding: 0 12px; gap: 3px; }
+  .mm-nav button { display: flex; align-items: center; gap: 13px; text-align: left; padding: 9px 10px; border-radius: 16px; font-family: var(--display); font-weight: 700; font-size: 15.5px; color: var(--ink); transition: background .2s, transform .2s; }
+  .mm-nav button:active { transform: scale(.98); background: var(--surface-2); }
+  .mm-ni { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; background: rgba(123,79,255,.1); color: var(--brand); --ni-cut: #F2EDFF; transition: .2s; }
+  .mm-nav .mm-lb { flex: 1; }
+  .mm-nav .mm-chev { color: #C4C5D2; transition: .2s; }
+  .mm-nav button.on { background: linear-gradient(90deg, rgba(123,79,255,.12), rgba(123,79,255,.04)); color: var(--brand); }
+  .mm-nav button.on .mm-ni { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; --ni-cut: var(--brand); box-shadow: 0 8px 16px -8px rgba(123,79,255,.9); }
+  .mm-nav button.on .mm-chev { color: var(--brand); }
+  .mm.on .mm-nav button, .mm.on .mm-promo { animation: mmIn .45s cubic-bezier(.22,1,.36,1) both; }
+  .mm.on .mm-nav button:nth-child(2) { animation-delay: .04s; } .mm.on .mm-nav button:nth-child(3) { animation-delay: .08s; }
+  .mm.on .mm-nav button:nth-child(4) { animation-delay: .12s; } .mm.on .mm-promo { animation-delay: .16s; }
+  @keyframes mmIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+  .mm-promo { position: relative; display: flex; align-items: center; gap: 4px; margin: 18px 16px 0; padding: 14px 8px 14px 16px; border-radius: 20px; cursor: pointer; overflow: hidden; color: #fff; text-align: left;
+    background: linear-gradient(125deg, #4a0a1f 0%, #a01a3a 55%, #e0485a 100%); box-shadow: 0 14px 26px -14px rgba(160,26,58,.8); }
+  .mm-promo-t { flex: 1; min-width: 0; position: relative; z-index: 1; }
+  .mm-promo-tag { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  .mm-promo-h { font-family: var(--display); font-weight: 800; font-size: 15px; line-height: 1.2; margin: 7px 0 9px; }
+  .mm-promo-b { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: #a01a3a; background: #fff; padding: 6px 11px; border-radius: 999px; }
+  .mm-promo img { width: 92px; height: auto; flex: none; filter: drop-shadow(0 8px 12px rgba(0,0,0,.35)); margin-right: -4px; }
+  .mm-spacer { flex: 1; }
+  .mm-foot { margin: 14px 16px 16px; padding: 10px 10px 10px 12px; border-radius: 18px; background: #F6F5FA; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mm-foot .lang { background: #fff; box-shadow: inset 0 0 0 1px rgba(27,28,36,.07); }
+  .mm-logout { display: inline-flex; align-items: center; gap: 7px; color: var(--hot); font-family: var(--display); font-weight: 800; font-size: 13.5px; padding: 9px 13px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(232,38,79,.16); white-space: nowrap; }
+  .mm-logout:active { transform: scale(.97); }
 
   /* ===== CHECKOUT ===== */
   .co-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
@@ -1060,10 +1089,10 @@
       display: flex; position: fixed; left: 10px; right: 10px;
       bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       height: 64px; padding: 0 4px; align-items: stretch;
-      background: rgba(255,255,255,.9);
-      -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
-      border: 1px solid rgba(27,28,36,.07); border-radius: 22px;
-      box-shadow: 0 12px 32px -12px rgba(27,28,36,.28), 0 2px 6px rgba(27,28,36,.06);
+      background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(250,248,255,.9));
+      -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px);
+      border: 1px solid rgba(123,79,255,.12); border-radius: 24px;
+      box-shadow: 0 18px 40px -16px rgba(54,30,140,.38), 0 3px 10px rgba(27,28,36,.06), inset 0 1px 0 rgba(255,255,255,.9);
       z-index: 80;
     }
     body { padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -1073,18 +1102,24 @@
     .bottom-nav button {
       flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 3px; padding: 0; border: none; background: none;
-      color: #8A8B99; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent;
+      color: #2E3040; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent;
     }
     .bottom-nav .bn-ic {
-      position: relative; width: 46px; height: 30px; border-radius: 15px;
-      display: grid; place-items: center; transition: background .2s, color .2s, transform .2s;
+      position: relative; width: 48px; height: 31px; border-radius: 16px;
+      display: grid; place-items: center;
+      transition: background .25s, color .25s, box-shadow .25s, transform .35s cubic-bezier(.3,1.6,.5,1);
     }
-    .bottom-nav .bn-lb { font-size: 10.5px; font-weight: 600; letter-spacing: .1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .bottom-nav button:active .bn-ic { transform: scale(.92); }
-    .bottom-nav button.active { color: var(--brand); }
-    .bottom-nav button.active .bn-ic { background: var(--brand-soft); }
-    .bottom-nav button.active .bn-lb { font-weight: 700; }
-    .bottom-nav .bn-cart.has { color: var(--ink); }
+    .bottom-nav .bn-ic svg { stroke-width: 2; }
+    .bottom-nav .bn-lb { font-family: var(--display); font-size: 10.5px; font-weight: 700; letter-spacing: .05px; color: #4A4D5E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: color .25s; }
+    .bottom-nav button:active .bn-ic { transform: scale(.86); }
+    .bottom-nav button.active .bn-ic {
+      background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; --ni-cut: var(--brand);
+      box-shadow: 0 8px 16px -8px rgba(123,79,255,.85), inset 0 1px 0 rgba(255,255,255,.25);
+    }
+    .bottom-nav button.active .bn-lb { color: var(--brand); font-weight: 800; }
+    .bottom-nav .bn-cart .bn-ic { background: var(--brand-soft); color: var(--brand); box-shadow: inset 0 0 0 1px rgba(123,79,255,.18); }
+    .bottom-nav .bn-cart .bn-lb { color: var(--brand); }
+    .bottom-nav .bn-cart.has .bn-ic { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; --ni-cut: var(--brand); box-shadow: 0 8px 16px -8px rgba(123,79,255,.85); }
     .bottom-nav .bn-badge {
       position: absolute; top: -3px; right: 3px;
       background: linear-gradient(135deg, #FF5A7A, #E8264F); color: #fff; font-size: 10px; font-weight: 800;
@@ -3372,35 +3407,63 @@ function AuthModal({ open, t, onClose, onAuth }) {
 }
 
 /* ---------- Mobile menu ---------- */
-function MobileMenu({ open, t, lang, setLang, onClose, onHome, user, onAccount, onLogout, onMyOrders, onHelp, onCatalog }) {
+function mmInitials(user) {
+  const n = user && user.name && !/^\+?\d/.test(user.name) ? String(user.name).trim() : "";
+  if (!n) return "";
+  const w = n.split(/\s+/).filter(Boolean);
+  return ((w[0] || "").charAt(0) + (w[1] || "").charAt(0)).toUpperCase();
+}
+function MobileMenu({ open, t, lang, setLang, onClose, onHome, user, onAccount, onLogout, onMyOrders, onHelp, onCatalog, view }) {
+  const ini = mmInitials(user);
+  const items = [
+    { k: "home", ic: "home", lb: t.nav_home, on: view === "home", go: () => onHome() },
+    { k: "cat", ic: "catalog", lb: t.nav_catalog, on: false, go: () => (onCatalog ? onCatalog() : onHome()) },
+    { k: "orders", ic: "orders", lb: t.nav_track, on: view === "myorders", go: () => onMyOrders() },
+    { k: "help", ic: "help", lb: t.nav_help, on: view === "help", go: () => onHelp() },
+  ];
   return (
     <>
       <div className={"mm-scrim" + (open ? " on" : "")} onClick={onClose} />
-      <aside className={"mm" + (open ? " on" : "")}>
+      <aside className={"mm" + (open ? " on" : "")} aria-hidden={!open}>
         <div className="mm-head">
-          <div className="brand-name" style={{ fontSize: 20 }}>SAVAT<span className="uz">.UZ</span></div>
-          <button className="x-btn" onClick={onClose}><AC_I.x style={{ width: 20, height: 20 }} /></button>
+          <div className="brand-name" style={{ fontSize: 21 }}>SAVAT<span className="uz">.UZ</span></div>
+          <button className="x-btn" onClick={onClose} aria-label="×"><AC_I.x style={{ width: 18, height: 18 }} /></button>
         </div>
         <div className="mm-acct" onClick={() => { onClose(); onAccount(); }}>
-          <div className="mm-acct-ic"><AC_I.user style={{ width: 20, height: 20 }} /></div>
-          <div>
+          <div className="mm-acct-ic">{ini || <NavIco n="user" size={22} />}</div>
+          <div className="mm-acct-txt">
             <div className="mm-acct-name">{user ? (user.name && !/^\+?\d/.test(user.name) ? `${t.auth_hello}, ${String(user.name).split(" ")[0]}` : t.account) : t.login}</div>
             <div className="mm-acct-sub">{user ? (user.phone || user.email) : t.auth_reg_tab}</div>
           </div>
+          <AC_I.chevron className="mm-acct-go" style={{ width: 18, height: 18, transform: "rotate(-90deg)" }} />
         </div>
+        <div className="mm-sec">{lang === "ru" ? "Меню" : "Menyu"}</div>
         <nav className="mm-nav">
-          <button onClick={() => { onClose(); onHome(); }}>{t.nav_home}</button>
-          <button onClick={() => { onClose(); if (onCatalog) onCatalog(); else onHome(); }}>{t.nav_catalog}</button>
-          <button onClick={() => { onClose(); onMyOrders(); }}>{t.nav_track}</button>
-          <button onClick={() => { onClose(); onHelp(); }}>{t.nav_help}</button>
+          {items.map((it) => (
+            <button key={it.k} className={it.on ? "on" : ""} onClick={() => { onClose(); it.go(); }}>
+              <span className="mm-ni"><NavIco n={it.ic} on={it.on} size={21} /></span>
+              <span className="mm-lb">{it.lb}</span>
+              <AC_I.chevron className="mm-chev" style={{ width: 16, height: 16, transform: "rotate(-90deg)" }} />
+            </button>
+          ))}
         </nav>
+        <button className="mm-promo" onClick={() => { onClose(); onCatalog ? onCatalog() : onHome(); }}>
+          <div className="mm-promo-t">
+            <span className="mm-promo-tag">{t.bonus_tag}</span>
+            <div className="mm-promo-h">{t.bonus_t}</div>
+            <span className="mm-promo-b">{t.bonus_btn}<AC_I.arrow style={{ width: 13, height: 13 }} /></span>
+          </div>
+          <img src="/img/cat/gift.webp" alt="" width="92" height="98" loading="lazy" decoding="async" />
+        </button>
+        <div className="mm-spacer" />
         <div className="mm-foot">
           <div className="lang" style={{ width: "fit-content" }}>
             <button className={lang === "uz" ? "on" : ""} onClick={() => setLang("uz")}>UZ</button>
             <button className={lang === "ru" ? "on" : ""} onClick={() => setLang("ru")}>RU</button>
           </div>
-          {user && <button className="mm-logout" style={{ background: "#f0e8ff", color: "#6c2bd9", marginBottom: 8 }} onClick={() => { onClose(); onMyOrders(); }}>{t.myorders_title}</button>}
-          {user && <button className="mm-logout" onClick={() => { onClose(); onLogout(); }}>{t.auth_logout}</button>}
+          {user && <button className="mm-logout" onClick={() => { onClose(); onLogout(); }}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+            {t.auth_logout}</button>}
         </div>
       </aside>
     </>
@@ -4718,7 +4781,7 @@ function App() {
         user={user} onAccount={() => setAuthOpen(true)} onLogout={onLogout}
         onMyOrders={() => goView("myorders")}
         onHelp={() => { setMenuOpen(false); goView("help"); }}
-        onCatalog={() => { setMenuOpen(false); goCatalog(); }} />
+        onCatalog={() => { setMenuOpen(false); goCatalog(); }} view={view} />
 
       {/* Bottom Navigation — faqat mobile */}
       <nav className="bottom-nav">
