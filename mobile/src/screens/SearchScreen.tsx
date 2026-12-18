@@ -93,6 +93,7 @@ export default function SearchScreen({ initialQuery }: { initialQuery?: string }
         </View>
       ) : results.length === 0 ? (
         <FlatList
+          key="empty"
           data={[] as Product[]}
           renderItem={() => null}
           keyboardShouldPersistTaps="handled"
@@ -108,6 +109,7 @@ export default function SearchScreen({ initialQuery }: { initialQuery?: string }
         />
       ) : (
         <FlatList
+          key="grid"
           data={results}
           keyExtractor={(p) => String(p.id)}
           numColumns={2}
