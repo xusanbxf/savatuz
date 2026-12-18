@@ -33,8 +33,11 @@ PY
 }
 
 shot 01-home
-adb shell input swipe 540 1800 540 600 400; sleep 2; shot 02-home-scrolled
+adb shell input swipe 540 1800 540 1100 400; sleep 2; shot 02a-home-cats
+adb shell input swipe 540 1800 540 1300 400; sleep 2; shot 02-home-scrolled
 tap_text "Katalog"; sleep 3; shot 03-catalog
+tap_text "Kiyim"; sleep 3; shot 03b-catalog-kiyim
+tap_text "Hammasi"; sleep 2
 # birinchi mahsulot kartasi (2 ustunli ro'yxatning chap-yuqorisi)
 adb shell input tap 280 1150; sleep 5; shot 04-product
 adb shell input swipe 540 1700 540 700 400; sleep 2; shot 05-product-scrolled

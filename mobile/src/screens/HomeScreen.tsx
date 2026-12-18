@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { CategoryTiles } from '../components/CategoryTiles';
 import { useStore } from '../state/store';
 import { useNav } from '../nav';
 import { breakdown, CATS, fmt, Product } from '../lib/pricing';
@@ -136,19 +137,7 @@ export default function HomeScreen() {
         {!failed ? (
           <View style={{ paddingHorizontal: PAD, marginTop: 22 }}>
             <Txt style={st.secTitle}>{t.cats_title}</Txt>
-            <View style={st.cats}>
-              {CATS.map((c) => {
-                const Ic = Icons[CAT_ICON[c.id] || 'box'];
-                const tint = CAT_TINT[c.id] || C.brand;
-                return (
-                  <Pressable key={c.id} style={({ pressed }) => [st.cat, pressed && { borderColor: tint, transform: [{ scale: 0.97 }] }]}
-                    onPress={() => setTab('catalog', { cat: c.id })} accessibilityRole="button" accessibilityLabel={c[lang]}>
-                    <View style={[st.catIc, { backgroundColor: tint + '21' }]}><Ic size={21} color={tint} strokeWidth={1.8} /></View>
-                    <Txt weight="semibold" numberOfLines={2} style={st.catTxt}>{c[lang]}</Txt>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <CategoryTiles bleed padding={PAD} onPick={(id) => setTab('catalog', { cat: id })} />
           </View>
         ) : null}
 

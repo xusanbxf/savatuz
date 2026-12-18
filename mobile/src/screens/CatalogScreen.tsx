@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CategoryTiles } from '../components/CategoryTiles';
 import { useStore } from '../state/store';
 import { useNav } from '../nav';
 import { breakdown, CATS, Product } from '../lib/pricing';
@@ -93,22 +94,7 @@ export default function CatalogScreen() {
             <SearchIcon size={20} color={C.ink} />
           </Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: 8 }}>
-          {CATS.map((c) => {
-            const on = cat === c.id;
-            const Ic = Icons[CAT_ICON[c.id] || 'box'];
-            const tint = CAT_TINT[c.id] || C.brand;
-            return (
-              <Pressable key={c.id} onPress={() => setCatalogCat(c.id)} style={[st.cat, on && st.catOn]}
-                accessibilityRole="button" accessibilityState={{ selected: on }}>
-                <View style={[st.catIc, { backgroundColor: on ? 'rgba(255,255,255,0.2)' : tint + '21' }]}>
-                  <Ic size={17} color={on ? '#fff' : tint} strokeWidth={1.8} />
-                </View>
-                <Txt weight="semibold" style={{ fontSize: 13.5, color: on ? '#fff' : C.ink2 }}>{c[lang]}</Txt>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <CategoryTiles padding={PAD} selected={cat} onPick={setCatalogCat} />
       </View>
 
       {failed ? (
