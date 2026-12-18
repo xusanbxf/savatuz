@@ -1208,7 +1208,10 @@
   /* bonus slide gift picture */
   .bn-gift { display: grid; place-items: center; }
   .bn-gift img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 22px 30px rgba(40,0,10,.4)); transform: rotate(-6deg); }
-  .hero-banner .bn { width: calc(100% + 2px); margin-left: -1px; }
+  /* hide sub-pixel peek of the neighbour slide at the edges */
+  .hero-banner { border-radius: 26px; box-shadow: 0 26px 60px -34px rgba(11,26,74,.7); }
+  .hero-banner .hero-show-card { box-shadow: none; clip-path: inset(0 2px 0 2px round 26px); }
+  @media (max-width: 560px) { .hero-banner { border-radius: 20px; } .hero-banner .hero-show-card { clip-path: inset(0 2px 0 2px round 20px); } }
 
   /* ===== Product cards: New Year look on hover (computer) or mid-screen (phone) ===== */
   .card { position: relative; }
