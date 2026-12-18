@@ -1,0 +1,18 @@
+# Quick check of the live site's account-delete endpoint (no account is touched: requests carry no token).
+name: Site check
+on:
+  push:
+    branches: [mobile-app]
+    paths: ['.github/workflows/site-check.yml']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          u=https://www.savatmarket.uz/api/detail
+          echo "no confirm:"; curl -s -w " -> %{http_code}\n" -X POST $u -H 'Content-Type: application/json' -d '{"action":"delete_account"}'
+          echo "no token:";   curl -s -w " -> %{http_code}\n" -X POST $u -H 'Content-Type: application/json' -d '{"action":"delete_account","confirm":"DELETE"}'
+          echo "bad token:";  curl -s -w " -> %{http_code}\n" -X POST $u -H 'Content-Type: application/json' -H 'Authorization: Bearer abc' -d '{"action":"delete_account","confirm":"DELETE"}'
+          echo "rate still ok:"; curl -s -o /dev/null -w "%{http_code}\n" "$u?rate=1"
+          echo "delete page:"; curl -s https://www.savatmarket.uz/delete-account.html | grep -o "Buyurtmalar</b> bo'limini" | head -1
