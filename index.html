@@ -1279,6 +1279,7 @@
 
   /* ===== Product cards: New Year look on hover (computer) or the one card mid-screen (phone) ===== */
   .card { position: relative; }
+  .ny, .card-body::before { display: none; }
   .card-body { position: relative; isolation: isolate; }
   .ny { position: absolute; inset: 0 0 auto 0; height: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
   .ny > * { position: absolute; display: block; }
@@ -1344,7 +1345,6 @@
   @media (hover: hover) { html.ny-c .card:hover { border-color: #b40f28; box-shadow: 0 16px 34px -18px rgba(150,15,35,.6); } }
   @media (prefers-reduced-motion: reduce) { html.ny-c .card-body::after { animation: none; } }
   /* keep the small badges clear of the decoration */
-  .card.festive .badge-hit, .card.festive .badge-incart { top: 30px; transition: top .3s; }
   html.ny-a .card.festive .badge-hit, html.ny-a .card.festive .badge-incart { right: auto; left: 10px; }
   html.ny-b .card.festive .badge-disc, html.ny-b .card.festive .badge-hit, html.ny-b .card.festive .badge-incart { top: auto; bottom: 10px; }
   @media (prefers-reduced-motion: reduce) { .ny, .card-body::before { transition: none; } }
@@ -1384,7 +1384,6 @@
   <script>
 /* ============ SAVAT.UZ — data, i18n, narx mantiqi ============ */
 // Small images: alicdn resizes for free when "_<w>x<h>q75.jpg_.webp" is added. Other URLs stay as they are.
-document.documentElement.classList.add("ny-c");
 window.thumbUrl = function (u, size) {
   if (!u || typeof u !== "string") return u;
   if (!/^https?:\/\/[a-z0-9-]+\.alicdn\.com\//i.test(u)) return u;
@@ -2744,6 +2743,7 @@ function Cats({ cats, lang, active, onPick }) {
 // Phones have no hover: a card gets the New Year look while it passes the middle of the screen.
 // Only one card at a time: the one nearest the middle of the screen.
 const festiveIO = (() => {
+  return null; // New Year card effect switched off (Husan, Dec 18)
   if (typeof window === "undefined" || !("IntersectionObserver" in window) || !window.matchMedia || !window.matchMedia("(hover: none)").matches) return null;
   const near = new Set();
   let cur = null, raf = 0;
