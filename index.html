@@ -1312,10 +1312,14 @@
   html.ny-c .card-body { transition: color .3s; }
   html.ny-c .card-body::before { background: radial-gradient(120% 90% at 50% 0%, #e0203d 0%, #b40f28 55%, #8a0a1e 100%); }
   html.ny-c .card-body::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease; pointer-events: none;
-    background-image: url(/img/ny/flakes-big.svg), url(/img/ny/flakes-small.svg);
-    background-size: 130px 140px, 84px 96px; filter: drop-shadow(0 0 2px rgba(255,255,255,.55));
-    animation: nySnow 7s linear infinite; animation-play-state: paused; }
-  @keyframes nySnow { from { background-position: 0 0, 0 0; } to { background-position: 16px 140px, -10px 192px; } }
+    background-image: url(/img/ny/edge-top.svg), url(/img/ny/edge-bottom.svg), url(/img/ny/edge-left.svg), url(/img/ny/edge-right.svg);
+    background-size: 64px 24px, 64px 24px, 24px 64px, 24px 64px;
+    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+    background-position: 0 -12px, 0 calc(100% + 12px), -12px 0, calc(100% + 12px) 0;
+    filter: drop-shadow(0 0 2px rgba(255,255,255,.65));
+    animation: nySnow 8s linear infinite; animation-play-state: paused; }
+  /* snowflakes sit on the four edges, half showing, so the name, price and button stay clear */
+  @keyframes nySnow { from { background-position: 0 -12px, 0 calc(100% + 12px), -12px 0, calc(100% + 12px) 0; } to { background-position: 64px -12px, -64px calc(100% + 12px), -12px 64px, calc(100% + 12px) 64px; } }
   html.ny-c .card.festive .card-body::before, html.ny-c .card:active .card-body::before { opacity: 1; }
   @media (hover: hover) { html.ny-c .card:hover .card-body::before { opacity: 1; } }
   html.ny-c .card.festive .card-body::after, html.ny-c .card:active .card-body::after { opacity: 1; }
