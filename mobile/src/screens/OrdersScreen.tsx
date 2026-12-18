@@ -1,6 +1,6 @@
 /* Mening buyurtmalarim — saytdagi MyOrders */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../state/store';
@@ -9,7 +9,7 @@ import { C, F, R } from '../theme';
 import { Icons } from '../lib/icons';
 import { Btn, Skeleton, Txt } from '../components/ui';
 import { PhoneLoginForm } from '../components/PhoneLoginForm';
-import { fetchMyOrders } from '../lib/api';
+import { deleteAccount, fetchMyOrders } from '../lib/api';
 import { fmt } from '../lib/pricing';
 
 const STATUS_TONE: Record<string, { bg: string; fg: string }> = {
@@ -28,7 +28,7 @@ function fmtDate(s: string) {
 }
 
 export default function OrdersScreen() {
-  const { t, lang, user } = useStore();
+  const { t, lang, user, showToast } = useStore();
   const { setTab, scrollTopSignal } = useNav();
   const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState<any[]>([]);
@@ -135,12 +135,49 @@ export default function OrdersScreen() {
             );
           })
         )}
+        {!loading && <DeleteAccount onDone={() => showToast(t.del_done)} />}
       </ScrollView>
     </View>
   );
 }
 
+
+/* Akkauntni o'chirish — saytdagi kabi: avval havola, bosilsa tasdiqlash kartasi */
+function DeleteAccount({ onDone }: { onDone: () => void }) {
+  const { t } = useStore();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const run = async () => {
+    setBusy(true); setErr(false);
+    const r = await deleteAccount();
+    setBusy(false);
+    if (r === 'ok') onDone();
+    else setErr(true);
+  };
+  if (!open) {
+    return (
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={st.delLink} hitSlop={10}>
+        <Txt style={{ fontSize: 13, color: C.ink3, textDecorationLine: 'underline' }}>{t.del_link}</Txt>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={st.delCard}>
+      <Txt weight="bold" style={{ fontSize: 16, color: C.ink }}>{t.del_t}</Txt>
+      <Txt style={{ fontSize: 13.5, color: C.ink2, lineHeight: 20 }}>{t.del_d}</Txt>
+      {err ? <Txt style={{ fontSize: 13, color: C.hot }}>{t.del_err}</Txt> : null}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+        <Btn kind="danger" title={t.del_yes} loading={busy} onPress={run} style={{ flex: 1 }} />
+        <Btn kind="ghost" title={t.del_no} disabled={busy} onPress={() => { setOpen(false); setErr(false); }} style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
+  delLink: { alignSelf: 'center', marginTop: 'auto', paddingTop: 24, paddingBottom: 6 },
+  delCard: { marginTop: 'auto', backgroundColor: C.surface, borderWidth: 1, borderColor: '#f3c2c2', borderRadius: R.md, padding: 16, gap: 8 },
   header: { paddingHorizontal: 18, paddingBottom: 10, backgroundColor: C.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   h1: { fontFamily: F.displayX, fontSize: 24, letterSpacing: -0.5, color: C.ink },
   skel: { height: 128, borderRadius: R.md },

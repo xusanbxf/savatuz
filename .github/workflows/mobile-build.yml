@@ -36,17 +36,28 @@ jobs:
       - run: npx expo prebuild --platform android --no-install
         env:
           CI: 1
-      - name: Build release APK
+      - name: Compress native libraries inside the APK (smaller download)
+        run: |
+          sed -i '/^expo.useLegacyPackaging=/d' android/gradle.properties
+          echo 'expo.useLegacyPackaging=true' >> android/gradle.properties
+      - name: Build release APK (all phones + emulator)
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
       - run: |
           mkdir -p ../out
+          cp android/app/build/outputs/apk/release/app-release.apk ../out/Savat-universal.apk
+      - name: Build small release APK (arm64 only, every modern phone)
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+      - run: |
           cp android/app/build/outputs/apk/release/app-release.apk ../out/Savat.apk
           ls -la ../out
       - uses: actions/upload-artifact@v4
         with:
           name: savat-android-apk
-          path: out/Savat.apk
+          path: |
+            out/Savat.apk
+            out/Savat-universal.apk
           retention-days: 30
 
   android-emulator-check:
@@ -72,7 +83,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash mobile/scripts/ci-android-tour.sh out/Savat.apk shots-android
+          script: bash mobile/scripts/ci-android-tour.sh out/Savat-universal.apk shots-android
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -117,6 +128,18 @@ jobs:
             exit 1
           fi
           tail -5 ../shots-ios/xcodebuild.log
+      - name: Zip the simulator app (for Appetize.io)
+        run: |
+          mkdir -p ../out-ios
+          cd build/Build/Products/Release-iphonesimulator
+          lipo -info "$SCHEME.app/$SCHEME" || true
+          ditto -c -k --sequesterRsrc --keepParent "$SCHEME.app" "$GITHUB_WORKSPACE/out-ios/Savat-iphone-simulator.zip"
+          ls -la "$GITHUB_WORKSPACE/out-ios"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: savat-ios-sim-app
+          path: out-ios/Savat-iphone-simulator.zip
+          retention-days: 30
       - name: Run in simulator and take screenshots
         run: bash scripts/ci-ios-tour.sh "build/Build/Products/Release-iphonesimulator/$SCHEME.app" ../shots-ios
       - uses: actions/upload-artifact@v4
@@ -141,7 +164,8 @@ jobs:
       - name: Push results to mobile-ci-out branch
         run: |
           mkdir out && cd out
-          cp ../res/savat-android-apk/Savat.apk .
+          cp ../res/savat-android-apk/Savat.apk ../res/savat-android-apk/Savat-universal.apk .
+          [ -f ../res/savat-ios-sim-app/Savat-iphone-simulator.zip ] && cp ../res/savat-ios-sim-app/Savat-iphone-simulator.zip . || true
           [ -d ../res/savat-android-screens ] && cp -r ../res/savat-android-screens android-shots || true
           [ -d ../res/savat-ios-screens ] && cp -r ../res/savat-ios-screens ios-shots || true
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json

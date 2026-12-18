@@ -229,18 +229,31 @@ function HeroShowcase({ items, onView }: { items: Product[]; onView: (p: Product
     return () => { a.remove(); b.remove(); };
   }, []);
 
-  // Ro'yxat o'zgarsa (yangilash) — boshiga
+  // Cheksiz aylanish: oxiriga birinchisining, boshiga oxirgisining nusxasi qo'yiladi.
+  // Nusxaga yetganda ko'rinmas sakrash bilan haqiqiy slaydga o'tamiz — oxiridan birinchisiga to'g'ridan-to'g'ri o'tadi.
+  const loop = n > 1;
+  const data = useMemo(() => (loop ? [items[n - 1], ...items, items[0]] : items), [items, n, loop]);
+  const base = loop ? 1 : 0; // haqiqiy 0-slayd qaysi o'rinda
+  const jumpTo = useCallback((pos: number) => listRef.current?.scrollToOffset({ offset: pos * slideW, animated: false }), [slideW]);
+
+  // Ro'yxat o'zgarsa (yangilash) — boshiga. Joylashuv tugamaguncha nusxaga sakrashni tekshirmaymiz
+  const ready = useRef(false);
   useEffect(() => {
+    ready.current = false;
     setIdx(0);
-    listRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [items]);
+    jumpTo(base);
+    const id = setTimeout(() => { jumpTo(base); ready.current = true; }, 250);
+    return () => clearTimeout(id);
+  }, [items, base, jumpTo]);
 
   const go = useCallback((k: number) => {
     if (!n) return;
     const next = ((k % n) + n) % n;
     setIdx(next);
-    listRef.current?.scrollToOffset({ offset: next * slideW, animated: true });
-  }, [n, slideW]);
+    // k = n (oxiridan keyin) -> oxirgi nusxa; k = -1 -> boshdagi nusxa; keyin onScroll haqiqiysiga sakraydi
+    const pos = loop ? Math.max(-1, Math.min(n, k)) + 1 : next;
+    listRef.current?.scrollToOffset({ offset: pos * slideW, animated: true });
+  }, [n, slideW, loop]);
 
   // Har 4 soniyada keyingisi (sayt kabi). Barmoq bilan surilayotganda, boshqa sahifa ochiq yoki ilova fonda bo'lsa — to'xtaydi
   useEffect(() => {
@@ -249,9 +262,19 @@ function HeroShowcase({ items, onView }: { items: Product[]; onView: (p: Product
     return () => clearInterval(id);
   }, [n, dragging, reduceMotion, active, route, go]);
 
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!loop || !ready.current) return;
+    const x = e.nativeEvent.contentOffset.x;
+    if (x >= (n + 1) * slideW - 1) { jumpTo(1); setIdx(0); }
+    else if (x <= 1 && x >= -50) { jumpTo(n); setIdx(n - 1); }
+  };
+
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const k = Math.round(e.nativeEvent.contentOffset.x / slideW);
-    if (k >= 0 && k < n) setIdx(k);
+    const pos = Math.round(e.nativeEvent.contentOffset.x / slideW);
+    if (!loop) { if (pos >= 0 && pos < n) setIdx(pos); return; }
+    if (pos >= n + 1) { jumpTo(1); setIdx(0); }
+    else if (pos <= 0) { jumpTo(n); setIdx(n - 1); }
+    else setIdx(pos - 1);
   };
 
   return (
@@ -263,9 +286,13 @@ function HeroShowcase({ items, onView }: { items: Product[]; onView: (p: Product
       <View style={[st.heroCard, shadow1]}>
         <FlatList
           ref={listRef}
-          data={items}
-          keyExtractor={(p) => String(p.id)}
+          data={data}
+          keyExtractor={(p, i) => String(p.id) + '-' + i}
           horizontal
+          initialScrollIndex={base}
+          contentOffset={{ x: base * slideW, y: 0 }}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           decelerationRate="fast"

@@ -206,6 +206,28 @@ export async function signOut() {
   }
 }
 
+/** Mijoz o'z akkauntini o'chiradi (Apple talabi; saytdagi tugma bilan bir xil server yo'li).
+ *  Server tokenni tekshiradi: kirish, chat va qidiruv tarixi o'chiriladi, buyurtmalardan telefon/manzil olib tashlanadi. */
+export async function deleteAccount(): Promise<'ok' | 'login' | 'err'> {
+  const tk = await getToken();
+  if (!tk) return 'login';
+  try {
+    const { SITE_URL } = await import('./config');
+    const r = await fetch(SITE_URL + '/api/detail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ action: 'delete_account', confirm: 'DELETE' }),
+    });
+    if (r.status === 401) return 'login';
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    if (!j || !j.ok) return 'err';
+    await saveUser(null);
+    return 'ok';
+  } catch {
+    return 'err';
+  }
+}
+
 /* ---------- Buyurtmalar ---------- */
 
 export type OrderPayload = {
