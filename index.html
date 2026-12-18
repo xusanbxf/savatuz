@@ -1091,7 +1091,7 @@
   .hero-band .hero-show::before { display: none; }
   .hero-band .hero-grid { grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr); }
   .hero-band .hero-h1 { white-space: normal; font-size: 50px; line-height: 1.04; margin-bottom: 16px; }
-  .hero-band .hero-lead { max-width: 480px; margin-bottom: 24px; }
+  .hero-band .hero-lead { max-width: 480px; margin-bottom: 30px; }
   .hero-feats { list-style: none; padding: 0; margin: 0 0 30px; display: flex; flex-wrap: wrap; gap: 8px; }
   .hero-feats li { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 7px 14px 7px 7px; border-radius: 999px; }
   .hf-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; }
@@ -2175,11 +2175,6 @@ function Hero({ t, lang, product, list, onView, onAdd }) {
             <div className="hero-left up">
               <h1 className="hero-h1">{h1a}{h1b ? <><br /><em>{h1b}</em></> : null}</h1>
               <p className="hero-lead">{t.hero_lead}</p>
-              <ul className="hero-feats">
-                <li><span className="hf-ic"><I.why_factory strokeWidth={1.8} /></span>{t.why1_t}</li>
-                <li><span className="hf-ic"><I.why_truck strokeWidth={1.8} /></span>{String(t.why3_d || "").replace(/\.$/, "")}</li>
-                <li><span className="hf-ic"><I.why_cash strokeWidth={1.8} /></span>{t.pay_cash}</li>
-              </ul>
               <div className="hero-cta-row">
                 <button className="btn-primary" onClick={() => onView(cur)}>
                   {t.hero_cta} <I.arrow style={{ width: 18, height: 18 }} />
