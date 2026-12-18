@@ -4542,7 +4542,13 @@ function CartEmptyArt() {
 }
 
 function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout, cargoType, onCargoType, popular, onAdd, onOpen, onStart }) {
-  const pop = (popular || []).slice().sort((a, b) => (b.china_sold || b.sold || 0) - (a.china_sold || a.sold || 0)).slice(0, 4);
+  const pop = (() => {
+    const all = (popular || []).slice().sort((a, b) => (b.china_sold || b.sold || 0) - (a.china_sold || a.sold || 0));
+    const seen = {}, out = [];
+    all.forEach((p) => { if (out.length < 4 && !seen[p.cat]) { seen[p.cat] = 1; out.push(p); } });
+    all.forEach((p) => { if (out.length < 4 && out.indexOf(p) < 0) out.push(p); });
+    return out;
+  })();
   const totals = D.cartTotals(items, cargoType);
   const count = items.reduce((s, it) => s + it.q, 0);
   return (
