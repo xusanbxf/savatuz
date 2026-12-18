@@ -39,6 +39,7 @@ module.exports = async function handler(req, res) {
     if (q.gallery) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.gallery(parseInt(q.offset) || 0, Math.min(14, parseInt(q.n) || 10), !!q.d)); return; }
     if (q.coverfix) { res.status(200).json(await auto.coverfix(parseInt(q.offset) || 0, Math.min(10, parseInt(q.n) || 6))); return; }
     if (q.covers) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.status(200).send(await auto.covers(parseInt(q.offset) || 0, Math.min(10, parseInt(q.n) || 8), String(q.ids || "").split(",").map((x) => parseInt(x)).filter((x) => x > 0).slice(0, 4))); return; }
+    if (q.costs) { res.status(200).json(await auto.costs()); return; }
     if (q.status) { res.status(200).json(await auto.status(q.status === "p")); return; }
     if (q.test) {
       // dry run: writes nothing; shares the tick lock, so it cannot be called often
