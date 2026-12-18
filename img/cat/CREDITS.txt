@@ -1,2 +1,4 @@
 gift.webp: image 33629667 on Pexels (pexels.com/photo/33629667), Pexels License (free to use and modify). Background and reflection removed, soft shadow added.
+gift-1.webp, gift-2.webp: image 35159213 on Pexels (pexels.com/photo/35159213), Pexels License (free to use and modify). Background removed; in gift-2 the box and ribbon colours were changed.
+gift-3.svg: drawn for Savat.
 all, tech, fashion, shoes, home .webp: cut-outs of Savat's own catalogue product photos.
