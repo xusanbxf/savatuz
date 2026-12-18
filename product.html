@@ -112,10 +112,10 @@ function breakdown(p) {
   var service = serviceFee(p.weight);
   var total = p.china + cargo + service;
   // Chegirma bosh sahifadagidek: ko'rsatilgan narxga (mahsulot + avto kargo) nisbatan
-  var save = Math.max(0, p.market - (p.china + cargo));
-  var pct = p.market > 0 ? Math.max(0, Math.round(save / p.market * 100)) : 0;
+  // Taxminiy bozor narxi va chegirma ko'rsatilmaydi (Husan, 18.12).
+  var save = 0, pct = 0;
   // Ko'rsatiladigan narx: mahsulot + avto kargo. Xizmat haqi savatda, buyurtmaga bir marta.
-  return { china: p.china, cargo: cargo, service: service, total: total, price: p.china + cargo, market: p.market, save: save, pct: pct };
+  return { china: p.china, cargo: cargo, service: service, total: total, price: p.china + cargo, market: 0, save: save, pct: pct };
 }
 
 function renderProduct(p, variants) {
