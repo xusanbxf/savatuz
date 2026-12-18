@@ -30,6 +30,10 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
   const q = req.query || {};
   try {
+    // Review/debug pages read hidden data and cost server time: admin only.
+    if (["probe","hiddenrev","gallery","coverfix","covers","dups","peek","costs","status","test"].some((k) => q[k] !== undefined) && !(await isAdmin(req))) {
+      res.status(401).json({ error: "Ruxsat yo'q" }); return;
+    }
     if (q.probe) {
       const urls = String(q.probe).split(",").map((u) => u.trim()).filter((u) => /^(https?:)?\/\/[a-z0-9.-]*(alicdn\.com|taobaocdn\.com)\//i.test(u)).slice(0, 8);
       const out = await Promise.all(urls.map((u) => IMG.check(u)));
