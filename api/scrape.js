@@ -6,13 +6,19 @@
 
 // Kalit Vercel -> Environment Variables ichida: SCRAPER_API_KEY
 const SCRAPER_KEY = process.env.SCRAPER_API_KEY;
+const { isAdminReq } = require("../lib/admin-auth");
 
 async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
   if (req.method === "OPTIONS") { res.status(200).end(); return; }
 
+  if (!(await isAdminReq(req))) { res.status(401).json({ error: "Faqat admin" }); return; }
   const { url } = req.query;
+  let okHost = false;
+  try { const uu = new URL(String(url || "")); okHost = /^https?:$/.test(uu.protocol) && /(^|\.)(taobao\.com|tmall\.com|tb\.cn|pinduoduo\.com|yangkeduo\.com|1688\.com|aliexpress\.com|aliexpress\.ru|alibaba\.com)$/i.test(uu.hostname); } catch (e) {}
+  if (!okHost) { res.status(400).json({ error: "Faqat Taobao/Tmall/Pinduoduo/1688 linki" }); return; }
   if (!SCRAPER_KEY) { res.status(500).json({ error: "SCRAPER_API_KEY Vercel da sozlanmagan" }); return; }
   if (!url) { res.status(400).json({ error: "url kerak" }); return; }
 

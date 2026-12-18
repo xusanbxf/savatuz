@@ -76,8 +76,10 @@ function buildDescription(d) {
   return parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 800);
 }
 
+const { isAdminReq } = require('../lib/admin-auth');
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (!(await isAdminReq(req))) return res.status(401).json({ error: 'Faqat admin' });
   try {
     var key = process.env.SCRAPER_API_KEY;
     if (!key) return res.status(500).json({ error: 'SCRAPER_API_KEY Vercel da sozlanmagan' });

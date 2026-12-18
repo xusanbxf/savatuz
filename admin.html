@@ -467,10 +467,10 @@ function loadOrders() {
         return '<div style="display:flex;align-items:flex-start;margin-bottom:10px;padding:12px;background:var(--bg);border-radius:12px;border:1px solid var(--line)">'+
           img+
           '<div style="flex:1">'+
-            '<div style="font-weight:700;font-size:14px"><span onclick="goToProduct(&quot;'+pname+'&quot;)" style="cursor:pointer;color:var(--brand);text-decoration:underline">'+pname+'</span></div>'+
+            '<div style="font-weight:700;font-size:14px"><span data-pname="'+pname+'" onclick="goToProduct(this.getAttribute(\'data-pname\'))" style="cursor:pointer;color:var(--brand);text-decoration:underline">'+pname+'</span></div>'+
             (pname_ru ? '<div style="color:var(--ink-3);font-size:12px;margin-top:1px">'+pname_ru+'</div>' : '')+
             variantRow+
-            '<div style="margin-top:6px;font-size:13px"><b style="font-size:15px">'+it.qty+' dona</b> × '+fmt(it.price)+' = <b style="color:var(--brand)">'+fmt(it.price*it.qty)+' so\'m</b></div>'+
+            '<div style="margin-top:6px;font-size:13px"><b style="font-size:15px">'+(parseInt(it.qty)||0)+' dona</b> × '+fmt(it.price)+' = <b style="color:var(--brand)">'+fmt(it.price*it.qty)+' so\'m</b></div>'+
           '</div>'+
         '</div>';
       }).join("");
@@ -1375,7 +1375,7 @@ function saveProduct(id) {
     var fileName = "product_"+(id||Date.now())+"_"+Date.now()+"_"+i+".jpg";
     fetch(SB+"/storage/v1/object/products/"+fileName,{
       method:"POST",
-      headers:{"apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY,"Content-Type":"image/jpeg","x-upsert":"true"},
+      headers:{"apikey":ANON_KEY,"Authorization":"Bearer "+token,"Content-Type":"image/jpeg","x-upsert":"true"},
       body:item.blob
     }).then(function(r){ return r.json(); })
     .then(function(){
@@ -2704,7 +2704,7 @@ function autoRunProducts(products, keyword) {
 function autoProcessOne(url) {
   var item = { url: url, ready: false, saved: false, images: [], error: "" };
   item.amazon = (detectPlatform(url) === "amazon");
-  return fetch((item.amazon ? "/api/amazon?url=" : "/api/scrape?url=") + encodeURIComponent(url))
+  return fetch((item.amazon ? "/api/amazon?url=" : "/api/scrape?url=") + encodeURIComponent(url), { headers: {"Authorization":"Bearer "+token} })
     .then(function(r){ if(!r.ok) throw new Error("Scrape xato: " + r.status); return r.json(); })
     .then(function(info){
       if(info.error) throw new Error(info.error);
@@ -2991,7 +2991,7 @@ function doImport() {
   }
 
   // Use our Vercel serverless function (avoids CORS)
-  fetch((platform === "amazon" ? "/api/amazon?url=" : "/api/scrape?url=") + encodeURIComponent(url))
+  fetch((platform === "amazon" ? "/api/amazon?url=" : "/api/scrape?url=") + encodeURIComponent(url), { headers: {"Authorization":"Bearer "+token} })
     .then(function(r) {
       if(!r.ok) throw new Error("Server xato: " + r.status);
       return r.json();
@@ -3202,7 +3202,7 @@ function loadUsers() {
               '<div class="uc-row"><span class="uc-lbl">Ro\'yxat</span><span>'+date+'</span></div>'+
               '<div class="uc-row"><span class="uc-lbl">Holat</span><span>'+confirmed+'</span></div>'+
             '</div>'+
-            (byPhone ? '' : '<button class="btn btn-sm btn-ghost uc-btn" onclick="resetPassword(\''+h(u.email)+'\')">🔑 Parol reset</button>')+
+            (byPhone ? '' : '<button class="btn btn-sm btn-ghost uc-btn" data-email="'+h(u.email)+'" onclick="resetPassword(this.getAttribute(\'data-email\'))">🔑 Parol reset</button>')+
           '</div>';
         }).join("")+
       '</div>';
@@ -3215,7 +3215,7 @@ function resetPassword(email) {
   showConfirm({
     icon: "🔑",
     title: "Parolni tiklash",
-    text: "<b>"+email+"</b> ga parol tiklash xati yuborilsinmi?",
+    text: "<b>"+h(email)+"</b> ga parol tiklash xati yuborilsinmi?",
     okText: "Yuborish",
     okClass: "purple",
     onOk: function(){
@@ -3224,7 +3224,7 @@ function resetPassword(email) {
         headers:{"apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY,"Content-Type":"application/json"},
         body:JSON.stringify({email:email})
       }).then(function(r){
-        showConfirm({icon:"✅",title:"Yuborildi",text:r.status===429?"Juda ko'p urinish, keyinroq urinib ko'ring":email+" ga xat yuborildi!",okText:"OK",onOk:function(){}});
+        showConfirm({icon:"✅",title:"Yuborildi",text:r.status===429?"Juda ko'p urinish, keyinroq urinib ko'ring":h(email)+" ga xat yuborildi!",okText:"OK",onOk:function(){}});
       });
     }
   });
@@ -3403,7 +3403,7 @@ function loadMessages() {
     var listHtml = users.map(function(email){
       var active = currentChatEmail===email;
       var initial = (email||"?").trim().charAt(0).toUpperCase();
-      return '<div onclick="openChat(\''+h(email)+'\')" class="chat-li'+(active?' active':'')+'">'+
+      return '<div data-email="'+h(email)+'" onclick="openChat(this.getAttribute(\'data-email\'))" class="chat-li'+(active?' active':'')+'">'+
         '<div class="chat-ava">'+h(initial)+'</div>'+
         '<div class="chat-li-txt">'+
           '<div class="chat-li-name">'+h(email)+'</div>'+

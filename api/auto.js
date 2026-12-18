@@ -17,7 +17,7 @@ async function isAdmin(req) {
     const r = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token } });
     if (!r.ok) return false;
     const u = await r.json();
-    const allow = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const allow = (process.env.ADMIN_EMAILS || "khusanov16@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
     return allow.length ? allow.includes((u.email || "").toLowerCase()) : !!u.id;
   } catch (e) { return false; }
 }

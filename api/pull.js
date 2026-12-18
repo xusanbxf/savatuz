@@ -46,7 +46,7 @@ async function getUser(token) {
     const r = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SB_PUBLISHABLE, Authorization: "Bearer " + token } });
     if (!r.ok) return null;
     const u = await r.json();
-    const allow = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const allow = (process.env.ADMIN_EMAILS || "khusanov16@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
     if (allow.length && !allow.includes((u.email || "").toLowerCase())) return null;
     return u.id ? u : null;
   } catch (e) { return null; }
