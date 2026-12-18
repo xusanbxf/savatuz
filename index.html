@@ -3929,7 +3929,7 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
 /* ---------- App ---------- */
 function App() {
   const [lang, setLang] = useState(() => localStorage.getItem("savat_lang") || "uz");
-  const [view, setView] = useState("home"); // home | product | checkout | success
+  const [view, setView] = useState(() => { var v = new URLSearchParams(window.location.search).get("v"); return (v === "help" || v === "myorders") ? v : "home"; }); // home | product | checkout | success | help | myorders
   const [current, setCurrent] = useState(null);
   const [cat, setCat] = useState("all");
   const [cargoType, setCargoType] = useState(() => localStorage.getItem("savat_cargo") || "avto");
@@ -4024,11 +4024,24 @@ function App() {
     if (!productsLoading && window.__savatOpenProduct) {
       var p = window.__savatOpenProduct;
       window.__savatOpenProduct = null;
+      openingRef.current = true;
       setCurrent(p);
       setView("product");
       window.scrollTo({ top: 0 });
     }
   }, [productsLoading]);
+
+  // Keep the address bar in step with the page, so reload and Back work.
+  const productsRef = useRef(products);
+  const openingRef = useRef(false);
+  productsRef.current = products;
+  useEffect(() => {
+    if (view === "product") return;
+    if (openingRef.current) { openingRef.current = false; return; }
+    if (productsLoading && /[?&]p=/.test(window.location.search)) return; // product link still opening
+    var want = (view === "help" || view === "myorders") ? "?v=" + view : "";
+    if (window.location.search !== want) window.history.pushState({}, "", window.location.pathname + want);
+  }, [view, productsLoading]);
 
   const goHome = () => { setView("home"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", window.location.pathname); };
 
@@ -4036,10 +4049,14 @@ function App() {
   useEffect(() => {
     var handler = function() {
       var params = new URLSearchParams(window.location.search);
-      if (!params.get("p")) {
-        setView("home");
-        window.scrollTo({ top: 0 });
+      var pid = parseInt(params.get("p"));
+      var v = params.get("v");
+      if (pid) {
+        var found = (productsRef.current || []).find(function(x){ return x.id === pid; });
+        if (found) { setCurrent(found); setView("product"); window.scrollTo({ top: 0 }); return; }
       }
+      setView(v === "help" || v === "myorders" ? v : "home");
+      window.scrollTo({ top: 0 });
     };
     window.addEventListener("popstate", handler);
     return function() { window.removeEventListener("popstate", handler); };
