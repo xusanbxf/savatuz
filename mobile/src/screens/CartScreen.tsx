@@ -62,16 +62,21 @@ function itemImg(it: CartItem) {
   return it.selectedImg || imgs[0] || null;
 }
 
-export default function CartScreen() {
+export default function CartScreen({ sheet }: { sheet?: boolean } = {}) {
   const { t, lang, cart, cartCount, changeQty, removeItem, cargoType, setCargoType } = useStore();
-  const { navigate, setTab } = useNav();
+  const { navigate, setTab, setCartOpen } = useNav();
   const insets = useSafeAreaInsets();
   const totals = cartTotals(cart, cargoType);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={[cs.header, { paddingTop: insets.top + 10 }]}>
-        <Txt style={cs.h1}>{t.cart_title}{cartCount > 0 ? ` · ${cartCount}` : ''}</Txt>
+      <View style={[cs.header, { paddingTop: insets.top + 10 }, sheet && cs.headerSheet]}>
+        <Txt style={[cs.h1, sheet && { fontSize: 21 }]}>{t.cart_title}{cartCount > 0 ? ` · ${cartCount}` : ''}</Txt>
+        {sheet ? (
+          <Pressable onPress={() => setCartOpen(false)} hitSlop={10} style={cs.x} accessibilityLabel="Yopish">
+            <Icons.x size={20} color={C.ink} />
+          </Pressable>
+        ) : null}
       </View>
 
       {cart.length === 0 ? (
@@ -123,7 +128,7 @@ export default function CartScreen() {
             </View>
           </ScrollView>
 
-          <View style={cs.foot}>
+          <View style={[cs.foot, sheet && { paddingBottom: insets.bottom + 14 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 10, gap: 10 }}>
               <Txt weight="semibold" style={{ color: C.ink2, fontSize: 14 }}>{t.cart_total}</Txt>
               <Txt style={cs.total} numberOfLines={1} adjustsFontSizeToFit>{fmt(totals.total)} <Txt weight="medium" style={{ fontSize: 14, color: C.ink3 }}>{t.unit}</Txt></Txt>
@@ -148,6 +153,8 @@ function Line({ label, value }: { label: string; value: string }) {
 export const cs = StyleSheet.create({
   header: { paddingHorizontal: 18, paddingBottom: 10, backgroundColor: C.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   h1: { fontFamily: F.displayX, fontSize: 24, letterSpacing: -0.5, color: C.ink },
+  headerSheet: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  x: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface2 },
   ci: { flexDirection: 'row', gap: 12, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface },
   ciMedia: { width: 76, height: 76, borderRadius: 10 },
   ciPrice: { fontFamily: F.display, fontSize: 15.5, color: C.ink, marginTop: 4 },

@@ -27,6 +27,9 @@ type Nav = {
   closeLogin: (success?: boolean) => void;
   menuOpen: boolean;
   setMenuOpen: (v: boolean) => void;
+  /* Savat butun ekran emas: o'ngdan chiqadigan yon panel (saytdagi kabi) */
+  cartOpen: boolean;
+  setCartOpen: (v: boolean) => void;
   scrollTopSignal: number;
 };
 
@@ -43,10 +46,14 @@ export function NavProvider({ children }: { children: React.ReactNode }) {
   const [catalogCat, setCatalogCat] = useState('all');
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [scrollTopSignal, setScrollTopSignal] = useState(0);
   const afterLogin = useRef<(() => void) | null>(null);
 
   const setTab = useCallback((t: TabName, opts?: { cat?: string }) => {
+    // "Savat" bo'limi alohida sahifa emas — joriy sahifa ustida yon panel ochiladi
+    if (t === 'cart') { setCartOpen(true); return; }
+    setCartOpen(false);
     if (opts?.cat) setCatalogCat(opts.cat);
     setStack([]);
     setTabState((cur) => {
@@ -54,18 +61,20 @@ export function NavProvider({ children }: { children: React.ReactNode }) {
       return t;
     });
   }, []);
-  const navigate = useCallback((r: Route) => setStack((s) => [...s, r]), []);
+  const navigate = useCallback((r: Route) => { setCartOpen(false); setStack((s) => [...s, r]); }, []);
   const replace = useCallback((r: Route) => setStack((s) => [...s.slice(0, -1), r]), []);
-  const resetTo = useCallback((t: TabName) => { setStack([]); setTabState(t); }, []);
+  const resetTo = useCallback((t: TabName) => { setCartOpen(false); setStack([]); setTabState(t === 'cart' ? 'home' : t); }, []);
 
   const stackRef = useRef(stack); stackRef.current = stack;
   const tabRef = useRef(tab); tabRef.current = tab;
   const loginRef = useRef(loginOpen); loginRef.current = loginOpen;
   const menuRef = useRef(menuOpen); menuRef.current = menuOpen;
+  const cartRef = useRef(cartOpen); cartRef.current = cartOpen;
 
   const goBack = useCallback(() => {
     if (loginRef.current) { setLoginOpen(false); afterLogin.current = null; return true; }
     if (menuRef.current) { setMenuOpen(false); return true; }
+    if (cartRef.current) { setCartOpen(false); return true; }
     if (stackRef.current.length) { setStack((s) => s.slice(0, -1)); return true; }
     if (tabRef.current !== 'home') { setTabState('home'); return true; }
     return false; // ilovadan chiqish
@@ -85,8 +94,8 @@ export function NavProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Nav>(() => ({
     tab, stack, route: stack.length ? stack[stack.length - 1] : null, setTab, navigate, replace, goBack, resetTo,
-    catalogCat, setCatalogCat, loginOpen, openLogin, closeLogin, menuOpen, setMenuOpen, scrollTopSignal,
-  }), [tab, stack, setTab, navigate, replace, goBack, resetTo, catalogCat, loginOpen, openLogin, closeLogin, menuOpen, scrollTopSignal]);
+    catalogCat, setCatalogCat, loginOpen, openLogin, closeLogin, menuOpen, setMenuOpen, cartOpen, setCartOpen, scrollTopSignal,
+  }), [tab, stack, setTab, navigate, replace, goBack, resetTo, catalogCat, loginOpen, openLogin, closeLogin, menuOpen, cartOpen, scrollTopSignal]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

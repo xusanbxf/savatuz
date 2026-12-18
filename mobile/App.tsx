@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -63,6 +63,7 @@ function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
       <BottomNav />
       <Toast />
       <MenuSheet />
+      <CartSheet />
       <LoginSheet />
     </View>
   );
@@ -100,10 +101,26 @@ function Screens() {
   );
 }
 
+/* Savat — saytdagi kabi o'ngdan chiqadigan yon panel, orqada sahifa ko'rinib turadi */
+function CartSheet() {
+  const { cartOpen, setCartOpen } = useNav();
+  const close = () => setCartOpen(false);
+  return (
+    <Modal visible={cartOpen} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <Pressable style={st.cartScrim} onPress={close} accessibilityLabel="Yopish" />
+        <View style={st.cartPanel}>
+          <CartScreen sheet />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /* Pastki menyu — saytdagi 5 ta tugma */
 function BottomNav() {
   const { t, cartCount } = useStore();
-  const { tab, route, setTab } = useNav();
+  const { tab, route, setTab, cartOpen } = useNav();
   const insets = useSafeAreaInsets();
   // Mahsulot va rasmiylashtirish sahifalarida o'zining pastki paneli bor
   if (route && (route.name === 'product' || route.name === 'checkout')) return null;
@@ -118,7 +135,7 @@ function BottomNav() {
     <View style={[st.navWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
     <View style={st.nav}>
       {items.map((it) => {
-        const active = !route && tab === it.id;
+        const active = it.id === 'cart' ? cartOpen : !route && tab === it.id;
         const Ic = TabIcons[it.icon];
         return (
           <Pressable key={it.id} style={st.navBtn} onPress={() => setTab(it.id)} accessibilityRole="tab" accessibilityState={{ selected: active }}>
@@ -150,6 +167,11 @@ function Toast() {
 }
 
 const st = StyleSheet.create({
+  cartScrim: { flex: 1, backgroundColor: 'rgba(22,14,48,0.42)' },
+  cartPanel: {
+    width: '82%', maxWidth: 340, backgroundColor: C.bg, borderTopLeftRadius: 24, borderBottomLeftRadius: 24, overflow: 'hidden',
+    shadowColor: '#28146e', shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: -8, height: 0 }, elevation: 16,
+  },
   // Saytdagi kabi: suzib turgan, oq, yumaloq burchakli pastki menyu
   navWrap: { backgroundColor: C.bg, paddingHorizontal: 10, paddingTop: 6 },
   nav: {
