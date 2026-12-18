@@ -1180,9 +1180,76 @@
     .cats .cat-emoji { position: static; transform: none; width: 32px; height: 32px; }
     .cats .cat-emoji svg { width: 18px; height: 18px; }
   }
+
+  /* ===== Winter: light site snow (transform-only, on the compositor) ===== */
+  .site-snow { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; contain: strict; }
+  .site-snow i { position: absolute; left: 0; right: 0; will-change: transform; background-repeat: repeat; }
+  .site-snow i:nth-child(1) { --t: 300px; top: -300px; height: calc(100% + 300px); opacity: .7; animation: site-snow 22s linear infinite;
+    background-size: 300px 300px;
+    background-image:
+      radial-gradient(2.4px 2.4px at 40px 60px, #fff 50%, transparent 55%),
+      radial-gradient(1.8px 1.8px at 210px 140px, #fff 50%, transparent 55%),
+      radial-gradient(2px 2px at 120px 250px, #fff 50%, transparent 55%); }
+  .site-snow i:nth-child(2) { --t: 420px; top: -420px; height: calc(100% + 420px); opacity: .5; animation: site-snow 34s linear infinite;
+    background-size: 420px 420px;
+    background-image:
+      radial-gradient(3px 3px at 90px 120px, #fff 50%, transparent 55%),
+      radial-gradient(2.2px 2.2px at 330px 310px, #fff 50%, transparent 55%); }
+  /* on a white page the flakes need a faint edge to be seen */
+  .site-snow i { filter: drop-shadow(0 0 1.2px rgba(90,110,170,.55)); }
+  @keyframes site-snow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--t), 0); } }
+  @media (max-width: 560px) { .site-snow i:nth-child(2) { display: none; } .site-snow i:nth-child(1) { animation-duration: 26s; } }
+  @media (prefers-reduced-motion: reduce) { .site-snow { display: none; } }
+  .bn-snow { animation: none !important; }
+  .hero-skel { height: 400px; border-radius: 26px; }
+  @media (max-width: 980px) { .hero-skel { height: 340px; } }
+  @media (max-width: 560px) { .hero-skel { height: 210px; border-radius: 20px; } }
+
+  /* bonus slide gift picture */
+  .bn-gift { display: grid; place-items: center; }
+  .bn-gift svg { filter: drop-shadow(0 20px 30px rgba(40,0,10,.35)); }
+
+  /* ===== Product cards: New Year look on hover (computer) or mid-screen (phone) ===== */
+  .card { position: relative; }
+  .card-body { position: relative; isolation: isolate; }
+  .card-body::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease;
+    background:
+      radial-gradient(1.6px 1.6px at 18px 22px, rgba(120,150,220,.55) 50%, transparent 55%) 0 0 / 46px 40px,
+      radial-gradient(1.2px 1.2px at 36px 8px, rgba(120,150,220,.4) 50%, transparent 55%) 0 0 / 46px 40px,
+      linear-gradient(180deg, #eef4ff 0%, #f8faff 55%, #fff6f6 100%); }
+  .card-body::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; z-index: -1; opacity: 0; transition: opacity .35s ease;
+    background:
+      radial-gradient(circle at 9px 6px, #e0485a 0 2.6px, transparent 3px) 0 0 / 54px 9px,
+      radial-gradient(circle at 27px 6px, #f2b84b 0 2.6px, transparent 3px) 0 0 / 54px 9px,
+      radial-gradient(circle at 45px 6px, #2a9a5a 0 2.6px, transparent 3px) 0 0 / 54px 9px,
+      linear-gradient(180deg, transparent 2px, rgba(60,70,90,.25) 2px 3px, transparent 3px); }
+  .card:hover .card-body::before, .card:hover .card-body::after,
+  .card.festive .card-body::before, .card.festive .card-body::after { opacity: 1; }
+  .card.festive { border-color: rgba(123,79,255,.3); }
+  @media (prefers-reduced-motion: reduce) { .card-body::before, .card-body::after { transition: none; } }
+
+  /* ===== Big category tiles with 3D pictures ===== */
+  .cats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; padding: 18px 0 12px; }
+  .cats .cat { position: relative; display: flex; align-items: center; justify-content: center; min-height: 84px; padding: 10px 16px 10px 84px;
+    border-radius: 22px; background: #f2f1f6; border: 1px solid transparent; box-shadow: none; font-size: 16px; font-weight: 700; color: var(--ink); text-align: center; }
+  .cats .cat-pic { position: absolute; left: 12px; top: 50%; width: 60px; height: 60px; transform: translateY(-50%); object-fit: contain; transition: transform .25s ease; filter: drop-shadow(0 6px 8px rgba(30,20,60,.16)); }
+  .cats .cat:hover { background: #ebe8f5; transform: none; box-shadow: none; }
+  .cats .cat:hover .cat-pic { transform: translateY(-50%) scale(1.08) rotate(-4deg); }
+  .cats .cat.on { background: var(--brand); color: #fff; box-shadow: var(--sh-brand); }
+  @media (max-width: 980px) {
+    .cats .cat { min-height: 72px; padding-left: 70px; font-size: 14px; }
+    .cats .cat-pic { width: 50px; height: 50px; left: 10px; }
+  }
+  @media (max-width: 560px) {
+    .cats { display: flex; overflow-x: auto; gap: 10px; padding: 12px 14px 8px; margin: 0 -14px; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cats .cat { flex: 0 0 auto; min-width: 136px; min-height: 64px; padding: 8px 16px 8px 60px; border-radius: 18px; font-size: 14px; flex-direction: row; scroll-snap-align: start; }
+    .cats .cat-pic { width: 42px; height: 42px; left: 10px; }
+  }
 </style>
 </head>
 <body>
+  <div class="site-snow" aria-hidden="true"><i></i><i></i></div>
   <div id="root"></div>
 
   <link rel="preload" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" as="script" crossorigin />
@@ -1475,7 +1542,8 @@
       hero_lead: "Vositachisiz. Har bir so'm ochiq: zavod narxi, kargo va xizmat haqi — hammasini ko'rasiz.",
       hero_save: "Tejaysiz",
       hero_cta: "Hoziroq buyurtma",
-      hero_secondary: "Narxni ko'rish",
+      hero_secondary: "Katalogni ko'rish",
+      bonus_tag: "Yangi yil", bonus_t: "Buyurtmangizga qo'shib sovg'a", bonus_btn: "Xarid qilish",
       hero_ticker_t: "Vositachi yo'q",
       hero_ticker_d: "To'g'ridan-to'g'ri Xitoy zavodidan",
       not_found: "Hech narsa topilmadi",
@@ -1603,7 +1671,8 @@
       hero_lead: "Без посредников. Каждый сум прозрачен: цена завода, карго и сервис — вы видите всё.",
       hero_save: "Экономия",
       hero_cta: "Заказать сейчас",
-      hero_secondary: "Смотреть цену",
+      hero_secondary: "Смотреть каталог",
+      bonus_tag: "Новый год", bonus_t: "Подарок к вашему заказу", bonus_btn: "За покупками",
       hero_ticker_t: "Без посредников",
       hero_ticker_d: "Прямо с заводов Китая",
       not_found: "Ничего не найдено",
@@ -2222,12 +2291,12 @@ function Hero({ t, lang, product, list, onView, onAdd }) {
   const items = React.useMemo(() => base.filter((p) => WINTER.test(p.name.uz || "")).concat(base.filter((p) => !WINTER.test(p.name.uz || ""))), [base]);
   const [idx, setIdx] = useState(0);
   // first slide: Savat's own message with a few product photos; then the week's products
-  // BONUS_SLIDE stays null until Husan decides what the order bonus is; then it gets its own slide here.
-  const BONUS_SLIDE = null;
+  // Husan, 18.12: every order comes with a small gift. Wording is his; nothing more specific is promised.
+  const BONUS_SLIDE = { id: -2, bonus: true };
   const slides = React.useMemo(() => [{ id: -1, brand: true, pics: items.slice(0, 3) }].concat(BONUS_SLIDE ? [BONUS_SLIDE] : [], items), [items]);
   useEffect(() => { if (idx >= slides.length) setIdx(0); }, [slides.length]);
   const open = (p) => {
-    if (p && p.brand) document.querySelector(".cats")?.scrollIntoView({ behavior: "smooth" });
+    if (p && (p.brand || p.bonus)) document.querySelector(".cats")?.scrollIntoView({ behavior: "smooth" });
     else if (p) onView(p);
   };
   return (
@@ -2259,8 +2328,8 @@ const BANNER_BG = [
   "linear-gradient(125deg, #1e1452 0%, #3b2d9a 55%, #6e8cf0 100%)"
 ];
 const Flake = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" {...p}>
-    <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M12 2l-2.2 2.2M12 2l2.2 2.2M12 22l-2.2-2.2M12 22l2.2-2.2M3.3 7l.8 3M3.3 7l3-.8M20.7 17l-.8-3M20.7 17l-3 .8M3.3 17l3 .8M3.3 17l.8-3M20.7 7l-3-.8M20.7 7l-.8 3" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" {...p}>
+    <path d="M12 12L12.00 2.00M12.00 5.80L13.67 3.81M12.00 5.80L10.33 3.81M12.00 8.60L13.16 7.22M12.00 8.60L10.84 7.22M12 12L3.34 7.00M6.63 8.90L5.74 6.46M6.63 8.90L4.07 9.35M9.06 10.30L8.44 8.61M9.06 10.30L7.28 10.61M12 12L3.34 17.00M6.63 15.10L4.07 14.65M6.63 15.10L5.74 17.54M9.06 13.70L7.28 13.39M9.06 13.70L8.44 15.39M12 12L12.00 22.00M12.00 18.20L10.33 20.19M12.00 18.20L13.67 20.19M12.00 15.40L10.84 16.78M12.00 15.40L13.16 16.78M12 12L20.66 17.00M17.37 15.10L18.26 17.54M17.37 15.10L19.93 14.65M14.94 13.70L15.56 15.39M14.94 13.70L16.72 13.39M12 12L20.66 7.00M17.37 8.90L19.93 9.35M17.37 8.90L18.26 6.46M14.94 10.30L16.72 10.61M14.94 10.30L15.56 8.61" />
   </svg>
 );
 const BnDeco = () => (
@@ -2273,8 +2342,37 @@ const BnDeco = () => (
     </svg>
   </>
 );
+const GiftArt = () => (
+  <svg viewBox="0 0 220 220" width="100%" height="100%" aria-hidden="true">
+    <ellipse cx="110" cy="196" rx="74" ry="10" fill="rgba(0,0,0,.22)" />
+    <rect x="42" y="96" width="136" height="96" rx="10" fill="#ffffff" />
+    <rect x="42" y="96" width="136" height="20" fill="#ece8f3" />
+    <rect x="32" y="74" width="156" height="32" rx="9" fill="#f7f5fb" />
+    <rect x="99" y="74" width="22" height="118" fill="#f2b84b" />
+    <rect x="99" y="74" width="22" height="32" fill="#e5a634" />
+    <path d="M110 76 C 92 44, 58 46, 66 66 C 70 76, 92 78, 110 76 Z" fill="#f2b84b" />
+    <path d="M110 76 C 128 44, 162 46, 154 66 C 150 76, 128 78, 110 76 Z" fill="#e5a634" />
+    <path d="M110 76 C 96 56, 78 56, 80 64" fill="none" stroke="#c98a1f" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M110 76 C 124 56, 142 56, 140 64" fill="none" stroke="#b97c14" strokeWidth="2.5" strokeLinecap="round" />
+    <circle cx="110" cy="76" r="9" fill="#d99a2b" />
+    <path d="M30 40 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#fff" opacity=".9" />
+    <path d="M186 28 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#ffe7a8" />
+    <path d="M196 120 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff" opacity=".8" />
+  </svg>
+);
 function BannerSlide({ p, k, t, lang }) {
   const I = window.Icons;
+  if (p.bonus) return (
+    <div className="bn bn-bonus" style={{ background: "linear-gradient(125deg, #4a0a1f 0%, #a01a3a 52%, #e0485a 100%)" }}>
+      <BnDeco />
+      <div className="bn-text">
+        <span className="bn-tag"><Flake style={{ width: 13, height: 13 }} />{t.bonus_tag}</span>
+        <h2 className="bn-h">{t.bonus_t}</h2>
+        <span className="bn-btn">{t.bonus_btn}<I.arrow style={{ width: 17, height: 17 }} /></span>
+      </div>
+      <div className="bn-pics bn-gift"><GiftArt /></div>
+    </div>
+  );
   if (p.brand) {
     const [a, b] = String(t.hero_title || "").split("\n").map((s) => s.trim());
     return (
@@ -2293,7 +2391,7 @@ function BannerSlide({ p, k, t, lang }) {
     );
   }
   const b = breakdown(p);
-  const cat = (typeof CATS !== "undefined" ? CATS : []).find((c) => c.id === p.cat);
+  const cat = ((window.SAVAT && window.SAVAT.CATS) || []).find((c) => c.id === p.cat);
   return (
     <div className="bn" style={{ background: BANNER_BG[1 + (Math.max(k, 0) % (BANNER_BG.length - 1))] }}>
       <BnDeco />
@@ -2466,6 +2564,8 @@ function HeroShowcase({ t, lang, items, idx, setIdx, onView, banner }) {
 }
 
 /* ---- Category strip ---- */
+// 3D pictures: Microsoft Fluent Emoji (MIT), see /img/cat/LICENSE-fluent-emoji.txt
+const CAT_PICS = { all: "/img/cat/all.webp", tech: "/img/cat/tech.webp", fashion: "/img/cat/fashion.webp", shoes: "/img/cat/shoes.webp", home: "/img/cat/home.webp" };
 function Cats({ cats, lang, active, onPick }) {
   const I = window.Icons;
   const catIcons = { all: I.cat_all, tech: I.cat_tech, shoes: I.cat_shoes, fashion: I.cat_fashion, home: I.cat_home };
@@ -2477,7 +2577,7 @@ function Cats({ cats, lang, active, onPick }) {
           const CatIcon = catIcons[c.id] || I.box;
           return (
             <button key={c.id} className={"cat" + (active === c.id ? " on" : "")} style={{ "--tint": catTint[c.id] || "#7b4fff" }} onClick={() => onPick(c.id)}>
-              <span className="cat-emoji"><CatIcon strokeWidth={1.8} /></span>
+              {CAT_PICS[c.id] ? <img className="cat-pic" src={CAT_PICS[c.id]} alt="" width="64" height="64" decoding="async" /> : <span className="cat-emoji"><CatIcon strokeWidth={1.8} /></span>}
               {c[lang]}
             </button>
           );
@@ -2488,11 +2588,22 @@ function Cats({ cats, lang, active, onPick }) {
 }
 
 /* ---- Product card ---- */
+// Phones have no hover: a card gets the New Year look while it passes the middle of the screen.
+const festiveIO = (typeof window !== "undefined" && "IntersectionObserver" in window && window.matchMedia && window.matchMedia("(hover: none)").matches)
+  ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("festive", e.isIntersecting)), { rootMargin: "-38% 0px -38% 0px" })
+  : null;
 function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
   const b = breakdown(p);
   const stop = (e) => e.stopPropagation();
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!festiveIO || !el) return;
+    festiveIO.observe(el);
+    return () => festiveIO.unobserve(el);
+  }, []);
   return (
-    <div className="card" onClick={() => onView(p)}>
+    <div className="card" ref={ref} onClick={() => onView(p)}>
       <div className="card-media">
         {b.pct > 0 && <span className="badge-disc">−{b.pct}%</span>}
         {qty > 0 && <span className="badge-incart"><I.check style={{ width: 12, height: 12, strokeWidth: 2.6 }} />{qty} {t.qty}</span>}
@@ -4443,21 +4554,8 @@ function App() {
       {view === "home" && (
         <main>
           {featured ? <Hero t={t} lang={lang} product={featured} list={heroList} onView={openProduct} onAdd={addToCart} /> : !productsLoading ? null : (
-            <div className="wrap" style={{ minHeight: 320, padding: "32px 0" }}>
-              <div className="hero-grid" style={{ alignItems: "stretch", minHeight: 240 }}>
-                <div>
-                  <div className="skeleton" style={{ height: 16, width: "30%", marginBottom: 16, borderRadius: 6 }} />
-                  <div className="skeleton" style={{ height: 40, width: "80%", marginBottom: 12, borderRadius: 8 }} />
-                  <div className="skeleton" style={{ height: 40, width: "60%", marginBottom: 24, borderRadius: 8 }} />
-                  <div className="skeleton" style={{ height: 18, width: "90%", marginBottom: 8, borderRadius: 6 }} />
-                  <div className="skeleton" style={{ height: 18, width: "70%", marginBottom: 32, borderRadius: 6 }} />
-                  <div style={{ display: "flex", gap: 12 }}>
-                    <div className="skeleton" style={{ height: 50, width: 160, borderRadius: 25 }} />
-                    <div className="skeleton" style={{ height: 50, width: 130, borderRadius: 25 }} />
-                  </div>
-                </div>
-                <div className="skeleton" style={{ borderRadius: 20, minHeight: 240 }} />
-              </div>
+            <div className="wrap" style={{ padding: "22px 0 0" }}>
+              <div className="skeleton hero-skel" />
             </div>
           )}
           <Cats cats={D.CATS} lang={lang} active={cat} onPick={setCat} />
