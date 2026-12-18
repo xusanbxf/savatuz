@@ -1914,6 +1914,14 @@ window.NavIco = function NavIco({ n, on, size = 22 }) {
     <path d="M5.4 8.2h13.2l-.95 11.05A1.9 1.9 0 0 1 15.76 21H8.24a1.9 1.9 0 0 1-1.89-1.75z" fill={F}/>
     {on ? <><path d="M9 8.2V7a3 3 0 0 1 6 0v1.2"/><path d="M9.2 12a2.8 2.8 0 0 0 5.6 0" style={{ stroke: W }}/></>
         : <path d="M9 10.6V6.9a3 3 0 0 1 6 0v3.7"/>}</>;
+  else if (n === "cart") c = on ? <>
+    <path d="M5.3 7h15.2l-1.7 7.6a1.7 1.7 0 0 1-1.66 1.33H8.6a1.7 1.7 0 0 1-1.67-1.38z" fill="currentColor"/>
+    <path d="M2.6 3.6h2.1l2.25 11.15"/>
+    <path d="M9.6 10.4h6.6" style={{ stroke: W }} strokeWidth="1.6"/>
+    <circle cx="9.2" cy="19.6" r="1.6" fill="currentColor"/><circle cx="17.3" cy="19.6" r="1.6" fill="currentColor"/></>
+    : <>
+    <path d="M2.6 3.6h2.1l2.23 11.02a1.7 1.7 0 0 0 1.67 1.38h8.54a1.7 1.7 0 0 0 1.66-1.33L20.5 7H5.3"/>
+    <circle cx="9.2" cy="19.6" r="1.5"/><circle cx="17.3" cy="19.6" r="1.5"/></>;
   else if (n === "user") c = <>
     <circle cx="12" cy="7.9" r="3.9" fill={F}/>
     <path d="M4.6 19.9c.7-3.5 3.7-5.8 7.4-5.8s6.7 2.3 7.4 5.8a.95.95 0 0 1-.93 1.1H5.53a.95.95 0 0 1-.93-1.1z" fill={F}/></>;
@@ -2047,7 +2055,7 @@ function Header({ t, lang, setLang, cartCount, onCart, onHome, user, onAccount, 
             <span className="acct-label">{user ? (user.name && !/^\+?\d/.test(user.name) ? String(user.name).split(" ")[0] : t.account) : t.login}</span>
           </button>
           <button className="cart-btn" onClick={onCart} aria-label={t.cart_title}>
-            <NavIco n="bag" on size={19} />
+            <NavIco n="cart" on size={19} />
             <span className="cart-word">{t.cart_title}</span>
             {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
           </button>
@@ -4723,7 +4731,7 @@ function App() {
           <span className="bn-lb">{t.nav_help}</span>
         </button>
         <button className={"bn-cart" + (cartCount > 0 ? " has" : "")} onClick={() => setCartOpen(true)}>
-          <span className="bn-ic"><NavIco n="bag" on={cartCount > 0} />
+          <span className="bn-ic"><NavIco n="cart" on={cartCount > 0} />
             {cartCount > 0 && <span className="bn-badge">{cartCount}</span>}</span>
           <span className="bn-lb">{t.cart_title}</span>
         </button>
