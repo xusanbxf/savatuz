@@ -1307,6 +1307,44 @@
   html.ny-b .card-body::before { background: linear-gradient(180deg, #fffaf0 0%, #fff 60%); }
   html.ny-b .card.festive { border-color: #e3b341; box-shadow: 0 0 0 1.5px #e3b341, 0 16px 34px -20px rgba(150,20,40,.5); }
   @media (hover: hover) { html.ny-b .card:hover { border-color: #e3b341; box-shadow: 0 0 0 1.5px #e3b341, 0 16px 34px -20px rgba(150,20,40,.5); } }
+  /* C: pressed / mid-screen card turns deep red with falling snow; nothing over the photo */
+  html.ny-c .ny { display: none; }
+  html.ny-c .card-body { transition: color .3s; }
+  html.ny-c .card-body::before { background: radial-gradient(120% 90% at 50% 0%, #e0203d 0%, #b40f28 55%, #8a0a1e 100%); }
+  html.ny-c .card-body::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    background-image:
+      radial-gradient(2.2px 2.2px at 12px 10px, #fff 50%, transparent 60%),
+      radial-gradient(1.6px 1.6px at 44px 30px, rgba(255,255,255,.9) 50%, transparent 60%),
+      radial-gradient(2.6px 2.6px at 70px 18px, #fff 50%, transparent 60%),
+      radial-gradient(1.4px 1.4px at 28px 52px, rgba(255,255,255,.8) 50%, transparent 60%),
+      radial-gradient(2px 2px at 86px 64px, rgba(255,255,255,.95) 50%, transparent 60%),
+      radial-gradient(1.8px 1.8px at 58px 78px, rgba(255,255,255,.85) 50%, transparent 60%);
+    background-size: 96px 90px, 96px 90px, 96px 90px, 72px 70px, 96px 90px, 72px 70px;
+    animation: nySnow 6s linear infinite; animation-play-state: paused; }
+  @keyframes nySnow { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 10px 90px, -6px 90px, 8px 90px, -4px 70px, 6px 90px, -8px 70px; } }
+  html.ny-c .card.festive .card-body::before, html.ny-c .card:active .card-body::before { opacity: 1; }
+  @media (hover: hover) { html.ny-c .card:hover .card-body::before { opacity: 1; } }
+  html.ny-c .card.festive .card-body::after, html.ny-c .card:active .card-body::after { opacity: 1; }
+  @media (hover: hover) { html.ny-c .card:hover .card-body::after { opacity: 1; } }
+  html.ny-c .card.festive .card-name, html.ny-c .card:active .card-name { color: #fff; }
+  @media (hover: hover) { html.ny-c .card:hover .card-name { color: #fff; } }
+  html.ny-c .card.festive .card-rate, html.ny-c .card.festive .card-rate span, html.ny-c .card:active .card-rate, html.ny-c .card:active .card-rate span { color: rgba(255,255,255,.82) !important; }
+  @media (hover: hover) { html.ny-c .card:hover .card-rate, html.ny-c .card:hover .card-rate span { color: rgba(255,255,255,.82) !important; } }
+  html.ny-c .card.festive .card-price, html.ny-c .card:active .card-price { color: #fff; }
+  @media (hover: hover) { html.ny-c .card:hover .card-price { color: #fff; } }
+  html.ny-c .card.festive .card-price small, html.ny-c .card.festive .card-was, html.ny-c .card:active .card-price small, html.ny-c .card:active .card-was { color: rgba(255,255,255,.78); }
+  @media (hover: hover) { html.ny-c .card:hover .card-price small, html.ny-c .card:hover .card-was { color: rgba(255,255,255,.78); } }
+  html.ny-c .card.festive .stars, html.ny-c .card:active .stars { color: #ffd968; }
+  @media (hover: hover) { html.ny-c .card:hover .stars { color: #ffd968; } }
+  html.ny-c .card.festive .card-add, html.ny-c .card:active .card-add { background: #fff; color: #c8102e; border-color: #fff; }
+  @media (hover: hover) { html.ny-c .card:hover .card-add { background: #fff; color: #c8102e; border-color: #fff; } }
+  html.ny-c .card.festive .stepper, html.ny-c .card:active .stepper { background: #fff; border-color: #fff; }
+  @media (hover: hover) { html.ny-c .card:hover .stepper { background: #fff; border-color: #fff; } }
+  html.ny-c .card.festive .card-body::after, html.ny-c .card:active .card-body::after { animation-play-state: running; }
+  @media (hover: hover) { html.ny-c .card:hover .card-body::after { animation-play-state: running; } }
+  html.ny-c .card.festive, html.ny-c .card:active { border-color: #b40f28; box-shadow: 0 16px 34px -18px rgba(150,15,35,.6); }
+  @media (hover: hover) { html.ny-c .card:hover { border-color: #b40f28; box-shadow: 0 16px 34px -18px rgba(150,15,35,.6); } }
+  @media (prefers-reduced-motion: reduce) { html.ny-c .card-body::after { animation: none; } }
   /* keep the small badges clear of the decoration */
   .card.festive .badge-hit, .card.festive .badge-incart { top: 30px; transition: top .3s; }
   html.ny-a .card.festive .badge-hit, html.ny-a .card.festive .badge-incart { right: auto; left: 10px; }
@@ -1348,7 +1386,7 @@
   <script>
 /* ============ SAVAT.UZ — data, i18n, narx mantiqi ============ */
 // Small images: alicdn resizes for free when "_<w>x<h>q75.jpg_.webp" is added. Other URLs stay as they are.
-document.documentElement.classList.add("ny-" + ((location.search.match(/[?&]ny=([ab])/) || [])[1] || "a"));
+document.documentElement.classList.add("ny-" + ((location.search.match(/[?&]ny=([abc])/) || [])[1] || "c"));
 window.thumbUrl = function (u, size) {
   if (!u || typeof u !== "string") return u;
   if (!/^https?:\/\/[a-z0-9-]+\.alicdn\.com\//i.test(u)) return u;
