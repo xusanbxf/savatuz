@@ -1207,7 +1207,8 @@
 
   /* bonus slide gift picture */
   .bn-gift { display: grid; place-items: center; }
-  .bn-gift svg { filter: drop-shadow(0 20px 30px rgba(40,0,10,.35)); }
+  .bn-gift img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 22px 30px rgba(40,0,10,.4)); transform: rotate(-6deg); }
+  .hero-banner .bn { width: calc(100% + 2px); margin-left: -1px; }
 
   /* ===== Product cards: New Year look on hover (computer) or mid-screen (phone) ===== */
   .card { position: relative; }
@@ -2370,7 +2371,7 @@ function BannerSlide({ p, k, t, lang }) {
         <h2 className="bn-h">{t.bonus_t}</h2>
         <span className="bn-btn">{t.bonus_btn}<I.arrow style={{ width: 17, height: 17 }} /></span>
       </div>
-      <div className="bn-pics bn-gift"><GiftArt /></div>
+      <div className="bn-pics bn-gift"><img src="/img/cat/gift.webp" alt="" width="256" height="256" decoding="async" draggable={false} /></div>
     </div>
   );
   if (p.brand) {

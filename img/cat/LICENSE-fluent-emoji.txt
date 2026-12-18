@@ -1,4 +1,4 @@
-Category pictures (all/tech/fashion/shoes/home.webp) are Microsoft Fluent Emoji 3D, resized. License below.
+Pictures in this folder (all, tech, fashion, shoes, home, gift .webp) are Microsoft Fluent Emoji 3D, resized. License below.
 
     MIT License
 
