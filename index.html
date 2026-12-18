@@ -1397,6 +1397,12 @@
       myorders_empty_d: "Birinchi buyurtmangizni bering, u shu yerda ko'rinadi.", myorders_go: "Xarid qilish",
       myorders_login_t: "Buyurtmalaringizni ko'rish uchun kiring",
       myorders_login_d: "Telefon raqamingizga kod yuboramiz. Kodni kiritsangiz, buyurtmalaringiz shu yerda chiqadi.",
+      del_link: "Akkauntni o'chirish",
+      del_t: "Akkauntni o'chirasizmi?",
+      del_d: "Akkauntingiz va chatdagi xabarlaringiz butunlay o'chiriladi, buni qaytarib bo'lmaydi. Buyurtmalar tarixi do'kon hisobi uchun qoladi, lekin telefon raqamingiz va manzilingiz undan o'chiriladi.",
+      del_yes: "Ha, o'chirish", del_no: "Bekor qilish",
+      del_done: "Akkauntingiz o'chirildi",
+      del_err: "O'chirib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring yoki Yordam bo'limiga yozing.",
       contact_t: "Biz bilan bog'laning", contact_d: "Savolingiz bo'lsa, qo'ng'iroq qiling",
       reviews_t: "Mijozlar fikri", reviews_d: "Savat.uz orqali xarid qilganlar",
       status_yangi: "🟡 Yangi",
@@ -1519,6 +1525,12 @@
       myorders_empty_d: "Оформите первый заказ, он появится здесь.", myorders_go: "К покупкам",
       myorders_login_t: "Войдите, чтобы увидеть заказы",
       myorders_login_d: "Отправим код на ваш номер. После ввода кода здесь появятся ваши заказы.",
+      del_link: "Удалить аккаунт",
+      del_t: "Удалить аккаунт?",
+      del_d: "Ваш аккаунт и сообщения в чате будут удалены навсегда, это нельзя отменить. История заказов останется для учёта магазина, но ваш номер телефона и адрес из неё будут удалены.",
+      del_yes: "Да, удалить", del_no: "Отмена",
+      del_done: "Ваш аккаунт удалён",
+      del_err: "Не удалось удалить. Проверьте интернет и попробуйте ещё раз или напишите в «Помощь».",
       contact_t: "Свяжитесь с нами", contact_d: "Есть вопросы? Позвоните нам",
       reviews_t: "Отзывы покупателей", reviews_d: "Те, кто покупал через Savat.uz",
       status_yangi: "🟡 Новый",
@@ -3243,7 +3255,42 @@ function OrderSuccess({ order, t, onHome }) {
   );
 }
 
-function MyOrders({ user, t, lang, onHome, onAuth, onExpired }) {
+function DeleteAccount({ t, onDeleted, onExpired }) {
+  const [open, setOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState(false);
+  const run = async () => {
+    setBusy(true); setErr(false);
+    let ok = false;
+    try {
+      const tk = await window.savatToken();
+      if (!tk) { setBusy(false); if (window.savatTokenDead && onExpired) onExpired(); else setErr(true); return; }
+      const r = await fetch("/api/detail", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk }, body: JSON.stringify({ action: "delete_account", confirm: "DELETE" }) });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      ok = !!(j && j.ok);
+    } catch (e) {}
+    setBusy(false);
+    if (ok) onDeleted(); else setErr(true);
+  };
+  if (!open) return (
+    <div style={{ textAlign: "center", margin: "28px 0 8px" }}>
+      <button onClick={() => setOpen(true)} style={{ background: "none", border: 0, color: "var(--ink-3)", fontSize: 13, textDecoration: "underline", cursor: "pointer" }}>{t.del_link}</button>
+    </div>
+  );
+  return (
+    <div className="mo-card" style={{ marginTop: 24, borderColor: "#f3c2c2" }}>
+      <h3 style={{ margin: "0 0 8px", fontSize: 16 }}>{t.del_t}</h3>
+      <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "var(--ink-2)", lineHeight: 1.5 }}>{t.del_d}</p>
+      {err && <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--hot)" }}>{t.del_err}</p>}
+      <div style={{ display: "flex", gap: 10 }}>
+        <button className="btn-primary" disabled={busy} onClick={run} style={{ flex: 1, background: "#e5484d" }}>{busy ? "…" : t.del_yes}</button>
+        <button className="btn-ghost" disabled={busy} onClick={() => { setOpen(false); setErr(false); }} style={{ flex: 1 }}>{t.del_no}</button>
+      </div>
+    </div>
+  );
+}
+
+function MyOrders({ user, t, lang, onHome, onAuth, onExpired, onDeleted }) {
   const [orders, setOrders] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const SB_URL = "/api/sb";
@@ -3312,6 +3359,7 @@ function MyOrders({ user, t, lang, onHome, onAuth, onExpired }) {
           ))}
         </div>
       )}
+      {!loading && <DeleteAccount t={t} onDeleted={onDeleted} onExpired={onExpired} />}
     </div>
   );
 }
@@ -3389,7 +3437,8 @@ function HelpPage({ t, onHome, user, onLogin, onExpired }) {
         headers: { "apikey": SB_KEY, "Authorization": "Bearer " + (tk || SB_KEY), "Content-Type": "application/json", "Prefer": "return=minimal" },
         body: JSON.stringify({ user_email: user.email, sender: "user", message: text })
       });
-      ok = r.ok;
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      ok = !!(j && j.ok);
     } catch (e) {}
     setSending(false);
     // Yuborilmasa matn yo'qolmasin: qutiga qaytaramiz va aytamiz
@@ -4275,7 +4324,8 @@ function App() {
       )}
       {view === "myorders" && (
         <main>
-          <MyOrders user={user} t={t} lang={lang} onHome={goHome} onAuth={onAuth} onExpired={() => setUser(null)} />
+          <MyOrders user={user} t={t} lang={lang} onHome={goHome} onAuth={onAuth} onExpired={() => setUser(null)}
+            onDeleted={() => { setUser(null); goHome(); showToast(t.del_done); }} />
           <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
