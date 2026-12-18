@@ -1240,7 +1240,8 @@
   .bn-gift::after { top: 2%; right: 16%; width: 15px; height: 15px; animation-delay: 1.3s; }
   @keyframes bnTwinkle { 0%,100% { opacity: .15; transform: scale(.5); } 50% { opacity: 1; transform: scale(1); } }
   @media (prefers-reduced-motion: reduce) { .bn-gift::before, .bn-gift::after { animation: none; opacity: .8; } }
-  .bn-gift-3 img { filter: drop-shadow(0 12px 20px rgba(20,0,40,.35)); }
+  .bn-gift-1 { background: radial-gradient(closest-side, rgba(255,236,200,.55), rgba(255,200,160,.18) 55%, transparent 75%); }
+  .bn-gift-1 img { filter: drop-shadow(0 14px 22px rgba(30,0,8,.5)); }
   /* hide sub-pixel peek of the neighbour slide at the edges */
   .hero-banner { border-radius: 26px; box-shadow: 0 26px 60px -34px rgba(11,26,74,.7); }
   .hero-banner .hero-show-card { box-shadow: none; clip-path: inset(0 2px 0 2px round 26px); }
@@ -2416,8 +2417,8 @@ const BnDeco = () => (
 function BannerSlide({ p, k, t, lang }) {
   const I = window.Icons;
   if (p.bonus) {
-    // Husan picked the drawn gift (option 3) on 18.12
-    const bg = "linear-gradient(125deg, #2b0c57 0%, #6a2bc4 52%, #e0558f 100%)";
+    // Husan picked the single red gift box (option 1) on 18.12
+    const bg = "linear-gradient(125deg, #4a0a1f 0%, #a01a3a 52%, #e0485a 100%)";
     return (
       <div className="bn bn-bonus" style={{ background: bg }}>
         <BnDeco />
@@ -2426,7 +2427,7 @@ function BannerSlide({ p, k, t, lang }) {
           <h2 className="bn-h">{t.bonus_t}</h2>
           <span className="bn-btn">{t.bonus_btn}<I.arrow style={{ width: 17, height: 17 }} /></span>
         </div>
-        <div className="bn-pics bn-gift bn-gift-3"><img src="/img/cat/gift.svg" alt="" width="240" height="240" decoding="async" draggable={false} /></div>
+        <div className="bn-pics bn-gift bn-gift-1"><img src="/img/cat/gift.webp" alt="" width="420" height="445" decoding="async" draggable={false} /></div>
       </div>
     );
   }
