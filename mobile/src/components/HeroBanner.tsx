@@ -43,9 +43,8 @@ export function makeSlides(items: Product[]): Slide[] {
 }
 
 const FLAKE = 'M12 12L12 2M12 5.8l1.67-2M12 5.8l-1.67-2M12 8.6l1.16-1.38M12 8.6l-1.16-1.38M12 12L3.34 7M6.63 8.9l-.89-2.44M6.63 8.9l-2.56.45M9.06 10.3l-.62-1.69M9.06 10.3l-1.78.31M12 12l-8.66 5M6.63 15.1l-2.56-.45M6.63 15.1l-.89 2.44M9.06 13.7l-1.78-.31M9.06 13.7l-.62 1.69M12 12v10M12 18.2l-1.67 1.99M12 18.2l1.67 1.99M12 15.4l-1.16 1.38M12 15.4l1.16 1.38M12 12l8.66 5M17.37 15.1l.89 2.44M17.37 15.1l2.56-.45M14.94 13.7l.62 1.69M14.94 13.7l1.78-.31M12 12l8.66-5M17.37 8.9l2.56.45M17.37 8.9l.89-2.44M14.94 10.3l1.78.31M14.94 10.3l.62-1.69';
-const SNOW = [[18, 26, 1.3], [64, 120, 1], [104, 52, 1.5], [150, 160, 1], [196, 30, 1.2], [232, 96, 1.6], [280, 150, 1.1], [312, 40, 1], [346, 118, 1.4], [40, 176, 1.2], [176, 86, 0.9], [262, 186, 1]];
 
-/** Fon: gradient, ikki yumshoq doira, qor parchalari, katta qor yulduzi va pastda qor uyumi */
+/** Fon: gradient, ikki yumshoq doira, katta qor yulduzi va pastda qor uyumi */
 function Backdrop({ w, colors, id }: { w: number; colors: [string, string, string]; id: string }) {
   return (
     <Svg width={w} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -59,7 +58,6 @@ function Backdrop({ w, colors, id }: { w: number; colors: [string, string, strin
       <Rect width={w} height={H} fill={`url(#${id})`} />
       <Circle cx={w - 10} cy={-20} r={130} fill="#fff" fillOpacity={0.08} />
       <Circle cx={w * 0.62} cy={H + 50} r={80} fill="#fff" fillOpacity={0.06} />
-      {SNOW.map(([x, y, r], i) => <Circle key={i} cx={(x / 360) * w} cy={y} r={r} fill="#fff" fillOpacity={0.75} />)}
       <G transform={`translate(${w * 0.4} ${-22}) scale(3.7)`} opacity={0.14}>
         <Path d={FLAKE} stroke="#fff" strokeWidth={0.45} strokeLinecap="round" fill="none" />
       </G>
