@@ -1187,17 +1187,7 @@
   .hero-banner .hero-dots button { background: rgba(255,255,255,.4); }
   .hero-banner .hero-dots button.on { background: #fff; }
 
-  /* winter touches: falling snow, two big flakes, a soft snow drift */
-  .bn-snow { position: absolute; inset: -40px 0 0; z-index: 0; pointer-events: none; opacity: .85;
-    background-image:
-      radial-gradient(2.2px 2.2px at 20px 30px, #fff 50%, transparent 52%),
-      radial-gradient(1.6px 1.6px at 90px 110px, rgba(255,255,255,.9) 50%, transparent 52%),
-      radial-gradient(2.6px 2.6px at 150px 60px, rgba(255,255,255,.8) 50%, transparent 52%),
-      radial-gradient(1.4px 1.4px at 60px 170px, rgba(255,255,255,.7) 50%, transparent 52%),
-      radial-gradient(3px 3px at 190px 150px, rgba(255,255,255,.6) 50%, transparent 52%);
-    background-size: 220px 200px; animation: bn-snow 14s linear infinite; }
-  @keyframes bn-snow { from { background-position: 0 0; } to { background-position: 60px 200px; } }
-  @media (prefers-reduced-motion: reduce) { .bn-snow { animation: none; } }
+  /* winter touches: two big faint flakes, a soft snow drift */
   .bn-flake { position: absolute; z-index: 0; color: rgba(255,255,255,.14); pointer-events: none; }
   .bn-flake-1 { width: 170px; height: 170px; left: 40%; top: -40px; transform: rotate(12deg); }
   .bn-flake-2 { width: 90px; height: 90px; left: 3%; bottom: 26px; color: rgba(255,255,255,.1); }
@@ -1254,26 +1244,6 @@
     .cats .cat-emoji svg { width: 18px; height: 18px; }
   }
 
-  /* ===== Winter: light site snow (transform-only, on the compositor) ===== */
-  .site-snow { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; contain: strict; }
-  .site-snow i { position: absolute; left: 0; right: 0; will-change: transform; background-repeat: repeat; }
-  .site-snow i:nth-child(1) { --t: 300px; top: -300px; height: calc(100% + 300px); opacity: .7; animation: site-snow 22s linear infinite;
-    background-size: 300px 300px;
-    background-image:
-      radial-gradient(2.4px 2.4px at 40px 60px, #fff 50%, transparent 55%),
-      radial-gradient(1.8px 1.8px at 210px 140px, #fff 50%, transparent 55%),
-      radial-gradient(2px 2px at 120px 250px, #fff 50%, transparent 55%); }
-  .site-snow i:nth-child(2) { --t: 420px; top: -420px; height: calc(100% + 420px); opacity: .5; animation: site-snow 34s linear infinite;
-    background-size: 420px 420px;
-    background-image:
-      radial-gradient(3px 3px at 90px 120px, #fff 50%, transparent 55%),
-      radial-gradient(2.2px 2.2px at 330px 310px, #fff 50%, transparent 55%); }
-  /* on a white page the flakes need a faint edge to be seen */
-  .site-snow i { filter: drop-shadow(0 0 1.2px rgba(90,110,170,.55)); }
-  @keyframes site-snow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--t), 0); } }
-  @media (max-width: 560px) { .site-snow i:nth-child(2) { display: none; } .site-snow i:nth-child(1) { animation-duration: 26s; } }
-  @media (prefers-reduced-motion: reduce) { .site-snow { display: none; } }
-  .bn-snow { animation: none !important; }
   .hero-skel { height: 400px; border-radius: 26px; }
   @media (max-width: 980px) { .hero-skel { height: 340px; } }
   @media (max-width: 560px) { .hero-skel { height: 210px; border-radius: 20px; } }
@@ -1388,7 +1358,7 @@
 </style>
 </head>
 <body>
-  <div class="site-snow" aria-hidden="true"><i></i><i></i></div>
+  
   <div id="root"></div>
 
   <link rel="preload" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" as="script" crossorigin />
@@ -2516,7 +2486,6 @@ const Flake = (p) => (
 );
 const BnDeco = () => (
   <>
-    <div className="bn-snow" aria-hidden="true" />
     <Flake className="bn-flake bn-flake-1" aria-hidden="true" />
     <Flake className="bn-flake bn-flake-2" aria-hidden="true" />
     <svg className="bn-drift" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
