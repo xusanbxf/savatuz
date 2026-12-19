@@ -3973,8 +3973,9 @@ function HelpPage({ t, onHome, user, onLogin, onExpired }) {
         headers: { "apikey": SB_KEY, "Authorization": "Bearer " + (tk || SB_KEY), "Content-Type": "application/json", "Prefer": "return=minimal" },
         body: JSON.stringify({ user_email: user.email, sender: "user", message: text })
       });
-      const j = r.ok ? await r.json().catch(() => null) : null;
-      ok = !!(j && j.ok);
+      // Prefer: return=minimal — Supabase 201 bilan bo'sh javob qaytaradi, shuning uchun faqat r.ok ga qaraymiz.
+      // (Oldin JSON kutilardi: xabar saqlansa ham "yuborilmadi" chiqib, mijoz uni qayta yuborardi.)
+      ok = r.ok;
     } catch (e) {}
     setSending(false);
     // Yuborilmasa matn yo'qolmasin: qutiga qaytaramiz va aytamiz
