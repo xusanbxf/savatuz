@@ -1,8 +1,7 @@
 <!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>royxat</title>
-<style>body{margin:0;font:11px/1.2 sans-serif;display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:4px}div{overflow:hidden}img{width:100%;aspect-ratio:1;object-fit:cover;display:block}</style><body><script>
-const q=new URLSearchParams(location.search),K="sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
-fetch("/api/sb/rest/v1/products?select=id,cat,name_uz,image_url,image_urls&order=id&or=(hidden.is.null,hidden.is.false)",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.json()).then(a=>{
-const th=u=>/alicdn/.test(u)&&!/_\d+x\d+[^/]*$/.test(u)?u+"_200x200q75.jpg_.webp":u;
-const L=q.get("ids")?a.filter(p=>q.get("ids").split(",").includes(""+p.id)).flatMap(p=>(p.image_urls||[p.image_url]).map((u,i)=>[p.id+"#"+i,p.name_uz,u])):a.map(p=>[p.id+" "+p.cat,p.name_uz,p.image_url]);
-const s=+(q.get("s")||0);for(const [i,n,u] of L.slice(s,s+(+(q.get("n")||72)))){const d=document.createElement("div"),m=new Image;m.src=th(u);d.append(m,i+" "+n.slice(0,28));document.body.append(d)}
-document.title=L.length})</script>
+<style>body{margin:0;font:12px/1.25 sans-serif;display:grid;gap:6px;padding:6px}img{width:100%;display:block}</style><body><script>
+const q=new URLSearchParams(location.search),K="sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg",g=x=>fetch("/api/sb/rest/v1/"+x,{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.json());
+document.body.style.gridTemplateColumns=`repeat(${q.get("c")||6},1fr)`;const w=(q.get("x")||"").split(",");
+(async()=>{const ids=[...new Set(w.map(s=>s.split("-")[0]))].join(","),P=await g(`products?select=*&id=in.(${ids})`),V=await g(`product_variants?product_id=in.(${ids})&select=*`),S=await g("settings?id=eq.1&select=cargo_avto");
+for(const s of w){const [i,k]=s.split("-"),p=P.find(p=>p.id==i),u=(p.image_urls||[p.image_url])[k||0],d=document.createElement("div"),m=new Image;m.src=/alicdn/.test(u)&&!/_\d+x\d+[^/]*$/.test(u)?u+"_800x800q90.jpg_.webp":u;d.append(m);m.onload=()=>d.append(` ${m.naturalWidth}x${m.naturalHeight}`);
+d.append(`${s} ${p.name_uz} | ${p.name_ru} | ${p.china+Math.round(p.weight*S[0].cargo_avto/1000)*1000} | ${p.china_sold} | `+[...new Set(V.filter(v=>v.product_id==i).map(v=>Object.entries(v).filter(([k,x])=>typeof x==="string"&&!/url|_at|^id/.test(k)).map(([k,x])=>k+":"+x).join(";")))].slice(0,14).join(" / "));document.body.append(d)}})()</script>
