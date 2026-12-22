@@ -601,7 +601,7 @@
     .bn { height: 206px; gap: 14px; padding: 0 16px; }
     .bn-text { padding-bottom: 0; }
     .bn-tag { font-size: 14px; margin-bottom: 6px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
-    .bn-h { font-size: clamp(25px, 8.1vw, 40px); line-height: .94; margin-bottom: 14px; }
+    .bn-h { font-size: clamp(25px, 7.8vw, 40px); line-height: .94; margin-bottom: 14px; }
     .bn-h-prod { font-size: clamp(30px, 8.8vw, 40px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(23px, 6.6vw, 29px); line-height: .98; }
     .bn-sub { display: none; }
     .bn-buy { gap: 9px; } .bn-buy .ptag { --ps: 28px; }
@@ -609,7 +609,7 @@
     .bn-prod .bn-btn { display: none; }
     .bn-pics { width: min(42vw, 176px); height: min(42vw, 176px); margin: 0 7px 0 0; --vo: -7px; --vw: 3px; --vs: 26px; --vr: 19px; }
     .bn-pic { border-radius: 13px; } .bn-trio { gap: 6px; }
-    .bn-gift { width: min(41vw, 190px); height: min(44vw, 200px); margin: 0 -12px 0 0; }
+    .bn-gift { width: min(37vw, 190px); height: min(42vw, 200px); margin: 0 -12px 0 0; }
     .hero-arr { display: none; }
     .hero-dots { position: static; height: 24px; margin-top: 2px; } .hero-dots button { flex: 0 0 22px; height: 24px; padding: 0 2px; } .hero-dots button::before { height: 3px; }
     .hero-skel { height: 232px; }
@@ -635,7 +635,7 @@
     .why { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 52px; border-top: 3px solid var(--ink); }
     .why-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); border: none; border-bottom: 1px solid var(--line); padding: 18px 0; }
     .why-ic { grid-row: 1 / 3; margin: 0; } .why-ic svg { width: 30px; height: 30px; } .why-t { font-size: 25px; margin-bottom: 4px; } .why-d { font-size: 15px; }
-    .ftr { margin-top: 0; border-top: none; } .ftr-cols { flex-direction: column; align-items: flex-start; gap: 14px; } .ftr-info { margin: 0; flex-direction: column; } .ftr-row { flex-direction: column; padding-bottom: 24px; }
+    .ftr { margin-top: 28px; } .why + .ftr { margin-top: 0; } .ftr-cols { flex-direction: column; align-items: flex-start; gap: 14px; } .ftr-info { margin: 0; flex-direction: column; } .ftr-row { flex-direction: column; padding-top: 8px; padding-bottom: 24px; }
 
     .pd { padding-top: 0; }
     .pd-gallery { margin: 0 -16px; } .swiper-wrap { border-radius: 0; } .swiper-btn { display: none; } .swiper-dots { display: flex; } .swiper-thumbs { margin-top: 4px; padding: 0 16px; } .swiper-thumb { width: 62px; height: 62px; }
@@ -644,7 +644,7 @@
     .pd-price { margin: 18px 0 20px; } .pd-price .ptag { --ps: 46px; }
     .pd-cta { display: none; }
     .pd-sticky { display: flex; align-items: center; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 79; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
-    .pd-sticky-price { margin-right: auto; min-width: 0; } .pd-sticky-price b { font-family: var(--display); font-weight: 900; font-size: 26px; line-height: 1; white-space: nowrap; } .pd-sticky-price small { font-size: 15px; }
+    .pd-sticky-price { margin-right: auto; min-width: 0; } .pd-sticky-price b { font-family: var(--display); font-weight: 900; font-size: 26px; line-height: 1; white-space: nowrap; } .pd-sticky-price small { font-size: 15px; } .pd-sticky:has(.stepper) .pd-sticky-price small { display: block; font-size: 14px; }
     .pd-sticky-add { flex: 0 0 52px; height: 52px; border-radius: 15px; border: 2px solid var(--ink); display: grid; place-items: center; }
     .pd-sticky-order { height: 52px; padding: 0 16px; border-radius: 15px; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; }
     .pd-sticky .stepper { height: 52px; border-radius: 15px; padding: 0 2px; } .pd-sticky .stepper button { width: 32px; }
@@ -2935,7 +2935,7 @@ function Checkout({ items, t, lang, user, onBack, onPlace, onRequireAuth, onLogi
                 const b = AC_D.breakdown(it.p, cargoType);
                 return (
                   <div className="co-item" key={it.p.id + "::" + (it.variant || "")}>
-                    <div className="co-item-media"><Media p={it.p} label="" /></div>
+                    <div className="co-item-media"><Media p={it.selectedImg ? Object.assign({}, it.p, { image_url: it.selectedImg }) : it.p} label="" /></div>
                     <div className="co-item-info">
                       <p className="co-item-name">{it.p.name[lang]}{it.variant ? <span style={{ color: "var(--ink-3)", fontWeight: 500 }}> · {it.variant}</span> : null}</p>
                       {onQty ? (
@@ -3783,7 +3783,7 @@ function CartDrawer({ open, items, t, lang, onClose, onQty, onRemove, onCheckout
             const b = D.breakdown(it.p, cargoType);
             return (
               <div className="ci" key={it.p.id + "::" + (it.variant || "")}>
-                <div className="ci-media"><Media p={it.p} label="" /></div>
+                <div className="ci-media"><Media p={it.selectedImg ? Object.assign({}, it.p, { image_url: it.selectedImg }) : it.p} label="" /></div>
                 <div className="ci-info">
                   <p className="ci-name">{it.p.name[lang]}{it.variant ? <span style={{ color: "var(--ink-3)", fontWeight: 500 }}> · {it.variant}</span> : null}</p>
                   <span className="ci-price">{D.fmt(b.price * it.q)} <small style={{ fontSize: 12, color: "var(--ink-3)" }}>{t.unit}</small></span>
