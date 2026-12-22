@@ -1855,13 +1855,13 @@ function CardPic({ p, lang, size = 600 }) {
   const c = p.cut, url = p.lead;
   const alt = p.name[lang];
   const back = (u) => (e) => { if (e.currentTarget.src !== u) e.currentTarget.src = u; };
-  if (url && c && c[1] === "w") return <img className="white" style={c[2] ? { clipPath: "inset(0 0 " + c[2] + "% 0)", transform: "translateY(" + c[2] / 2 + "%)" } : null} src={thumbUrl(url, size)} alt={alt} loading="lazy" decoding="async" onError={back(url)} />;
+  if (url && c && c[1] === "w") return <img className="white" style={c[2] ? { clipPath: "inset(0 0 " + c[2] + "% 0)", transform: "translateY(" + c[2] / 2 + "%)" } : null} src={thumbUrl(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)} />;
   if (url && c) {
     const [, x, y, w, h, part] = c, m = "url(/img/kesma/" + p.id + ".webp)";
     return (
       <div className="cut-box">
         <div className="cut" style={{ width: part + "%", aspectRatio: w + " / " + h, WebkitMaskImage: m, maskImage: m }}>
-          <img src={thumbUrl(url, size)} alt={alt} loading="lazy" decoding="async" onError={back(url)}
+          <img src={thumbUrl(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)}
             style={{ left: (-x / w * 100) + "%", top: (-y / h * 100) + "%", width: (38000 / w) + "%", height: (38000 / h) + "%" }} />
         </div>
       </div>
@@ -3295,7 +3295,7 @@ function ImageSwiper({ p, lang, onThumbChange, onImgSelect, selectedImg, imgRequ
           ) : imgs.map((url, i) => (
             <div className="swiper-slide" key={i}>
               {url === p.lead && p.cut
-                ? <div className="card-media pd-cut" onClick={openZoom}><window.SC.CardPic p={p} lang={lang || "uz"} size={1000} /></div>   /* bosilsa, asl rasm ochiladi */
+                ? <div className="card-media pd-cut" onClick={openZoom}><window.SC.CardPic p={p} lang={lang || "uz"} size={800} /></div>   /* bosilsa, asl rasm ochiladi */
                 : <img src={url} alt={p.name[lang || "uz"]} draggable="false" onClick={openZoom} />}
             </div>
           ))}
