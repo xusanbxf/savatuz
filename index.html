@@ -170,10 +170,11 @@
   .bn-shot, .bn-gift::before { clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, var(--notch) 100%, 0 50%); }
   .bn-shot { background: rgba(255,255,255,.16); }
   .bn-shot img, .bn-chev img { width: 100%; height: 100%; object-fit: cover; }
+  .bn-shot::after, .bn-chev::after { content: ""; position: absolute; inset: 0; background: rgba(40,24,90,.05); }
   .bn-gift::before { content: ""; position: absolute; inset: 0; background: var(--tag); }
   .bn-gift img { position: absolute; left: 55%; top: 50%; height: 92%; width: auto; max-width: none; transform: translate(-50%, -50%); }
   .bn-trio { display: flex; width: 46%; }
-  .bn-chev { flex: 1 1 0; min-width: 0; margin-left: -4.2%; background: rgba(255,255,255,.16); clip-path: polygon(24% 0, 100% 0, 76% 50%, 100% 100%, 24% 100%, 0 50%); }
+  .bn-chev { position: relative; flex: 1 1 0; min-width: 0; margin-left: -4.2%; background: rgba(255,255,255,.16); clip-path: polygon(24% 0, 100% 0, 76% 50%, 100% 100%, 24% 100%, 0 50%); }
   .bn-chev:last-child { clip-path: polygon(24% 0, 100% 0, 100% 100%, 24% 100%, 0 50%); }
   .hero-show-fallback { height: 100%; display: grid; place-items: center; }
   .hero-show-fallback svg { width: 72px; height: 72px; }
@@ -623,7 +624,7 @@
     .bn { --notch: 17%; height: 226px; padding: 0 0 22px 18px; }
     .bn-text { width: 55%; }
     .bn-tag { font-size: 13.5px; margin-bottom: 7px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
-    .bn-h { font-size: clamp(26px, 8.1vw, 42px); line-height: .92; margin-bottom: 14px; }
+    .bn-h { font-size: clamp(25px, 7.6vw, 42px); line-height: .92; margin-bottom: 14px; }
     .bn-h-prod { font-size: clamp(28px, 8.6vw, 42px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(22px, 6.5vw, 31px); line-height: .96; }
     .bn-sub { display: none; }
     .bn-buy .ptag { --ps: 31px; }
@@ -642,15 +643,15 @@
     .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
     .cats { gap: 6px; padding: 10px 0 0; scroll-margin-top: calc(112px + env(safe-area-inset-top, 0px)); }
-    .cat { height: 78px; padding: 0 2px; border-radius: 16px; font-size: 16px; gap: 3px; white-space: nowrap; }
+    .cat { height: 78px; padding: 0 2px; border-radius: 16px; font-size: 15.5px; gap: 3px; white-space: nowrap; }
     .cat-box { width: 46px; height: 46px; } .cat-pic { width: 44px; height: 44px; }
 
     .shelf .sec-head { margin: 22px 0 12px; } .shelf .sec-title { font-size: 29px; } .shelf-arr { display: none; }
-    .shelf-row { margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; grid-auto-columns: 34.5%; gap: 10px; }
-    .shelf-row .card-price { font-size: 23px; } .shelf-row .card-price small { font-size: 14px; } .shelf-row .card-name { font-size: 13.5px; } .shelf-row .card-rate { font-size: 12.5px; }
+    .shelf-row { margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; grid-auto-columns: 35.5%; gap: 10px; }
+    .shelf-row .card-price { font-size: 23px; } .shelf-row .card-price small { font-size: 14px; } .shelf-row .card-name { font-size: 13.5px; } .shelf-row .card-rate { font-size: 12px; letter-spacing: -.01em; white-space: nowrap; }
     .shelf-row .card-add { width: 38px; height: 38px; border-radius: 12px; } .shelf-row .card-act { right: 6px; bottom: 6px; } .shelf-row .stepper { height: 38px; } .shelf-row .stepper button { width: 32px; height: 32px; }
-    .caps { margin: 0 -16px 18px; padding: 0 16px; gap: 8px; overflow-x: auto; scrollbar-width: none; } .caps::-webkit-scrollbar { display: none; }
-    .cap { flex: none; height: 42px; line-height: 42px; padding: 0 13px 0 31px; font-size: 21px; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); } .cap::before { left: 16px; width: 8px; height: 8px; margin-top: -4px; } .cap small { font-size: 15px; }
+    .caps { margin: 0 0 18px; gap: 7px; }
+    .cap { flex: 1 1 auto; justify-content: center; height: 42px; line-height: 42px; padding: 0 5px 0 22px; gap: 4px; font-size: 20px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); } .cap::before { left: 12px; width: 7px; height: 7px; margin-top: -3.5px; } .cap small { font-size: 15px; } .cap-u { display: none; }
 
     .sec-head { margin: 26px 0 14px; gap: 6px; } .sec-title { font-size: 35px; } .sort-row { width: 100%; gap: 20px; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
@@ -2108,12 +2109,15 @@ function Shelf({ title, items, t, lang, qtyFor, onView, onAdd, onInc, onDec }) {
     </section>
   );
 }
-// Eng ko'p sotilganlar: china_sold bo'yicha, bir xil nomdagisidan bittadan
-function topSold(products, n) {
+// Eng ko'p sotilganlar: china_sold bo'yicha. mix: bir turdagi narsadan (ikkita kamar, ikkita sochiq) bittadan
+const MIX_SKIP = /^(uchun|erkak|ayoll|bolal|qishk|katta|kichi|issiq)/;
+function topSold(products, n, mix) {
   const seen = {};
   return products.filter((p) => p.china_sold > 0 && (p.image_url || (p.image_urls && p.image_urls.length)))
     .sort((a, b) => b.china_sold - a.china_sold)
-    .filter((p) => { const k = (p.name.uz || "").trim().toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; })
+    .filter((p) => { const k = (p.name.uz || "").trim().toLowerCase(); if (seen[k]) return false; seen[k] = 1; if (!mix) return true;
+      const w = k.split(/[^a-z'‘’ʻ]+/).filter((x) => x.length > 4 && !MIX_SKIP.test(x)).map((x) => "~" + x.slice(0, 5));
+      if (w.some((x) => seen[x])) return false; w.forEach((x) => { seen[x] = 1; }); return true; })
     .slice(0, n);
 }
 
@@ -2164,7 +2168,7 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
         <div className="caps">
           {caps.map((c) => (
             <button key={c} className={"cap" + (cap === c ? " on" : "")} aria-pressed={cap === c} onClick={() => setCap(cap === c ? 0 : c)}>
-              {lang === "ru" ? <><small>до</small> {fmt(c)} <small>{t.unit}</small></> : <>{fmt(c)} <small>{t.unit}gacha</small></>}
+              {lang === "ru" ? <><small>до</small> {fmt(c)} <small className="cap-u">{t.unit}</small></> : <>{fmt(c)} <small><span className="cap-u">{t.unit}</span>gacha</small></>}
             </button>
           ))}
         </div>
@@ -3962,7 +3966,7 @@ function App() {
     if (featured && out.indexOf(featured) > 0) { out.splice(out.indexOf(featured), 1); out.unshift(featured); }
     return out;
   }, [products, featured]);
-  const topList = React.useMemo(() => topSold(products, 14), [products]);
+  const topList = React.useMemo(() => topSold(products, 14, true), [products]);
   const list = products.filter((p) => {
     const matchCat = cat === "all" || p.cat === cat;
     const q = query.trim().toLowerCase();
