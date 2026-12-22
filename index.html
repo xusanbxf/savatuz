@@ -196,10 +196,10 @@
   .ps-s { display: block; font-size: 16px; line-height: 1.4; margin-top: 6px; color: #E9E1FF; }
   .ps-go { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 54px; padding: 0 24px; border-radius: 14px; background: var(--tag); color: var(--ink); font-weight: 700; font-size: 16px; }
   .ps-panel { margin-top: 12px; border: 2px solid var(--ink); border-radius: 20px; padding: 16px; }
-  .ps-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .ps-head img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
-  .ps-close { margin-left: auto; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); font-size: 22px; line-height: 1; }
-  .ps-msg { font-size: 14.5px; color: var(--ink-2); padding: 4px 0; }
+  .ps-head { display: flex; align-items: center; gap: 12px; } .ps-head:not(:last-child) { margin-bottom: 14px; }
+  .ps-head img { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
+  .ps-close { flex: none; margin-left: auto; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); font-size: 22px; line-height: 1; }
+  .ps-msg { min-width: 0; overflow-wrap: anywhere; font-size: 14.5px; color: var(--ink-2); padding: 4px 0; }
   .ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 12px; }
   .ps-item { cursor: pointer; }
   .ps-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
@@ -673,7 +673,7 @@
     .bottom-nav .bn-cart.has { color: var(--ink); }
     .bn-badge { position: absolute; top: -6px; right: -11px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--tag); color: var(--ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
   }
-  @media (max-width: 374px) { .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
+  @media (max-width: 374px) { .bn-buy .ptag { --ps: 24px; } .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
   .pd-title, .pd-sub, .ci-name, .mo-item span:first-child, .plf-sent-d { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
