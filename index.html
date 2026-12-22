@@ -86,7 +86,7 @@
 
   /* Kamera ramkasi: burchaklari ko'rinadigan chegara */
   .vf { position: relative; }
-  .vf::after, .cat.on .cat-box::after, .swiper-thumb.on::after {
+  .vf::after, .swiper-thumb.on::after {
     content: ""; position: absolute; inset: var(--vo, -10px); pointer-events: none;
     border: var(--vw, 4px) solid var(--vc, var(--brand)); border-radius: var(--vr, 24px);
     --m: linear-gradient(#000 0 0); --s: var(--vs, 38px);
@@ -135,6 +135,8 @@
   .search input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
   .search > svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 21px; height: 21px; stroke-width: 2.4; pointer-events: none; }
   .search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 10px; font-size: 22px; line-height: 1; color: var(--ink-2); display: grid; place-items: center; }
+  .search-cam { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 46px; height: 36px; border-radius: 10px; background: var(--brand); color: #fff; display: grid; place-items: center; transition: background .15s; }
+  .search-cam:hover { background: var(--brand-2); } .search-cam svg { width: 21px; height: 21px; }
   .search-dropdown { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 200; background: #fff; border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 24px 48px -20px rgba(22,19,31,.3); max-height: min(420px, 60vh); overflow-y: auto; padding: 6px; }
   .sd-item { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; cursor: pointer; }
   .sd-item:hover { background: var(--surface-2); }
@@ -146,44 +148,44 @@
   .sd-empty { padding: 16px 12px; text-align: center; color: var(--ink-2); font-size: 14.5px; }
   .mobile-search { display: none; }
 
-  /* ===== Bosh banner: qutisiz, oq sahifaning o'zida ===== */
-  .hero { padding: 26px 0 0; }
+  /* ===== Bosh banner: to'liq rangli sahna, rasm narx yorlig'i shaklida kiradi ===== */
+  .hero { padding: 22px 0 0; }
   .hero-show { position: relative; }
-  .hero-show-card { position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
+  .hero-show-card { position: relative; overflow: hidden; border-radius: 28px; background: #C8102E; cursor: grab; touch-action: pan-y; user-select: none; }
   .hero-show-card:active { cursor: grabbing; }
   .hero-track { display: flex; transition: transform .55s cubic-bezier(.22,1,.36,1); will-change: transform; }
   .hero-track.dragging { transition: none; }
   .hero-slide { flex: 0 0 100%; min-width: 0; }
-  .bn { height: 440px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 56px; padding: 0 16px 0 0; }
-  .bn-text { min-width: 0; padding-bottom: 56px; }
-  .bn-tag { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 16px; color: var(--brand); margin-bottom: 14px; }
-  .bn-h { font-family: var(--display); font-weight: 900; font-size: clamp(56px, 7vw, 100px); line-height: .9; letter-spacing: -.022em; margin: 0 0 24px; text-wrap: balance; overflow-wrap: break-word; }
-  .bn-h-prod { font-size: clamp(48px, 6.6vw, 94px); line-height: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; margin-bottom: 18px; }
-  .bn-h-prod.long { font-size: clamp(42px, 4.6vw, 64px); }
-  .bn-sub { font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 520px; margin: 0 0 24px; }
-  .bn-buy { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-  .bn-buy .ptag { --ps: 46px; }
-  .bn-btn { display: inline-flex; align-items: center; gap: 9px; height: 54px; padding: 0 24px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 700; font-size: 16px; white-space: nowrap; }
-  .bn-pics { width: clamp(340px, 38vw, 540px); height: 392px; margin: 0 12px; }
-  .bn-pic { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: var(--surface-2); }
-  .bn-pic img { width: 100%; height: 100%; object-fit: cover; }
-  .bn-trio { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
-  .bn-trio .bn-pic-0 { grid-row: 1 / 3; }
-  .bn-bonus .bn-tag { color: var(--hot); }
-  .bn-bonus .bn-btn { background: var(--hot); }
-  .bn-gift { width: clamp(340px, 34vw, 460px); height: 430px; }
-  .bn-gift img { width: 100%; height: 100%; object-fit: contain; }
-  .hero-show-fallback { height: 100%; display: grid; place-items: center; color: var(--brand); }
+  .bn { --notch: 15%; position: relative; height: 416px; display: flex; align-items: center; padding: 0 0 34px 56px; background: var(--c); color: #fff; overflow: hidden; }
+  .bn-text { position: relative; z-index: 2; width: 53%; }
+  .bn-tag { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; margin-bottom: 12px; }
+  .bn-h { font-family: var(--display); font-weight: 900; font-size: clamp(56px, 6.3vw, 92px); line-height: .9; letter-spacing: -.02em; margin: 0 0 26px; text-wrap: balance; overflow-wrap: break-word; }
+  .bn-h-prod { font-size: clamp(50px, 5.8vw, 84px); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; margin-bottom: 20px; }
+  .bn-h-prod.long { font-size: clamp(42px, 4.4vw, 62px); line-height: .93; }
+  .bn-sub { font-size: 17px; line-height: 1.5; max-width: 500px; margin: 0 0 24px; }
+  .bn-buy { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .bn-buy .ptag { --ps: 50px; } .bn-buy .ptag::before { background: var(--c); }
+  .bn-btn { display: inline-flex; align-items: center; gap: 9px; height: 54px; padding: 0 24px; border-radius: 14px; background: #fff; color: var(--ink); font-weight: 700; font-size: 16px; white-space: nowrap; }
+  .bn-shot, .bn-trio, .bn-gift { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 43%; }
+  .bn-shot, .bn-gift::before { clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, var(--notch) 100%, 0 50%); }
+  .bn-shot { background: rgba(255,255,255,.16); }
+  .bn-shot img, .bn-chev img { width: 100%; height: 100%; object-fit: cover; }
+  .bn-gift::before { content: ""; position: absolute; inset: 0; background: var(--tag); }
+  .bn-gift img { position: absolute; left: 55%; top: 50%; height: 92%; width: auto; max-width: none; transform: translate(-50%, -50%); }
+  .bn-trio { display: flex; width: 46%; }
+  .bn-chev { flex: 1 1 0; min-width: 0; margin-left: -4.2%; background: rgba(255,255,255,.16); clip-path: polygon(24% 0, 100% 0, 76% 50%, 100% 100%, 24% 100%, 0 50%); }
+  .bn-chev:last-child { clip-path: polygon(24% 0, 100% 0, 100% 100%, 24% 100%, 0 50%); }
+  .hero-show-fallback { height: 100%; display: grid; place-items: center; }
   .hero-show-fallback svg { width: 72px; height: 72px; }
-  .hero-arr { position: absolute; z-index: 3; bottom: 8px; width: 46px; height: 46px; border-radius: 14px; border: 2px solid var(--ink); background: #fff; display: grid; place-items: center; transition: background .15s, color .15s; }
+  .hero-arr { position: absolute; z-index: 3; bottom: 22px; width: 48px; height: 48px; border-radius: 14px; background: #fff; color: var(--ink); display: grid; place-items: center; transition: background .15s, color .15s; }
   .hero-arr:hover { background: var(--ink); color: #fff; }
   .hero-arr svg { width: 20px; height: 20px; stroke-width: 2.4; }
-  .hero-arr-l { left: 0; } .hero-arr-r { left: 54px; }
-  .hero-dots { position: absolute; left: 122px; bottom: 8px; height: 46px; display: flex; align-items: center; z-index: 3; }
-  .hero-dots button { width: 26px; height: 32px; padding: 0 3px; display: grid; align-items: center; }
-  .hero-dots button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--line-2); transition: background .25s; }
-  .hero-dots button.on::before { background: var(--brand); }
-  .hero-skel { height: 440px; border-radius: 20px; }
+  .hero-arr-l { right: 78px; } .hero-arr-r { right: 22px; }
+  .hero-dots { position: absolute; left: 53px; bottom: 22px; height: 32px; display: flex; align-items: center; z-index: 3; }
+  .hero-dots button { width: 28px; height: 32px; padding: 0 3px; display: grid; align-items: center; }
+  .hero-dots button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: #fff; opacity: .38; transition: opacity .25s; }
+  .hero-dots button.on::before { opacity: 1; }
+  .hero-skel { height: 416px; border-radius: 28px; }
 
   /* ===== Rasm orqali qidirish — Savat belgisi ===== */
   .ps-wrap { margin-top: 26px; }
@@ -214,14 +216,32 @@
   .gl-item .gl-sold { display: block; font-size: 12.5px; color: var(--ink-3); }
 
   /* ===== Bo'limlar ===== */
-  .cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 34px 0 8px; scroll-margin-top: 78px; }
-  .cat { display: flex; align-items: center; gap: 16px; text-align: left; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1; color: var(--ink); }
-  .cat-box { position: relative; flex: none; width: 88px; height: 88px; border-radius: 18px; background: var(--surface-2); display: grid; place-items: center; transition: background .2s; }
-  .cat-pic { width: 66px; height: 66px; object-fit: contain; transition: transform .2s; }
+  .cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 14px 0 0; scroll-margin-top: 78px; }
+  .cat { display: flex; align-items: center; gap: 14px; height: 84px; padding: 0 18px; border-radius: 20px; background: var(--surface-3); text-align: left; font-family: var(--display); font-weight: 800; font-size: 25px; line-height: 1; color: var(--ink); transition: background .18s, color .18s; }
+  .cat-box { flex: none; width: 66px; height: 66px; display: grid; place-items: center; }
+  .cat-pic { width: 64px; height: 64px; object-fit: contain; transition: transform .2s; }
   .cat-box svg { width: 34px; height: 34px; }
   .cat:hover .cat-pic { transform: scale(1.07); }
-  .cat.on { color: var(--brand); }
-  .cat.on .cat-box { background: #fff; --vo: 0px; --vs: 26px; --vr: 18px; }
+  .cat.on { background: var(--brand); color: #fff; }
+
+  /* ===== Tokcha ===== */
+  .shelf .sec-head { margin: 34px 0 18px; flex-wrap: nowrap; align-items: center; }
+  .shelf-row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 5 * 16px) / 6); gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .shelf-row::-webkit-scrollbar { display: none; }
+  .shelf-row .card { scroll-snap-align: start; }
+  .shelf-row .card-name { -webkit-line-clamp: 1; }
+  .shelf-arr { display: flex; gap: 8px; flex: none; }
+  .shelf-arr button { width: 46px; height: 46px; border-radius: 14px; border: 2px solid var(--ink); display: grid; place-items: center; transition: .15s; }
+  .shelf-arr button:hover { background: var(--ink); color: #fff; } .shelf-arr svg { width: 19px; height: 19px; stroke-width: 2.4; }
+  .pd + .shelf { margin-top: 56px; }
+  .ps-wrap.slim { margin-top: 0; } .ps-wrap.slim .photo-search { display: none; }
+
+  /* Narx yorliqlari: shu narxgacha bo'lgan mahsulotlar */
+  .caps { display: flex; gap: 12px; margin: 0 0 24px; }
+  .cap { position: relative; display: inline-flex; align-items: baseline; gap: 5px; height: 50px; line-height: 50px; padding: 0 20px 0 40px; background: var(--tag); color: var(--ink); font-family: var(--display); font-weight: 900; font-size: 27px; white-space: nowrap; clip-path: polygon(20px 0, 100% 0, 100% 100%, 20px 100%, 0 50%); transition: background .15s, color .15s; }
+  .cap::before { content: ""; position: absolute; left: 20px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #fff; }
+  .cap small { font-size: 18px; font-weight: 800; }
+  .cap:hover { background: #FFC800; } .cap.on { background: var(--ink); color: var(--tag); }
 
   /* ===== Sarlavha va saralash ===== */
   .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin: 38px 0 20px; }
@@ -471,9 +491,9 @@
   .mm-lb { flex: 1; }
   .mm-chev { color: var(--line-2); }
   .mm-nav button.on, .mm-nav button.on .mm-ni { color: var(--brand); }
-  .mm-promo { display: flex; align-items: center; gap: 6px; text-align: left; border-radius: 20px; background: var(--hot-soft); padding: 16px 12px 16px 16px; }
+  .mm-promo { display: flex; align-items: center; gap: 6px; text-align: left; border-radius: 20px; background: var(--tag); padding: 16px 12px 16px 16px; }
   .mm-promo-t { flex: 1; min-width: 0; }
-  .mm-promo-tag { font-weight: 700; font-size: 14px; color: var(--hot); }
+  .mm-promo-tag { font-weight: 700; font-size: 14px; color: #A00D26; }
   .mm-promo-h { font-family: var(--display); font-weight: 900; font-size: 22px; line-height: .98; margin: 5px 0 12px; }
   .mm-promo-b { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: #fff; background: var(--hot); padding: 9px 13px; border-radius: 11px; }
   .mm-promo img { width: 82px; height: auto; flex: none; }
@@ -570,15 +590,15 @@
   .bottom-nav { display: none; }
 
   /* ===== Planshet ===== */
-  @media (max-width: 1260px) { .nav, .brand-tag { display: none; } .burger { display: flex; } .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cat { font-size: 22px; gap: 12px; } .cat-box { width: 74px; height: 74px; } .cat-pic { width: 56px; height: 56px; } }
+  @media (max-width: 1260px) { .nav, .brand-tag { display: none; } .burger { display: flex; } .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cat { font-size: 21px; gap: 8px; padding: 0 12px; } .cat-box { width: 54px; height: 54px; } .cat-pic { width: 52px; height: 52px; } .shelf-row { grid-auto-columns: calc((100% - 4 * 16px) / 5); } }
   @media (max-width: 980px) {
     .hdr-search { display: none; }
     .hdr { border-bottom: none; }
     .hdr-row { height: 64px; }
     .mobile-search { display: block; position: sticky; top: 64px; z-index: 59; background: #fff; border-bottom: 1px solid var(--line); padding: 0 32px 12px; }
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .bn { height: 330px; gap: 32px; } .bn-pics { width: 260px; height: 260px; } .bn-gift { width: 290px; height: 290px; } .bn-h { font-size: 54px; } .bn-h-prod { font-size: 50px; } .bn-h-prod.long { font-size: 38px; } .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-buy .ptag { --ps: 36px; } .hero-skel { height: 330px; }
-    .cats { scroll-margin-top: 130px; } .cat { flex-direction: column; text-align: center; font-size: 19px; gap: 10px; }
+    .bn { height: 330px; padding: 0 0 26px 36px; } .bn-h { font-size: 54px; } .bn-h-prod { font-size: 50px; } .bn-h-prod.long { font-size: 38px; } .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-buy .ptag { --ps: 38px; } .hero-dots { left: 33px; bottom: 14px; } .hero-skel { height: 330px; } .shelf-row { grid-auto-columns: calc((100% - 3 * 16px) / 4); }
+    .cats { scroll-margin-top: 130px; } .cat { flex-direction: column; justify-content: center; text-align: center; font-size: 19px; gap: 6px; height: 104px; }
     .pd-grid, .co-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .pd-gallery, .co-side { position: static; }
     .why { gap: 22px; } .why-t { font-size: 26px; }
@@ -598,35 +618,39 @@
     .cart-count { top: 1px; right: 0; min-width: 19px; height: 19px; padding: 0 5px; font-size: 11px; }
     .mobile-search { top: calc(56px + env(safe-area-inset-top, 0px)); padding: 0 16px 10px; }
 
-    .hero { padding: 14px 0 0; }
-    .hero-show-card { margin: 0 -16px; }
-    .bn { height: 206px; gap: 14px; padding: 0 16px; }
-    .bn-text { padding-bottom: 0; }
-    .bn-tag { font-size: 14px; margin-bottom: 6px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
-    .bn-h { font-size: clamp(25px, 7.8vw, 40px); line-height: .94; margin-bottom: 14px; }
-    .bn-h-prod { font-size: clamp(30px, 8.8vw, 40px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(23px, 6.6vw, 29px); line-height: .98; }
+    .hero { padding: 12px 0 0; }
+    .hero-show-card { border-radius: 22px; }
+    .bn { --notch: 17%; height: 226px; padding: 0 0 22px 18px; }
+    .bn-text { width: 55%; }
+    .bn-tag { font-size: 13.5px; margin-bottom: 7px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
+    .bn-h { font-size: clamp(26px, 8.1vw, 42px); line-height: .92; margin-bottom: 14px; }
+    .bn-h-prod { font-size: clamp(28px, 8.6vw, 42px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(22px, 6.5vw, 31px); line-height: .96; }
     .bn-sub { display: none; }
-    .bn-buy { gap: 9px; } .bn-buy .ptag { --ps: 28px; }
-    .bn-btn { height: 42px; padding: 0 15px; font-size: 14.5px; border-radius: 12px; }
+    .bn-buy .ptag { --ps: 31px; }
+    .bn-btn { height: 40px; padding: 0 14px; font-size: 14.5px; border-radius: 12px; }
     .bn-prod .bn-btn { display: none; }
-    .bn-pics { width: min(42vw, 176px); height: min(42vw, 176px); margin: 0 7px 0 0; --vo: -7px; --vw: 3px; --vs: 26px; --vr: 19px; }
-    .bn-pic { border-radius: 13px; } .bn-trio { gap: 6px; }
-    .bn-gift { width: min(37vw, 190px); height: min(42vw, 200px); margin: 0 -12px 0 0; }
+    .bn-shot { width: 48%; } .bn-gift { width: 47%; } .bn-gift img { height: auto; width: 88%; left: 56%; } .bn-trio { width: 48%; } .bn-chev:nth-child(3) { display: none; } .bn-chev:nth-child(2) { clip-path: polygon(24% 0, 100% 0, 100% 100%, 24% 100%, 0 50%); }
     .hero-arr { display: none; }
-    .hero-dots { position: static; height: 24px; margin-top: 2px; } .hero-dots button { flex: 0 0 22px; height: 24px; padding: 0 2px; } .hero-dots button::before { height: 3px; }
-    .hero-skel { height: 232px; }
+    .hero-dots { left: 15px; bottom: 7px; height: 26px; } .hero-dots button { width: 19px; height: 26px; padding: 0 2px; } .hero-dots button::before { height: 3px; }
+    .hero-skel { height: 226px; border-radius: 22px; }
 
-    .ps-wrap { margin-top: 10px; }
+    .ps-wrap { margin-top: 24px; }
     .photo-search { padding: 16px 18px; gap: 16px; border-radius: 20px; }
     .ps-ico { width: 60px; height: 60px; --vs: 19px; --vr: 15px; --vw: 4px; } .ps-ico svg { width: 29px; height: 29px; }
     .ps-t { font-size: 29px; } .ps-s { font-size: 14px; line-height: 1.3; margin-top: 4px; }
     .ps-go { display: none; }
     .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-    .cats { gap: 6px; padding: 22px 0 2px; scroll-margin-top: calc(112px + env(safe-area-inset-top, 0px)); }
-    .cat { font-size: 16px; gap: 7px; justify-content: flex-start; line-height: 1; white-space: nowrap; }
-    .cat-box { width: min(60px, 100%); height: auto; aspect-ratio: 1; border-radius: 16px; } .cat-pic { width: 76%; height: 76%; }
-    .cat.on .cat-box { --vs: 18px; --vr: 16px; --vw: 3px; }
+    .cats { gap: 6px; padding: 10px 0 0; scroll-margin-top: calc(112px + env(safe-area-inset-top, 0px)); }
+    .cat { height: 78px; padding: 0 2px; border-radius: 16px; font-size: 16px; gap: 3px; white-space: nowrap; }
+    .cat-box { width: 46px; height: 46px; } .cat-pic { width: 44px; height: 44px; }
+
+    .shelf .sec-head { margin: 22px 0 12px; } .shelf .sec-title { font-size: 29px; } .shelf-arr { display: none; }
+    .shelf-row { margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; grid-auto-columns: 34.5%; gap: 10px; }
+    .shelf-row .card-price { font-size: 23px; } .shelf-row .card-price small { font-size: 14px; } .shelf-row .card-name { font-size: 13.5px; } .shelf-row .card-rate { font-size: 12.5px; }
+    .shelf-row .card-add { width: 38px; height: 38px; border-radius: 12px; } .shelf-row .card-act { right: 6px; bottom: 6px; } .shelf-row .stepper { height: 38px; } .shelf-row .stepper button { width: 32px; height: 32px; }
+    .caps { margin: 0 -16px 18px; padding: 0 16px; gap: 8px; overflow-x: auto; scrollbar-width: none; } .caps::-webkit-scrollbar { display: none; }
+    .cap { flex: none; height: 42px; line-height: 42px; padding: 0 13px 0 31px; font-size: 21px; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); } .cap::before { left: 16px; width: 8px; height: 8px; margin-top: -4px; } .cap small { font-size: 15px; }
 
     .sec-head { margin: 26px 0 14px; gap: 6px; } .sec-title { font-size: 35px; } .sort-row { width: 100%; gap: 20px; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
@@ -673,7 +697,7 @@
     .bottom-nav .bn-cart.has { color: var(--ink); }
     .bn-badge { position: absolute; top: -6px; right: -11px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--tag); color: var(--ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
   }
-  @media (max-width: 374px) { .bn-buy .ptag { --ps: 24px; } .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
+  @media (max-width: 374px) { .bn-buy .ptag { --ps: 26px; } .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
   .pd-title, .pd-sub, .ci-name, .mo-item span:first-child, .plf-sent-d { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -1014,7 +1038,7 @@ window.thumbUrl = function (u, size) {
       status_yakunlangan: "🟢 Yakunlangan",
       status_bekor: "🔴 Bekor",
       cats_title: "Kategoriyalar",
-      best_title: "Barcha mahsulotlar",
+      best_title: "Barcha mahsulotlar", top_title: "Eng ko'p sotilganlar", more_title: "Shu bo'limdan yana",
       best_sub: "ta mahsulot",
       sort_lbl: "Saralash", sort_rec: "Tavsiya", sort_cheap: "Arzonroq", sort_exp: "Qimmatroq", sort_disc: "Chegirma katta",
       more_btn: "Yana ko'rsatish", more_left: "ta qoldi",
@@ -1143,7 +1167,7 @@ window.thumbUrl = function (u, size) {
       status_yakunlangan: "🟢 Завершён",
       status_bekor: "🔴 Отменён",
       cats_title: "Категории",
-      best_title: "Все товары",
+      best_title: "Все товары", top_title: "Самые продаваемые", more_title: "Ещё из этого раздела",
       best_sub: "товаров",
       sort_lbl: "Сортировка", sort_rec: "Рекомендуем", sort_cheap: "Дешевле", sort_exp: "Дороже", sort_disc: "Большая скидка",
       more_btn: "Показать ещё", more_left: "осталось",
@@ -1719,7 +1743,8 @@ function SearchBox({ t, query, onSearch, products, onSelect, lang, mobile }) {
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => { if(e.key === "Escape") { onSearch(""); setOpen(false); } }}
         />
-        {query && <button className="search-clear" onClick={() => { onSearch(""); setOpen(false); }}>×</button>}
+        {query ? <button className="search-clear" onClick={() => { onSearch(""); setOpen(false); }}>×</button>
+          : <button className="search-cam" title={lang === "ru" ? "Поиск по фото" : "Rasm orqali qidirish"} aria-label={lang === "ru" ? "Поиск по фото" : "Rasm orqali qidirish"} onClick={() => { setOpen(false); window.savatPhoto && window.savatPhoto(); }}><I.camera /></button>}
       </div>
       {open && query.trim().length > 0 && (
         <div className="search-dropdown">
@@ -1797,33 +1822,35 @@ const Flake = (p) => (
     <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M12 6l2.4-2.2M12 6 9.6 3.8M12 18l2.4 2.2M12 18l-2.4 2.2M6.8 9 6.1 5.8M6.8 9l-3.1 1M17.2 15l.7 3.2M17.2 15l3.1-1M6.8 15l-3.1-1M6.8 15l-.7 3.2M17.2 9l3.1 1M17.2 9l.7-3.2" />
   </svg>
 );
-function BannerSlide({ p, t, lang }) {
+// Banner ranglari: har slayd bitta to'liq rang
+const STAGE = ["#C8102E", "#5B2BE0", "#0A6466", "#1C46BF", "#8C1D5E", "#14603C", "#B23A0C", "#22306E"];
+function BannerSlide({ p, k, t, lang }) {
   const I = window.Icons;
   const arrow = <I.arrow style={{ width: 19, height: 19, strokeWidth: 2.4 }} />;
   if (p.bonus) {
     // Husan picked the single red gift box (option 1) on 18.12
     return (
-      <div className="bn bn-bonus">
+      <div className="bn bn-bonus" style={{ "--c": STAGE[0] }}>
         <div className="bn-text">
           <span className="bn-tag"><Flake style={{ width: 18, height: 18 }} />{t.bonus_tag}</span>
           <h2 className="bn-h">{t.bonus_t}</h2>
           <span className="bn-btn">{t.bonus_btn}{arrow}</span>
         </div>
-        <div className="bn-pics bn-gift"><img src="/img/cat/gift-oq.webp" alt="" width="420" height="445" fetchpriority="high" draggable={false} /></div>
+        <div className="bn-gift"><img src="/img/cat/gift-oq.webp" alt="" width="420" height="445" fetchpriority="high" draggable={false} /></div>
       </div>
     );
   }
   if (p.brand) {
     return (
-      <div className="bn">
+      <div className="bn bn-brand" style={{ "--c": STAGE[1] }}>
         <div className="bn-text">
           <span className="bn-tag">SAVAT.UZ</span>
           <h2 className="bn-h">{String(t.hero_title || "").replace("\n", " ")}</h2>
           <p className="bn-sub">{t.hero_lead}</p>
           <span className="bn-btn">{t.hero_secondary}{arrow}</span>
         </div>
-        <div className="bn-pics bn-trio">
-          {p.pics.map((q, i) => <div className={"bn-pic bn-pic-" + i} key={q.id}><HeroSlideImg p={q} lang={lang} /></div>)}
+        <div className="bn-trio">
+          {p.pics.map((q) => <div className="bn-chev" key={q.id}><HeroSlideImg p={q} lang={lang} /></div>)}
         </div>
       </div>
     );
@@ -1831,7 +1858,7 @@ function BannerSlide({ p, t, lang }) {
   const b = breakdown(p);
   const cat = ((window.SAVAT && window.SAVAT.CATS) || []).find((c) => c.id === p.cat);
   return (
-    <div className="bn bn-prod">
+    <div className="bn bn-prod" style={{ "--c": STAGE[2 + (Math.max(k, 2) - 2) % (STAGE.length - 2)] }}>
       <div className="bn-text">
         {p.hit
           ? <span className="bn-tag"><I.flame style={{ width: 17, height: 17 }} />{lang === "ru" ? "Хит недели" : "Haftaning hiti"}</span>
@@ -1842,7 +1869,7 @@ function BannerSlide({ p, t, lang }) {
           <span className="bn-btn">{t.view}{arrow}</span>
         </div>
       </div>
-      <div className="bn-pics vf"><div className="bn-pic"><HeroSlideImg p={p} lang={lang} /></div></div>
+      <div className="bn-shot"><HeroSlideImg p={p} lang={lang} /></div>
     </div>
   );
 }
@@ -1960,7 +1987,7 @@ function HeroShowcase({ t, lang, items, idx, setIdx, onView, banner }) {
           {slides.map(({ p, key }) => {
             if (banner) return (
               <div className="hero-slide" key={key} aria-hidden={typeof key === "string" ? true : undefined}>
-                <BannerSlide p={p} t={t} lang={lang} />
+                <BannerSlide p={p} k={items.indexOf(p)} t={t} lang={lang} />
               </div>
             );
             const b = breakdown(p);
@@ -2059,18 +2086,55 @@ function ProductCard({ p, t, lang, qty, onView, onAdd, onInc, onDec }) {
   );
 }
 
+/* ---- Shelf: one row of cards that slides sideways ---- */
+function Shelf({ title, items, t, lang, qtyFor, onView, onAdd, onInc, onDec }) {
+  const ref = useRef(null);
+  if (!items.length) return null;
+  const move = (d) => { const el = ref.current; if (el) el.scrollBy({ left: d * el.clientWidth * .8, behavior: "smooth" }); };
+  return (
+    <section className="wrap shelf">
+      <div className="sec-head">
+        <h2 className="sec-title">{title}</h2>
+        <div className="shelf-arr">
+          <button aria-label="prev" onClick={() => move(-1)}><I.chevron style={{ transform: "rotate(90deg)" }} /></button>
+          <button aria-label="next" onClick={() => move(1)}><I.chevron style={{ transform: "rotate(-90deg)" }} /></button>
+        </div>
+      </div>
+      <div className="shelf-row" ref={ref}>
+        {items.map((p) => (
+          <ProductCard key={p.id} p={p} t={t} lang={lang} qty={qtyFor(p.id)} onView={onView} onAdd={onAdd} onInc={onInc} onDec={onDec} />
+        ))}
+      </div>
+    </section>
+  );
+}
+// Eng ko'p sotilganlar: china_sold bo'yicha, bir xil nomdagisidan bittadan
+function topSold(products, n) {
+  const seen = {};
+  return products.filter((p) => p.china_sold > 0 && (p.image_url || (p.image_urls && p.image_urls.length)))
+    .sort((a, b) => b.china_sold - a.china_sold)
+    .filter((p) => { const k = (p.name.uz || "").trim().toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; })
+    .slice(0, n);
+}
+
 /* ---- Grid section ---- */
+const PRICE_CAPS = [30000, 50000, 100000];
 const PAGE_SIZE = 20;
 // Mahsulotdan orqaga qaytganda saralash va "Yana ko'rsatish" soni yo'qolmasin
-const GRID_MEM = { sort: "rec", limit: PAGE_SIZE, sig: null };
+const GRID_MEM = { cap: 0, sort: "rec", limit: PAGE_SIZE, sig: null };
 function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, query, title }) {
   const [sort, setSort] = useState(GRID_MEM.sort);
   const [limit, setLimit] = useState(GRID_MEM.limit);
+  const [capRaw, setCap] = useState(GRID_MEM.cap);
   const bdf = window.SAVAT.breakdown;
+  const all = products;
+  const caps = PRICE_CAPS.filter((c) => { const n = all.filter((p) => bdf(p).price <= c).length; return n > 0 && n < all.length; });
+  const cap = caps.indexOf(capRaw) >= 0 ? capRaw : 0;
+  if (cap) products = all.filter((p) => bdf(p).price <= cap);
   // Kategoriya, qidiruv yoki saralash o'zgarsa — boshidan 20 ta
-  const sig = products.length + "|" + (products[0] && products[0].id) + "|" + sort + "|" + query;
+  const sig = products.length + "|" + (products[0] && products[0].id) + "|" + sort + "|" + query + "|" + cap;
   useEffect(() => { if (GRID_MEM.sig !== null && GRID_MEM.sig !== sig) setLimit(PAGE_SIZE); GRID_MEM.sig = sig; }, [sig]);
-  useEffect(() => { GRID_MEM.sort = sort; GRID_MEM.limit = limit; }, [sort, limit]);
+  useEffect(() => { GRID_MEM.sort = sort; GRID_MEM.limit = limit; GRID_MEM.cap = capRaw; }, [sort, limit, capRaw]);
   const sorted = sort === "rec" ? products : products.slice().sort((a, b) => {
     const A = bdf(a), B = bdf(b);
     if (sort === "cheap") return A.price - B.price;
@@ -2088,7 +2152,7 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
             {query ? <>"{query}"</> : <>{title || t.best_title}</>}
           </h2>
         </div>
-        {products.length > 1 && (
+        {all.length > 1 && (
           <div className="sort-row" role="group" aria-label={t.sort_lbl}>
             {sorts.map(([id, lbl]) => (
               <button key={id} className={"sort-chip" + (sort === id ? " on" : "")} onClick={() => setSort(id)}>{lbl}</button>
@@ -2096,6 +2160,15 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
           </div>
         )}
       </div>
+      {caps.length > 0 && (
+        <div className="caps">
+          {caps.map((c) => (
+            <button key={c} className={"cap" + (cap === c ? " on" : "")} aria-pressed={cap === c} onClick={() => setCap(cap === c ? 0 : c)}>
+              {lang === "ru" ? <><small>до</small> {fmt(c)} <small>{t.unit}</small></> : <>{fmt(c)} <small>{t.unit}gacha</small></>}
+            </button>
+          ))}
+        </div>
+      )}
       {products.length === 0 ? (
         <div className="grid-none">
           <div className="grid-none-ic vf"><I.search /></div>
@@ -2231,7 +2304,7 @@ function Footer({ t, onHome, onCatalog, onHelp, onMyOrders }) {
   );
 }
 
-window.SC = { Media, useCountUp, Header, SearchBox, MobileSearch, PhotoSearch, Hero, Cats, ProductCard, Bestsellers, Why, Reviews, Footer };
+window.SC = { Shelf, topSold, Media, useCountUp, Header, SearchBox, MobileSearch, PhotoSearch, Hero, Cats, ProductCard, Bestsellers, Why, Reviews, Footer };
 
 </script>
   <script type="text/babel">
@@ -3291,7 +3364,7 @@ window.AC = { AuthModal, MobileMenu, Checkout, OrderSuccess, MyOrders, HelpPage 
 </script>
   <script type="text/babel">
 /* ============ SAVAT.UZ — product detail, cart, app ============ */
-const { Media, useCountUp, Header, SearchBox, MobileSearch, PhotoSearch, Hero, Cats, ProductCard, Bestsellers, Why, Reviews, Footer } = window.SC;
+const { Shelf, topSold, Media, useCountUp, Header, SearchBox, MobileSearch, PhotoSearch, Hero, Cats, ProductCard, Bestsellers, Why, Reviews, Footer } = window.SC;
 const { AuthModal, MobileMenu, Checkout, OrderSuccess, MyOrders, HelpPage } = window.AC;
 const Ico = window.Icons;
 const D = window.SAVAT;
@@ -3889,6 +3962,7 @@ function App() {
     if (featured && out.indexOf(featured) > 0) { out.splice(out.indexOf(featured), 1); out.unshift(featured); }
     return out;
   }, [products, featured]);
+  const topList = React.useMemo(() => topSold(products, 14), [products]);
   const list = products.filter((p) => {
     const matchCat = cat === "all" || p.cat === cat;
     const q = query.trim().toLowerCase();
@@ -3918,6 +3992,8 @@ function App() {
   const cartQty = (id, variant) => { const v = variant || ""; const it = cart.find((i) => i.p.id === id && (i.variant || "") === v); return it ? it.q : 0; };
   const openProduct = (p, startImg) => { if (view === "home") homeScroll.current = window.scrollY; setCurrent(startImg ? Object.assign({}, p, { _startImg: startImg }) : p); setView("product"); window.scrollTo({ top: 0 }); window.history.pushState({}, "", "?p="+p.id); };
 
+  const quickAdd = (p) => { if (p._hasVariants) openProduct(p); else addToCart(p); };
+
   useEffect(() => {
     if (!productsLoading && window.__savatOpenProduct) {
       var p = window.__savatOpenProduct;
@@ -3944,6 +4020,16 @@ function App() {
   const goHome = () => { setView("home"); window.scrollTo({ top: 0 }); if (window.location.search) window.history.pushState({}, "", window.location.pathname); };
   // Boshqa sahifaga o'tganda tepadan ochilsin (footer'dan bosilganda pastda qolib ketmasin)
   const goView = (v) => { setView(v); window.scrollTo({ top: 0 }); };
+  // Qidiruv maydonidagi kamera: bosh sahifadagi rasm qidiruvini ochadi
+  window.savatPhoto = () => {
+    const run = () => {
+      const b = document.querySelector(".photo-search");
+      if (!b) return;
+      b.click();
+      (b.offsetParent ? b : b.parentNode).scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    if (view === "home") run(); else { goHome(); setTimeout(run, 60); }
+  };
   const goCatalog = () => { goHome(); setTimeout(() => document.querySelector(".cats")?.scrollIntoView({ behavior: "smooth" }), 60); };
   // Mahsulotdan katalogga qaytish: oldingi joyiga (ko'rsatilgan mahsulotlar soni ham saqlanadi)
   const backToList = () => {
@@ -4021,8 +4107,14 @@ function App() {
               <div className="skeleton hero-skel" />
             </div></div>
           )}
-          {!query.trim() && <div className="wrap ps-wrap"><PhotoSearch products={products} onSelect={openProduct} lang={lang} /></div>}
           <Cats cats={D.CATS} lang={lang} active={cat} onPick={setCat} />
+          {!query.trim() && cat === "all" && (productsLoading ? (
+            <div className="wrap shelf">
+              <div className="sec-head"><h2 className="sec-title">{t.top_title}</h2></div>
+              <div className="shelf-row">{[1,2,3,4,5,6].map((i) => <div className="card" key={i}><div className="skeleton sk-img" /><div className="sk-body"><div className="skeleton sk-line sk-p" /><div className="skeleton sk-line" /></div></div>)}</div>
+            </div>
+          ) : <Shelf title={t.top_title} items={topList} t={t} lang={lang} qtyFor={cartQty} onView={openProduct} onAdd={quickAdd} onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />)}
+          {!query.trim() && <div className={"wrap ps-wrap" + (cat === "all" ? "" : " slim")}><PhotoSearch products={products} onSelect={openProduct} lang={lang} /></div>}
           {productsLoading ? (
             <div className="wrap">
               <div className="sec-head"><h2 className="sec-title">{t.best_title}</h2></div>
@@ -4045,10 +4137,7 @@ function App() {
             <Bestsellers products={list} t={t} lang={lang} qtyFor={cartQty} query={query}
               title={cat === "all" ? "" : (D.CATS.find((c) => c.id === cat) || {})[lang]}
               onView={openProduct}
-              onAdd={(p) => {
-                if (p._hasVariants) { openProduct(p); }
-                else { addToCart(p); }
-              }}
+              onAdd={quickAdd}
               onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />
           )}
           <Why t={t} />
@@ -4061,6 +4150,8 @@ function App() {
           <ProductDetail key={current.id + "|" + (current._startImg || "")} p={current} t={t} lang={lang} qtyFor={cartQty} onBack={backToList}
             onAdd={(p, e, v, imgUrl) => addToCart(p, e, v, imgUrl)} onOrder={(p, v, imgUrl) => { if (cartQty(p.id, v) === 0) addToCart(p, null, v, imgUrl); backTo.current = p; setCartOpen(false); setView("checkout"); window.scrollTo({ top: 0 }); }}
             onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />
+          <Shelf key={"more" + current.id} title={t.more_title} items={topSold(products.filter((x) => x.cat === current.cat && x.id !== current.id && x.name.uz !== current.name.uz), 12)}
+            t={t} lang={lang} qtyFor={cartQty} onView={openProduct} onAdd={quickAdd} onInc={(p, v) => addToCart(p, null, v)} onDec={decItem} />
           <Footer t={t} onHome={goHome} onCatalog={goCatalog} onHelp={() => goView("help")} onMyOrders={() => goView("myorders")} />
         </main>
       )}
