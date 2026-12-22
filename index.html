@@ -151,7 +151,7 @@
   /* ===== Bosh banner: to'liq rangli sahna, rasm narx yorlig'i shaklida kiradi ===== */
   .hero { padding: 22px 0 0; }
   .hero-show { position: relative; }
-  .hero-show-card { position: relative; overflow: hidden; border-radius: 28px; background: #C8102E; cursor: grab; touch-action: pan-y; user-select: none; }
+  .hero-show-card { position: relative; overflow: hidden; border-radius: 28px; cursor: grab; touch-action: pan-y; user-select: none; }
   .hero-show-card:active { cursor: grabbing; }
   .hero-track { display: flex; transition: transform .55s cubic-bezier(.22,1,.36,1); will-change: transform; }
   .hero-track.dragging { transition: none; }
@@ -175,6 +175,8 @@
   .bn-gift img { position: absolute; left: 55%; top: 50%; height: 92%; width: auto; max-width: none; transform: translate(-50%, -50%); }
   .bn-trio { display: flex; width: 46%; }
   .bn-chev { position: relative; flex: 1 1 0; min-width: 0; margin-left: -4.2%; background: rgba(255,255,255,.16); clip-path: polygon(24% 0, 100% 0, 76% 50%, 100% 100%, 24% 100%, 0 50%); }
+  .bn-chev img { height: 113%; }
+  .bn-brand .bn-h { font-size: clamp(48px, 5.3vw, 76px); margin-bottom: 18px; } .bn-brand .bn-sub { margin-bottom: 20px; }
   .bn-chev:last-child { clip-path: polygon(24% 0, 100% 0, 100% 100%, 24% 100%, 0 50%); }
   .hero-show-fallback { height: 100%; display: grid; place-items: center; }
   .hero-show-fallback svg { width: 72px; height: 72px; }
@@ -598,7 +600,7 @@
     .hdr-row { height: 64px; }
     .mobile-search { display: block; position: sticky; top: 64px; z-index: 59; background: #fff; border-bottom: 1px solid var(--line); padding: 0 32px 12px; }
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .bn { height: 330px; padding: 0 0 26px 36px; } .bn-h { font-size: 54px; } .bn-h-prod { font-size: 50px; } .bn-h-prod.long { font-size: 38px; } .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-text { width: calc(57% - 56px); } .bn-buy .ptag { --ps: 38px; } .hero-dots { left: 33px; bottom: 14px; } .hero-skel { height: 330px; } .shelf-row { grid-auto-columns: calc((100% - 3 * 16px) / 4); }
+    .bn { height: 330px; padding: 0 0 26px 36px; } .bn-h { font-size: 54px; } .bn-h-prod { font-size: 50px; } .bn-h-prod.long { font-size: 38px; } .bn-sub, .bn-brand .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-text { width: calc(57% - 56px); } .bn-buy .ptag { --ps: 38px; } .hero-dots { left: 33px; bottom: 14px; } .hero-skel { height: 330px; } .shelf-row { grid-auto-columns: calc((100% - 3 * 16px) / 4); }
     .cats { scroll-margin-top: 130px; } .cat { flex-direction: column; justify-content: center; text-align: center; font-size: 19px; gap: 6px; height: 104px; }
     .pd-grid, .co-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .pd-gallery, .co-side { position: static; }
@@ -624,7 +626,7 @@
     .bn { --notch: 17%; height: 226px; padding: 0 0 22px 18px; }
     .bn-text { width: calc(55% - 23px); }
     .bn-tag { font-size: 13.5px; margin-bottom: 7px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
-    .bn-h { font-size: clamp(25px, 7.6vw, 42px); line-height: .92; margin-bottom: 14px; }
+    .bn-h, .bn-brand .bn-h { font-size: clamp(25px, 7.6vw, 42px); line-height: .92; margin-bottom: 14px; }
     .bn-h-prod { font-size: clamp(28px, 8.6vw, 42px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(22px, 6.5vw, 31px); line-height: .96; }
     .bn-sub { display: none; }
     .bn-buy .ptag { --ps: 31px; }
