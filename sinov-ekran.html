@@ -7,4 +7,7 @@ const O=[{id:1,order_num:"SV-120001",created_at:"2026-12-20T08:00:00Z",status:"y
 const C=[{id:1,sender:"user",message:"Salom, buyurtmam qachon keladi?",created_at:"2026-12-22T08:00:00Z"},{id:2,sender:"admin",message:"Salom! Yo'lda, 3-4 kunda yetib boradi.",created_at:"2026-12-22T08:02:00Z"}];
 setInterval(()=>{for(const f of document.querySelectorAll("iframe")){let w;try{w=f.contentWindow;if(!w||w.location.href==="about:blank"||w.__m)continue}catch(e){continue}
 w.__m=1;const F=w.fetch.bind(w);w.fetch=(u,o)=>{const s=String(u&&u.url||u),m=((o&&o.method)||"GET").toUpperCase();if(/rest\/v1\/orders/.test(s))return m==="GET"?J(O):J(null,201);if(/rest\/v1\/chats/.test(s))return m==="GET"?J(C):J(null,201);if(/image-search/.test(s))return J(/"pick"/.test((o&&o.body)||"")?{pick:{}}:{uz:["poyabzal","kanvas","krossovka"],ru:["кеды","туфли"],cat:"oyoq"});if(m!=="GET")return J({ok:false},403);return F(u,o)}}},3)}
+;
+/* rasmga olish uchun: ramka ichidagi aylantirish chizig'i yashiriladi */
+setInterval(()=>{for(const f of document.querySelectorAll("iframe")){try{const d=f.contentDocument;if(d&&d.head&&!d.getElementById("nsb")&&d.URL!=="about:blank"){const e=d.createElement("style");e.id="nsb";e.textContent="html{scrollbar-width:none}::-webkit-scrollbar{display:none}";d.head.appendChild(e)}}catch(e){}}},50)
 </script>
