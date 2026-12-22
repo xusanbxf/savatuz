@@ -158,18 +158,20 @@
   .bn-text { min-width: 0; padding-bottom: 56px; }
   .bn-tag { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 16px; color: var(--brand); margin-bottom: 14px; }
   .bn-h { font-family: var(--display); font-weight: 900; font-size: clamp(56px, 7vw, 100px); line-height: .9; letter-spacing: -.022em; margin: 0 0 24px; text-wrap: balance; overflow-wrap: break-word; }
-  .bn-h-prod { font-size: clamp(44px, 5vw, 70px); line-height: .94; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; margin-bottom: 18px; }
+  .bn-h-prod { font-size: clamp(48px, 6.6vw, 94px); line-height: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; margin-bottom: 18px; }
+  .bn-h-prod.long { font-size: clamp(42px, 4.6vw, 64px); }
   .bn-sub { font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 520px; margin: 0 0 24px; }
   .bn-buy { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
   .bn-buy .ptag { --ps: 46px; }
   .bn-btn { display: inline-flex; align-items: center; gap: 9px; height: 54px; padding: 0 24px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 700; font-size: 16px; white-space: nowrap; }
-  .bn-pics { width: 380px; height: 380px; margin: 0 12px; }
+  .bn-pics { width: clamp(340px, 38vw, 540px); height: 392px; margin: 0 12px; }
   .bn-pic { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: var(--surface-2); }
   .bn-pic img { width: 100%; height: 100%; object-fit: cover; }
   .bn-trio { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
   .bn-trio .bn-pic-0 { grid-row: 1 / 3; }
   .bn-bonus .bn-tag { color: var(--hot); }
   .bn-bonus .bn-btn { background: var(--hot); }
+  .bn-gift { width: clamp(340px, 34vw, 460px); height: 430px; }
   .bn-gift img { width: 100%; height: 100%; object-fit: contain; }
   .hero-show-fallback { height: 100%; display: grid; place-items: center; color: var(--brand); }
   .hero-show-fallback svg { width: 72px; height: 72px; }
@@ -241,6 +243,7 @@
   .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 34px 20px; }
   .card { cursor: pointer; min-width: 0; }
   .card-media { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: var(--surface-2); }
+  .card-media .ph::after { content: ""; position: absolute; inset: 0; background: rgba(50,36,110,.035); pointer-events: none; }
   .card-media img { transition: transform .4s cubic-bezier(.22,1,.36,1); }
   @media (hover: hover) { .card:hover .card-media .ph img { transform: scale(1.04); } .card:hover .card-name { color: var(--brand); } }
   .card-body { padding: 12px 2px 0; }
@@ -572,7 +575,7 @@
     .hdr-row { height: 64px; }
     .mobile-search { display: block; position: sticky; top: 64px; z-index: 59; background: #fff; border-bottom: 1px solid var(--line); padding: 0 32px 12px; }
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .bn { height: 330px; gap: 32px; } .bn-pics { width: 260px; height: 260px; } .bn-h { font-size: 54px; } .bn-h-prod { font-size: 40px; } .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-buy .ptag { --ps: 36px; } .hero-skel { height: 330px; }
+    .bn { height: 330px; gap: 32px; } .bn-pics { width: 260px; height: 260px; } .bn-gift { width: 290px; height: 290px; } .bn-h { font-size: 54px; } .bn-h-prod { font-size: 50px; } .bn-h-prod.long { font-size: 38px; } .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-buy .ptag { --ps: 36px; } .hero-skel { height: 330px; }
     .cats { scroll-margin-top: 130px; } .cat { flex-direction: column; text-align: center; font-size: 19px; gap: 10px; }
     .pd-grid, .co-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .pd-gallery, .co-side { position: static; }
@@ -599,7 +602,7 @@
     .bn-text { padding-bottom: 0; }
     .bn-tag { font-size: 14px; margin-bottom: 6px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
     .bn-h { font-size: clamp(32px, 9.4vw, 42px); margin-bottom: 14px; }
-    .bn-h-prod { font-size: clamp(25px, 7vw, 31px); line-height: .96; margin-bottom: 9px; }
+    .bn-h-prod { font-size: clamp(32px, 9vw, 40px); line-height: .94; margin-bottom: 10px; } .bn-h-prod.long { font-size: clamp(23px, 6.6vw, 29px); line-height: .98; }
     .bn-sub { display: none; }
     .bn-buy { gap: 9px; } .bn-buy .ptag { --ps: 26px; }
     .bn-btn { height: 42px; padding: 0 15px; font-size: 14.5px; border-radius: 12px; }
@@ -1460,7 +1463,7 @@ function Header({ t, lang, setLang, cartCount, onCart, onHome, user, onAccount, 
             <span className="acct-label">{user ? (user.name && !/^\+?\d/.test(user.name) ? String(user.name).split(" ")[0] : t.account) : t.login}</span>
           </button>
           <button className="cart-btn" onClick={onCart} aria-label={t.cart_title}>
-            <NavIco n="cart" on size={22} />
+            <NavIco n="cart" on={cartCount > 0} size={23} />
             <span className="cart-word">{t.cart_title}</span>
             {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
           </button>
@@ -1831,7 +1834,7 @@ function BannerSlide({ p, t, lang }) {
         {p.hit
           ? <span className="bn-tag"><I.flame style={{ width: 17, height: 17 }} />{lang === "ru" ? "Хит недели" : "Haftaning hiti"}</span>
           : cat ? <span className="bn-tag">{cat[lang]}</span> : null}
-        <h2 className="bn-h bn-h-prod">{p.name[lang]}</h2>
+        <h2 className={"bn-h bn-h-prod" + ((p.name[lang] || "").length > 24 ? " long" : "")}>{p.name[lang]}</h2>
         <div className="bn-buy">
           <span className="ptag">{fmt(b.price)} <small>{t.unit}</small></span>
           <span className="bn-btn">{t.view}{arrow}</span>
@@ -4012,9 +4015,9 @@ function App() {
       {view === "home" && (
         <main>
           {query.trim() ? null : featured ? <Hero t={t} lang={lang} product={featured} list={heroList} onView={openProduct} onAdd={addToCart} /> : !productsLoading ? null : (
-            <div className="wrap hero">
+            <div className="hero"><div className="wrap">
               <div className="skeleton hero-skel" />
-            </div>
+            </div></div>
           )}
           {!query.trim() && <div className="wrap ps-wrap"><PhotoSearch products={products} onSelect={openProduct} lang={lang} /></div>}
           <Cats cats={D.CATS} lang={lang} active={cat} onPick={setCat} />
