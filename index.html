@@ -471,12 +471,12 @@
   .mm-lb { flex: 1; }
   .mm-chev { color: var(--line-2); }
   .mm-nav button.on, .mm-nav button.on .mm-ni { color: var(--brand); }
-  .mm-promo { display: flex; align-items: center; gap: 6px; text-align: left; border-radius: 20px; background: var(--hot-soft); padding: 16px 10px 16px 18px; }
+  .mm-promo { display: flex; align-items: center; gap: 6px; text-align: left; border-radius: 20px; background: var(--hot-soft); padding: 16px 12px 16px 16px; }
   .mm-promo-t { flex: 1; min-width: 0; }
   .mm-promo-tag { font-weight: 700; font-size: 14px; color: var(--hot); }
-  .mm-promo-h { font-family: var(--display); font-weight: 900; font-size: 24px; line-height: .98; margin: 5px 0 12px; }
+  .mm-promo-h { font-family: var(--display); font-weight: 900; font-size: 22px; line-height: .98; margin: 5px 0 12px; }
   .mm-promo-b { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: #fff; background: var(--hot); padding: 9px 13px; border-radius: 11px; }
-  .mm-promo img { width: 96px; height: auto; flex: none; }
+  .mm-promo img { width: 82px; height: auto; flex: none; }
   .mm-spacer { flex: 1; min-height: 16px; }
   .mm-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .mm-logout { display: inline-flex; align-items: center; gap: 8px; color: var(--hot); font-weight: 700; font-size: 15px; min-height: 44px; padding: 0 8px; white-space: nowrap; }
@@ -598,18 +598,18 @@
 
     .hero { padding: 14px 0 0; }
     .hero-show-card { margin: 0 -16px; }
-    .bn { height: 206px; gap: 18px; padding: 0 16px; }
+    .bn { height: 206px; gap: 14px; padding: 0 16px; }
     .bn-text { padding-bottom: 0; }
     .bn-tag { font-size: 14px; margin-bottom: 6px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
-    .bn-h { font-size: clamp(32px, 9.4vw, 42px); margin-bottom: 14px; }
-    .bn-h-prod { font-size: clamp(32px, 9vw, 40px); line-height: .94; margin-bottom: 10px; } .bn-h-prod.long { font-size: clamp(23px, 6.6vw, 29px); line-height: .98; }
+    .bn-h { font-size: clamp(25px, 8.1vw, 40px); line-height: .94; margin-bottom: 14px; }
+    .bn-h-prod { font-size: clamp(30px, 8.8vw, 40px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(23px, 6.6vw, 29px); line-height: .98; }
     .bn-sub { display: none; }
-    .bn-buy { gap: 9px; } .bn-buy .ptag { --ps: 26px; }
+    .bn-buy { gap: 9px; } .bn-buy .ptag { --ps: 28px; }
     .bn-btn { height: 42px; padding: 0 15px; font-size: 14.5px; border-radius: 12px; }
-    .bn-prod .bn-btn { height: 38px; padding: 0; background: none; color: var(--brand); }
+    .bn-prod .bn-btn { display: none; }
     .bn-pics { width: min(42vw, 176px); height: min(42vw, 176px); margin: 0 7px 0 0; --vo: -7px; --vw: 3px; --vs: 26px; --vr: 19px; }
     .bn-pic { border-radius: 13px; } .bn-trio { gap: 6px; }
-    .bn-gift { width: min(46vw, 192px); height: min(46vw, 192px); margin: 0 -4px 0 0; }
+    .bn-gift { width: min(41vw, 190px); height: min(44vw, 200px); margin: 0 -12px 0 0; }
     .hero-arr { display: none; }
     .hero-dots { position: static; height: 24px; margin-top: 2px; } .hero-dots button { flex: 0 0 22px; height: 24px; padding: 0 2px; } .hero-dots button::before { height: 3px; }
     .hero-skel { height: 232px; }
@@ -671,7 +671,7 @@
     .bottom-nav .bn-cart.has { color: var(--ink); }
     .bn-badge { position: absolute; top: -6px; right: -11px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--tag); color: var(--ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
   }
-  @media (max-width: 374px) { .bn-h { font-size: 29px; } .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
+  @media (max-width: 374px) { .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
   .pd-title, .pd-sub, .ci-name, .mo-item span:first-child, .plf-sent-d { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -1834,7 +1834,7 @@ function BannerSlide({ p, t, lang }) {
         {p.hit
           ? <span className="bn-tag"><I.flame style={{ width: 17, height: 17 }} />{lang === "ru" ? "Хит недели" : "Haftaning hiti"}</span>
           : cat ? <span className="bn-tag">{cat[lang]}</span> : null}
-        <h2 className={"bn-h bn-h-prod" + ((p.name[lang] || "").length > 24 ? " long" : "")}>{p.name[lang]}</h2>
+        <h2 className={"bn-h bn-h-prod" + ((p.name[lang] || "").length > 24 || /\S{13}/.test(p.name[lang] || "") ? " long" : "")}>{p.name[lang]}</h2>
         <div className="bn-buy">
           <span className="ptag">{fmt(b.price)} <small>{t.unit}</small></span>
           <span className="bn-btn">{t.view}{arrow}</span>
