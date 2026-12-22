@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Namuna A</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0}html{scrollbar-width:none}body{font:400 14px/1.4 Geist,sans-serif;color:#111;background:#fff;-webkit-font-smoothing:antialiased;padding-bottom:96px;font-variant-numeric:tabular-nums}svg{display:block;width:23px;height:23px}img{display:block}
+.an{height:34px;background:#111;color:#fff;display:grid;place-items:center;font-size:12.500px;letter-spacing:.01em}
+.hd{display:flex;align-items:center;height:58px;padding:0 20px;gap:10px}.mk{width:28px;height:28px;border-radius:8px;background:#7B4FFF;display:grid;place-items:center}.mk svg{width:20px;height:20px}.hd b{font-weight:600;font-size:16px;letter-spacing:.02em}.hd i{flex:1}.lg{font-size:13px;color:#8b8b88;margin-right:12px}.lg em{font-style:normal;color:#111;margin-right:8px}.hd svg+svg{margin-left:10px}
+.cs{display:flex;justify-content:space-between;padding:0 20px;height:42px;font-size:14px;color:#6f6f6b;white-space:nowrap}.cs span{padding-top:7px}.cs span:first-child{color:#111;border-bottom:1.500px solid #111}
+.m{background:#F4F4F2;position:relative;overflow:hidden;display:grid;place-items:center}.m img{mix-blend-mode:multiply;object-fit:contain}
+.hero{height:372px}.hero img{width:446px;height:446px;margin-top:-34px;max-width:none}.hc{position:absolute;left:20px;right:20px;bottom:18px;display:flex;justify-content:space-between;align-items:end;font-size:15px}.hc b,.p{font-weight:500}.dt{position:absolute;left:20px;right:20px;top:16px;display:flex;gap:4px}.dt i{flex:1;height:1.500px;background:#d3d3cf}.dt i:first-child{background:#111}
+.ps{margin:20px 20px 28px;border:1px solid #111;height:92px;display:flex;align-items:center;padding:0 0 0 18px}.ps div{flex:1}.ps h2{font-weight:500;font-size:18px;letter-spacing:-.01em}.ps p{color:#6f6f6b;font-size:13.500px;margin-top:3px}.ps span{width:90px;height:90px;background:#111;color:#fff;display:grid;place-items:center}.ps span svg{width:32px;height:32px}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:26px 2px}.cd .m{height:244px}.cd .m img{width:82%;height:82%}.cd div+div{padding:12px 20px 0}.cd:nth-child(2n) div+div{padding-left:14px}.cd .p{margin-top:2px}.cd p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{position:fixed;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #e9e9e6;display:flex;justify-content:space-between;padding:0 28px 12px;align-items:center;color:#8b8b88}.nav div:first-child{color:#111}
+.it .m{height:436px}.it .m img{width:430px;height:430px;max-width:none}.ic{position:absolute;top:18px}.nm{padding:20px 20px 0;display:flex;justify-content:space-between;gap:20px}.nm h1,.nm b{font-weight:500;font-size:19px;line-height:1.3;letter-spacing:-.01em}.nm b{white-space:nowrap}.sb{padding:4px 20px 0;color:#6f6f6b}
+.co{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:18px 20px 0}.co span{background:#F4F4F2;height:55px;display:grid;place-items:center;border-bottom:1.500px solid transparent}.co span.on{border-color:#111}.co img{width:100%;height:46px;object-fit:contain;mix-blend-mode:multiply}
+.lb{display:flex;justify-content:space-between;padding:18px 20px 8px;font-size:14px}.lb em{font-style:normal;color:#6f6f6b}.sz{display:grid;grid-template-columns:repeat(6,1fr);margin:0 20px;border:1px solid #d3d3cf}.sz span{height:46px;display:grid;place-items:center;font-size:15px}.sz span+span{border-left:1px solid #d3d3cf}.sz .on{background:#111;color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px 20px 22px}.bar div{height:56px;background:#111;color:#fff;display:grid;place-items:center;font-size:16px;font-weight:500}
+</style></head><body><script src="namuna.js"></script><script>
+start((M,at,V,raw)=>{const pr=p=>`${fmt(p.price)} ${SUM}`;
+ if(ITEM){const p=M[154],c=V.filter(v=>v.type==="color"&&v.image_url),s=V.filter(v=>v.type==="size").map(v=>v.value).sort((a,b)=>a-b),on=c.find(v=>v.value==="Jigarrang")||c[0];
+ return `<div class="it"><div class="m"><img src="${esc(on.image_url)}" alt=""><span class="ic" style="left:18px">${I.back(1.5)}</span><span class="ic" style="right:20px">${I.cart(1.5)}</span></div>
+ <div class="nm"><h1>${p.name}</h1><b>${pr(p)}</b></div><p class="sb">${T(`${p.days} kunda yetkazamiz, to'lov naqd`,`Доставка ${p.days} дней, оплата наличными`)}</p>
+ <div class="co">${c.slice(0,6).map(v=>`<span class="${v===on?"on":""}"><img src="${esc(th(v.image_url,300))}" alt=""></span>`).join("")}</div>
+ <div class="lb"><span>${T("O'lcham","Размер")}</span><em>${T("Rangi: jigarrang","Цвет: коричневый")}</em></div><div class="sz">${s.map(x=>`<span class="${x==="41"?"on":""}">${esc(x)}</span>`).join("")}</div>
+ <div class="bar"><div>${T("Savatga qo'shish","Добавить в корзину")}</div></div></div>`}
+ const cd=(id,i)=>`<div class="cd"><div class="m"><img src="${at(id,i)}" alt=""></div><div><p>${M[id].name}</p><p class="p">${pr(M[id])}</p></div></div>`;
+ return `<div class="an">${T("Buyurtmangizga qo'shib sovg'a","Подарок к вашему заказу")}</div><div class="hd"><span class="mk">${LOGO()}</span><b>SAVAT.UZ</b><i></i><span class="lg"><em>${RU?"RU":"UZ"}</em>${RU?"UZ":"RU"}</span>${I.find(1.5)}${I.cart(1.5)}</div>
+ <div class="cs">${CATS.map(c=>`<span>${c[1]}</span>`).join("")}</div>
+ <div class="m hero"><div class="dt"><i></i><i></i><i></i><i></i></div><img src="${raw(154,4)}" alt=""><div class="hc"><span>${M[154].name}</span><b>${pr(M[154])}</b></div></div>
+ <div class="ps"><div><h2>${T("Rasm orqali qidirish","Поиск по фото")}</h2><p>${T("Suratini yuklang, o'xshashini topamiz","Загрузите фото, найдём похожее")}</p></div><span>${I.cam(1.4)}</span></div>
+ <div class="gr">${cd(162,2)}${cd(163,4)}${cd(67)}${cd(180)}${cd(169)}${cd(60)}</div>
+ <div class="nav">${["home","grid","box","help","user"].map(n=>`<div>${I[n](1.5)}</div>`).join("")}</div>`},154)</script></body></html>

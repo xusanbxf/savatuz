@@ -22,4 +22,6 @@ async function start(draw,itemId){document.documentElement.lang=RU?"ru":"uz";
  const cargo=(S[0]&&S[0].cargo_avto)||83000,M={};
  for(const p of P)M[p.id]={id:p.id,cat:p.cat,name:esc((RU&&p.name_ru)||p.name_uz),price:p.china+Math.round(p.weight*cargo/1000)*1000,sold:p.china_sold||0,days:p.days,w:p.weight,img:p.image_url,imgs:(p.image_urls&&p.image_urls.length?p.image_urls:[p.image_url])};
  const at=(a,i)=>M[a]?th(M[a].imgs[i||0]||M[a].img,800):"";
- document.body.innerHTML=draw(M,at,Array.isArray(V)?V:[]);document.body.dataset.ready=1}
+ document.body.innerHTML=draw(M,at,Array.isArray(V)?V:[],(a,i)=>M[a].imgs[i||0]);
+ if(!RU){const w=document.createTreeWalker(document.body,4);while(w.nextNode())w.currentNode.data=w.currentNode.data.replace(/([oOgG])'/g,"$1\u2018").replace(/'/g,"\u2019")}
+ await Promise.all([...document.images].map(m=>m.complete?0:new Promise(r=>{m.onload=m.onerror=r})));if(Q.get("y"))scrollTo(0,+Q.get("y"));document.body.dataset.ready=1}
