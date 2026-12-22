@@ -619,6 +619,7 @@
   .b0 img { right: 26px; top: 44px; width: 196px; filter: drop-shadow(0 14px 16px rgba(0,0,0,.4)); }
   .b1 img { right: 34px; bottom: 26px; width: 210px; transform: rotate(-7deg); filter: drop-shadow(0 9px 9px rgba(20,36,29,.24)); }
   .b2 img { right: -8px; bottom: -8px; width: 226px; filter: drop-shadow(0 9px 9px rgba(20,36,29,.24)); }
+  @media (min-width: 561px) { .bento .b0 h2 { max-width: 52%; } }
   @media (hover: hover) { .bento button:hover img { transform: translateY(-5px); } .bento .b1:hover img { transform: translateY(-5px) rotate(-7deg); } }
   .bento .skeleton { height: 316px; border-radius: 20px; }
 
@@ -686,7 +687,7 @@
     .shelf-row { grid-auto-columns: 44%; gap: 8px; } .shelf-row .card-name { font-size: 14px; }
     .gift { margin-top: 26px; min-height: 96px; padding: 8px 14px 8px 10px; gap: 12px; border-radius: 16px; } .gift img { width: 78px; } .gift span { font-size: 13px; } .gift b { font-size: 18px; }
     .cats { margin-top: 28px; gap: 5px; scroll-margin-top: calc(126px + env(safe-area-inset-top, 0px)); } .cat { flex: 1 1 auto; padding: 0 5px; height: 42px; border-radius: 10px; font-size: min(13.5px, 3.45vw); letter-spacing: -.02em; }
-    .caps { gap: 6px; margin-bottom: 16px; } .cap { flex: 1; padding: 0 4px; font-size: min(13.5px, 3.5vw); letter-spacing: -.02em; } .sort-row { gap: 18px; } .sort-chip { font-size: 14px; }
+    .caps { gap: 6px; margin-bottom: 16px; } .cap { flex: 0 1 calc((100% - 12px) / 3); padding: 0 4px; font-size: min(13.5px, 3.5vw); letter-spacing: -.02em; } .sort-row { gap: 18px; } .sort-chip { font-size: 14px; }
     .why { gap: 8px; border-top: none; margin-top: 40px; } .why-card { border-bottom: none; padding: 16px; border-radius: 16px; }
     .swiper-wrap { border-radius: 0; } .pd-now { font-size: 28px; } .pd-price { margin: 12px 0 14px; } .pd-title { font-size: 22px; } .pd-title.long { font-size: 19px; }
     .pd-sticky-order { font-size: 15px; border-radius: 12px; } .pd-sticky-add { border-radius: 12px; } .pd-sticky-price b { font-size: 20px; }
@@ -1948,7 +1949,9 @@ function Bestsellers({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, q
   const sig = products.length + "|" + (products[0] && products[0].id) + "|" + sort + "|" + query + "|" + cap;
   useEffect(() => { if (GRID_MEM.sig !== null && GRID_MEM.sig !== sig) setLimit(PAGE_SIZE); GRID_MEM.sig = sig; }, [sig]);
   useEffect(() => { GRID_MEM.sort = sort; GRID_MEM.limit = limit; GRID_MEM.cap = capRaw; }, [sort, limit, capRaw]);
-  const sorted = sort === "rec" ? products : products.slice().sort((a, b) => {
+  // Tavsiya tartibida birinchi 10 ta: rasmi toza (fondan ajratilgan) mahsulotlar. Qidiruvda tartib o'zgarmaydi
+  const front = query ? [] : products.filter((p) => p.lead).slice(0, 10);
+  const sorted = sort === "rec" ? front.concat(products.filter((p) => front.indexOf(p) < 0)) : products.slice().sort((a, b) => {
     const A = bdf(a), B = bdf(b);
     if (sort === "cheap") return A.price - B.price;
     if (sort === "exp") return B.price - A.price;
