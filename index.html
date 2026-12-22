@@ -84,16 +84,7 @@
   .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 32px; }
 
   /* Kamera ramkasi: burchaklari ko'rinadigan chegara */
-    content: ""; position: absolute; inset: var(--vo, -10px); pointer-events: none;
-    border: var(--vw, 4px) solid var(--vc, var(--brand)); border-radius: var(--vr, 24px);
-    --m: linear-gradient(#000 0 0); --s: var(--vs, 38px);
-    -webkit-mask: var(--m) 0 0 / var(--s) var(--s) no-repeat, var(--m) 100% 0 / var(--s) var(--s) no-repeat, var(--m) 0 100% / var(--s) var(--s) no-repeat, var(--m) 100% 100% / var(--s) var(--s) no-repeat;
-    mask: var(--m) 0 0 / var(--s) var(--s) no-repeat, var(--m) 100% 0 / var(--s) var(--s) no-repeat, var(--m) 0 100% / var(--s) var(--s) no-repeat, var(--m) 100% 100% / var(--s) var(--s) no-repeat;
-  }
   /* Sariq narx yorlig'i */
-    font-weight: 700; letter-spacing: -.02em; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums;
-    font-size: var(--ps, 40px); padding: .24em .42em .24em .92em;
-    clip-path: polygon(.44em 0, 100% 0, 100% 100%, .44em 100%, 0 50%); }
 
   /* ===== Shapka ===== */
   .hdr { position: sticky; top: 0; z-index: 60; background: #fff; border-bottom: 1px solid var(--line); }
