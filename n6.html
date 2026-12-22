@@ -36,7 +36,7 @@ start((M,at,V,raw)=>{const pr=p=>`${fmt(p.price)} <small>${SUM}</small>`,G=T("Bu
  <div class="pi"><b>${pr(p)}</b><h1>${p.name}</h1></div>
  <div class="fx"><div>${I.truck(1.7)}${T(`${p.days} kunda yetkazamiz`,`Доставка ${p.days} дней`)}</div><div>${I.check(2)}${T("To'lov naqd, buyurtmani olganda","Оплата наличными при получении")}</div><div>${ic('<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C9 7.500 7.500 6.300 7.500 5S9.500 3 12 7.500C14.500 3 16.500 3.700 16.500 5S15 7.500 12 7.500z"/>',1.7)}${G}</div></div>
  <div class="h"><h2>${T("O'xshash mahsulotlar","Похожие товары")}</h2></div><div class="sh">${[67,199,125,111].map(i=>sm(i)).join("")}</div><div class="bar"><div>${T("Savatga qo'shish","Добавить в корзину")}</div></div>`}
- if(Q.get("p")==="cat"){const L=Object.values(M).filter(p=>p.cat==="home").sort((a,b)=>b.sold-a.sold);
+ if(Q.get("p")==="cat"){const L=Object.values(M).filter(p=>p.cat==="home").sort((a,b)=>b.sold-a.sold),F=[213,62,208,139];L.sort((a,b)=>(F.indexOf(b.id)>=0)-(F.indexOf(a.id)>=0)||F.indexOf(a.id)-F.indexOf(b.id));
  return `<div class="ti">${I.back(2)}<h1>${CATS[4][1]}</h1>${I.find(1.9)}${I.cam(1.8)}</div><div class="tb">${CATS.map((c,i)=>`<span class="${i===4?"on":""}">${c[1]}</span>`).join("")}</div>
  <div class="fl"><span class="on">${T("Barchasi","Все")}</span>${["50 000","100 000"].map(x=>`<span>${T(x+" gacha","до "+x)}</span>`).join("")}</div><div class="gr">${L.slice(0,10).map(p=>cd(p.id)).join("")}</div>${nav(1)}`}
  return `<div class="top"><div class="hd"><span class="mk">${LOGO().replace(/#fff/g,"#6A3DF0").replace(/#7B4FFF/g,"#fff")}</span><b>SAVAT.UZ</b><i></i><span class="lg"><em>${RU?"RU":"UZ"}</em>${RU?"UZ":"RU"}</span>${I.cart(1.8)}</div>
