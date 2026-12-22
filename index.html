@@ -1855,7 +1855,7 @@ function CardPic({ p, lang, size = 600 }) {
   const c = p.cut, url = p.lead;
   const alt = p.name[lang];
   const back = (u) => (e) => { if (e.currentTarget.src !== u) e.currentTarget.src = u; };
-  if (url && c && c[1] === "w") return <img className="white" style={c[2] ? { clipPath: "inset(0 0 " + c[2] + "% 0)", transform: "translateY(" + c[2] / 2 + "%)" } : null} src={thumbUrl(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)} />;
+  if (url && c && c[1] === "w") return <img className="white" style={{ clipPath: "inset(1.2% 1.2% " + (c[2] || 1.2) + "% 1.2%)", transform: c[2] ? "translateY(" + c[2] / 2 + "%)" : "none" }} src={thumbUrl(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)} />;
   if (url && c) {
     const [, x, y, w, h, part] = c, m = "url(/img/kesma/" + p.id + ".webp)";
     return (
