@@ -600,7 +600,7 @@
     .hdr-row { height: 64px; }
     .mobile-search { display: block; position: sticky; top: 64px; z-index: 59; background: #fff; border-bottom: 1px solid var(--line); padding: 0 32px 12px; }
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .bn { height: 330px; padding: 0 0 26px 36px; } .bn-h, .bn-brand .bn-h { font-size: min(54px, 6.6vw); } .bn-h-prod { font-size: min(50px, 6.2vw); } .bn-h-prod.long { font-size: min(38px, 5vw); } .bn-sub, .bn-brand .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-text { width: calc(57% - 56px); } .bn-buy .ptag { --ps: 38px; } .hero-dots { left: 33px; bottom: 14px; } .hero-skel { height: 330px; } .shelf-row { grid-auto-columns: calc((100% - 3 * 16px) / 4); }
+    .bn { height: 330px; padding: 0 0 26px 36px; } .bn-h, .bn-brand .bn-h { font-size: min(54px, calc(8.8vw - 15px)); } .bn-h-prod { font-size: min(50px, 6.2vw); } .bn-h-prod.long { font-size: min(38px, 5vw); } .bn-sub, .bn-brand .bn-sub { font-size: 15px; margin-bottom: 16px; } .bn-text { width: calc(57% - 56px); } .bn-buy .ptag { --ps: 38px; } .hero-dots { left: 33px; bottom: 14px; } .hero-skel { height: 330px; } .shelf-row { grid-auto-columns: calc((100% - 3 * 16px) / 4); }
     .cats { scroll-margin-top: 130px; } .cat { flex-direction: column; justify-content: center; text-align: center; font-size: 19px; gap: 6px; height: 104px; }
     .pd-grid, .co-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .pd-gallery, .co-side { position: static; }
@@ -626,7 +626,7 @@
     .bn { --notch: 17%; height: 226px; padding: 0 0 22px 18px; }
     .bn-text { width: calc(55% - 12px); }
     .bn-tag { font-size: 13.5px; margin-bottom: 7px; } .bn-tag svg { width: 14px !important; height: 14px !important; }
-    .bn-h, .bn-brand .bn-h { font-size: clamp(22px, 7.4vw, 42px); line-height: .92; margin-bottom: 14px; }
+    .bn-h, .bn-brand .bn-h { font-size: min(42px, calc(8.5vw - 5.5px)); line-height: .92; margin-bottom: 14px; }
     .bn-h-prod { font-size: clamp(28px, 8.6vw, 42px); margin-bottom: 12px; } .bn-h-prod.long { font-size: clamp(22px, 6.5vw, 31px); line-height: .96; }
     .bn-sub { display: none; }
     .bn-buy .ptag { --ps: 31px; }
@@ -701,6 +701,7 @@
     .bn-badge { position: absolute; top: -6px; right: -11px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--tag); color: var(--ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
   }
   @media (max-width: 374px) { .bn-buy .ptag { --ps: 26px; } .lang button { min-width: 28px; padding: 0 4px; } .brand-name { font-size: 21px; } .cat { font-size: 14px; } .card-price { font-size: 24px; } .pd-sticky-price b { font-size: 22px; } .pd-sticky-order { padding: 0 11px; font-size: 14px; } .ps-t { font-size: 26px; } }
+  @media (max-width: 345px) { .cat { font-size: 12.5px; } .brand-name { font-size: 19px; } .bn-btn { padding: 0 11px; font-size: 13.5px; } }
   .pd-title, .pd-sub, .ci-name, .mo-item span:first-child, .plf-sent-d { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
