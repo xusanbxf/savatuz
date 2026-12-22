@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>royxat</title>
+<style>body{margin:0;font:11px/1.2 sans-serif;display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:4px}div{overflow:hidden}img{width:100%;aspect-ratio:1;object-fit:cover;display:block}</style><body><script>
+const q=new URLSearchParams(location.search),K="sb_publishable_ckKVB9tWH-dXgHh_dtgapQ_Htl3IACg";
+fetch("/api/sb/rest/v1/products?select=id,cat,name_uz,image_url,image_urls&order=id&or=(hidden.is.null,hidden.is.false)",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.json()).then(a=>{
+const th=u=>/alicdn/.test(u)&&!/_\d+x\d+[^/]*$/.test(u)?u+"_200x200q75.jpg_.webp":u;
+const L=q.get("ids")?a.filter(p=>q.get("ids").split(",").includes(""+p.id)).flatMap(p=>(p.image_urls||[p.image_url]).map((u,i)=>[p.id+"#"+i,p.name_uz,u])):a.map(p=>[p.id+" "+p.cat,p.name_uz,p.image_url]);
+const s=+(q.get("s")||0);for(const [i,n,u] of L.slice(s,s+(+(q.get("n")||72)))){const d=document.createElement("div"),m=new Image;m.src=th(u);d.append(m,i+" "+n.slice(0,28));document.body.append(d)}
+document.title=L.length})</script>
