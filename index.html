@@ -3860,6 +3860,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const [selVars, setSelVars] = useState({});
   const [varImg, setVarImg] = useState(null);   // tanlanayotgan variantning o'z rasmi
   const [nudge, setNudge] = useState(false);
+  const [varTry, setVarTry] = useState(0);
   const pickRef = useRef(null);
 
   useEffect(() => {
@@ -3877,7 +3878,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
         if (c) setSelVars(prev => prev.color ? prev : Object.assign({}, prev, { color: c }));
       }
     }).catch(() => {});
-  }, [p && p.id]);
+  }, [p && p.id, varTry]);
 
   const types = [...new Set(variants.map(v => v.type))];
   const allSelected = types.length === 0 || types.every(tp => selVars[tp]);
@@ -3895,9 +3896,12 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const showLook = pdImgs.length > 1 && !types.includes("color") && !variants.some(v => v.image_url) && !(p._hasVariants && !variants.length);
   const pickedVar = selVars.color || selVars.model;
   const variantImg = pickedVar && pickedVar.image_url ? pickedVar.image_url : null;
-  const canOrder = allSelected;
+  // Variantlar bazadan hali kelmagan bo'lsa ham buyurtma o'tmaydi: aks holda sekin internetda rangi/o'lchamsiz buyurtma tushardi
+  const varWait = !!p._hasVariants && !variants.length;
+  const canOrder = allSelected && !varWait;
   // Tanlanmagan bo'lsa tugma jim turmaydi: tanlagichga olib boradi va ko'rsatadi
   const askPick = () => {
+    if (varWait) setVarTry((n) => n + 1);   // yuklanmay qolgan bo'lsa, qayta so'raladi
     setNudge(true);
     if (pickRef.current) pickRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(() => setNudge(false), 1600);
