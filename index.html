@@ -698,7 +698,8 @@
 
   /* ===== Binafsha: savat rangi ===== */
   .brand-mark { background: linear-gradient(140deg, #7B4FFF, #a855f7); } .brand-name .uz { color: var(--brand); }
-  .search input { background: #F1EDFF; } .search > svg, .search-cam { color: var(--brand); }
+  .search input { background: #F1EDFF; } .search > svg { color: var(--brand); }
+  .search-cam, .search-cam:hover { background: none; color: var(--brand); }
   .search input::placeholder { color: #6B6480; }
 
   /* Bo'limlar qatori */
@@ -717,11 +718,10 @@
   .b-hero { position: absolute; right: 7%; top: 0; bottom: 0; width: 210px; transition: transform .35s cubic-bezier(.22,1,.36,1); }
   .b-hero .cut-box { inset: 0; filter: drop-shadow(0 18px 18px rgba(28,8,96,.45)); transform: none !important; } .b-hero .cut { width: 178px !important; } .bento .b-hero .cut img { position: absolute; max-width: none; object-fit: contain; filter: none; transform: none !important; right: auto; }
   @media (hover: hover) { .bento button:hover .b-hero { transform: translateY(-5px); } }
-  .b1 { background: #FFE3EA !important; } .b2 { background: #DFF3E8 !important; }
 
   /* Rasm bilan qidirish */
   .ps-wrap { margin-top: 12px; }
-  .photo-search { display: flex; width: 100%; align-items: center; gap: 24px; text-align: left; border: none; border-radius: 20px; background: var(--ink); color: #fff; padding: 18px 26px 18px 22px; }
+  .photo-search { display: flex; width: 100%; align-items: center; gap: 24px; text-align: left; border: none; border-radius: 20px; background: #2B1467; color: #fff; padding: 18px 26px 18px 22px; }
   .ps-wrap.slim .photo-search { display: none; }
   .ps-shot { position: relative; width: 104px; height: 104px; flex: none; display: grid; place-items: center; }
   .ps-shot img { width: 74px; height: 74px; object-fit: contain; }
@@ -754,12 +754,12 @@
     .bento { grid-template: 196px 128px / 1fr 1fr; padding-top: 14px; } .bento .b0, .bento .skeleton:first-child { grid-row: auto; grid-column: span 2; }
     .bento .b0 { padding: 20px 18px; } .bento .b0 h2 { font-size: 27px; max-width: 54%; } .bento .b0 p { font-size: 15px; margin-top: 8px; }
     .b-hero { width: 136px; right: 18px; } .b-hero .cut { width: 118px !important; }
-    .b1 img { width: 96px; right: 10px; top: auto; bottom: 8px; } .b2 img { width: 104px; right: -10px; top: auto; bottom: -10px; }
+    .b1 img { width: 88px; right: 6px; top: auto; bottom: 6px; } .b2 img { width: 92px; right: -10px; top: auto; bottom: -14px; }
     .ps-wrap { margin-top: 8px; } .photo-search { display: grid; grid-template-columns: 76px 1fr; gap: 14px 16px; border-radius: 16px; padding: 16px; } .ps-shot { width: 76px; height: 76px; } .ps-shot img { width: 54px; height: 54px; }
     .ps-t { font-size: 20px; } .ps-s { font-size: 14px; } .ps-go { grid-column: span 2; justify-content: center; height: 48px; border-radius: 12px; }
     .low { margin: 8px -16px 0; border-radius: 0; padding: 14px 0 16px; } .low-h { padding: 0 16px 8px; } .low-h h2 { font-size: 21px; } .low-row { grid-auto-columns: 40%; gap: 8px; padding: 0 16px; scroll-padding: 0 16px; }
     .gift { margin-top: 8px; min-height: 88px; border-radius: 0; margin-left: -16px; margin-right: -16px; width: calc(100% + 32px); padding: 8px 16px; } .gift img { width: 66px; }
-    .cats { margin-top: 24px; } .grid { gap: 20px 8px; } .grid .card-media { border-radius: 14px; }
+    .cap { font-size: min(12.5px, 3.2vw); } .cats { margin-top: 24px; } .grid { gap: 20px 8px; } .grid .card-media { border-radius: 14px; }
   }
   @media (max-width: 374px) { .bento .b0 h2 { font-size: 23px; } .crow span { width: 54px; height: 54px; } .low-h h2 { font-size: 19px; } }
 </style>
