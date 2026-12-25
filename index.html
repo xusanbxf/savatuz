@@ -764,6 +764,33 @@
     .cap { font-size: min(12.5px, 3.15vw); padding: 0 2px; letter-spacing: -.035em; } .cats { margin-top: 24px; } .grid { gap: 20px 8px; } .grid .card-media { border-radius: 14px; }
   }
   @media (max-width: 374px) { .bento .b0 h2 { font-size: 23px; } .crow span { width: 54px; height: 54px; } .low-h h2 { font-size: 19px; } }
+
+  /* Ixcham o'lchamlar: tepadagi bloklar kichik, mahsulotlar tezroq ko'rinadi */
+  .ps-m { display: none; }
+  .crow button { height: 64px; border-radius: 14px; } .crow span { width: 50px; height: 50px; } .crow img { width: 48px; height: 48px; } .crow i { width: 32px; height: 32px; gap: 4px; } .crow u { border-radius: 5px; } .crow b { font-size: 15px; }
+  .bento button, .bento .skeleton { height: 204px; border-radius: 16px; } .bento button { padding: 20px 22px; }
+  .bento h2 { font-size: 20px; } .bento p { font-size: 14px; } .bento .b0 h2 { font-size: 28px; } .bento .b0 p { font-size: 15.5px; margin-top: 6px; }
+  .b-hero .cut { width: 116px !important; } .b1 img { width: 132px; right: 22px; bottom: 16px; } .b2 img { width: 150px; right: -4px; bottom: -14px; }
+  .photo-search { gap: 16px; padding: 12px 14px; border-radius: 16px; } .ps-shot { width: 52px; height: 52px; } .ps-shot img { width: 38px; height: 38px; }
+  .ps-shot i { background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px; }
+  .ps-t { font-size: 18px; } .ps-s { font-size: 14px; margin-top: 2px; } .ps-go { height: 44px; padding: 0 18px; border-radius: 12px; font-size: 15px; }
+  .low { padding: 14px 0 16px; border-radius: 16px; } .low-h { padding-bottom: 8px; } .low-h h2 { font-size: 21px; } .low-row { grid-auto-columns: calc((100% - 44px - 6 * 10px) / 6.5); }
+  .gift { min-height: 76px; padding-top: 8px; padding-bottom: 8px; border-radius: 16px; } .gift img { width: 60px; } .gift span { font-size: 14px; } .gift b { font-size: 20px; }
+  .cats { margin-top: 32px; }
+  @media (max-width: 980px) { .bento button, .bento .skeleton { height: 164px; } .bento button { padding: 16px 18px; } .bento h2 { font-size: 17px; } .bento .b0 h2 { font-size: 23px; } .b-hero { width: 130px; right: 2%; } .b-hero .cut { width: 92px !important; } .b1 img { width: 94px; right: 16px; bottom: 12px; } .b2 img { width: 116px; } .low-row { grid-auto-columns: 21%; } }
+  @media (max-width: 560px) {
+    .ps-l { display: none; } .ps-m { display: inline; }
+    .crow button, .crow button:hover { height: auto; gap: 5px; } .crow span { width: 56px; height: 56px; } .crow img { width: 43px; height: 41px; } .crow i { width: 25px; height: 25px; }
+    .bento { grid-template: 126px 86px / 1fr 1fr; padding-top: 12px; } .bento button, .bento .skeleton { height: auto; border-radius: 14px; } .bento button { padding: 11px 13px; } .bento .b0 { padding: 16px; }
+    .bento h2 { font-size: 14.5px; } .bento .b0 h2 { font-size: 22px; } .bento p { font-size: 12.5px; margin-top: 2px; } .bento .b0 p { font-size: 14px; margin-top: 5px; }
+    .b-hero { width: 96px; right: 22px; } .b-hero .cut { width: 75px !important; } .b1 img { width: 50px; right: 9px; bottom: 6px; } .b2 img { width: 62px; right: -7px; bottom: -8px; }
+    .photo-search { display: flex; gap: 12px; padding: 9px 10px; border-radius: 14px; } .ps-shot { width: 44px; height: 44px; } .ps-shot img { width: 32px; height: 32px; } .ps-shot i { background-size: 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px; }
+    .ps-t { font-size: 15.5px; } .ps-s { font-size: 13px; margin-top: 1px; } .ps-go { width: 44px; height: 44px; padding: 0; font-size: 0; gap: 0; border-radius: 12px; }
+    .low { border-radius: 0; padding: 8px 0 14px; } .low-h { padding-bottom: 3px; } .low-h h2 { font-size: 18.5px; } .low-row { grid-auto-columns: 35%; } .low-row .card-name { font-size: 13px; } .low-row .buy { height: 36px; font-size: 15px; padding: 0 8px 0 9px; } .low-row .buy.in { padding: 0; } .low-row .buy.in button { width: 36px; height: 36px; }
+    .gift { min-height: 66px; padding: 6px 16px; border-radius: 0; } .gift img { width: 50px; } .gift span { font-size: 12.5px; } .gift b { font-size: 16.5px; }
+    .cats { margin-top: 20px; }
+  }
+  @media (max-width: 374px) { .bento .b0 h2 { font-size: 20px; } .crow span { width: 50px; height: 50px; } .bento h2 { font-size: 13.5px; } .b1 img { width: 44px; } .b2 img { width: 54px; } }
 </style>
 </head>
 <body>
@@ -1749,7 +1776,7 @@ function PhotoSearch({ products, onSelect, lang }) {
     <>
       <button className="photo-search" onClick={() => fileRef.current && fileRef.current.click()}>
         <span className="ps-shot"><img src="/img/kesma/b-foto.webp" alt="" /><i /></span>
-        <span className="ps-txt"><span className="ps-t">{L.t}</span><span className="ps-s">{L.s}</span></span>
+        <span className="ps-txt"><span className="ps-t">{L.t}</span><span className="ps-s"><span className="ps-l">{L.s}</span><span className="ps-m">{lang === "ru" ? "Загрузите фото, найдём похожие" : "Surat yuklang, o'xshashini topamiz"}</span></span></span>
         <span className="ps-go"><I.camera />{L.go}</span>
       </button>
       <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={onPhoto} />
