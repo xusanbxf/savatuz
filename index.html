@@ -1161,7 +1161,7 @@ window.thumbUrl = function (u, size) {
       pc_service: "Savat xizmati", pc_total: "Bizda jami",
       pc_market: "O'zbek bozorida", pc_save: "Tejaysiz",
       detail_order: "Buyurtma berish", detail_add: "Savatga qo'shish",
-      var_look: "Rangi / ko'rinishi", var_color: "Rangi", var_size: "O'lchami", var_model: "Modeli",
+      var_look: "Rasmlar (belgilash shart emas)", var_color: "Rangi", var_size: "O'lchami", var_model: "Modeli",
       var_pick_look: "Avval rangini (ko'rinishini) tanlang", var_pick: "Avval variantni tanlang",
       var_chosen: "Tanlandi",
       back: "Orqaga", weight: "Og'irligi", delivery_days: "kunda yetkazamiz",
@@ -1290,7 +1290,7 @@ window.thumbUrl = function (u, size) {
       pc_service: "Сервис Savat", pc_total: "У нас итого",
       pc_market: "На рынке Узбекистана", pc_save: "Вы экономите",
       detail_order: "Оформить заказ", detail_add: "Добавить в корзину",
-      var_look: "Цвет / вид", var_color: "Цвет", var_size: "Размер", var_model: "Модель",
+      var_look: "Фото (отмечать не обязательно)", var_color: "Цвет", var_size: "Размер", var_model: "Модель",
       var_pick_look: "Сначала выберите цвет (вид)", var_pick: "Сначала выберите вариант",
       var_chosen: "Выбрано",
       back: "Назад", weight: "Вес", delivery_days: "дней доставка",
@@ -3512,8 +3512,279 @@ function ImageSwiper({ p, lang, onThumbChange, onImgSelect, selectedImg, imgRequ
   );
 }
 
+/* ---- VARIANT-QATORLARI boshi ----
+   Bazada variant bitta matn ("Qora, 660 ml + cho'tka"). Bu yerda u alohida qatorlarga bo'linadi:
+   rang, hajm, to'plam. Bazadagi ma'lumot o'zgarmaydi, buyurtmaga asl variant matni yoziladi. */
+var VS_LABELS = {
+  color: ["Rangi", "Цвет"], type: ["Turi", "Тип"], size: ["O'lchami", "Размер"], volume: ["Hajmi", "Объём"],
+  width: ["Eni", "Ширина"], rows: ["Qatorlar soni", "Количество ярусов"], extra: ["To'plam", "Комплект"],
+  design: ["Naqshi", "Рисунок"], who: ["Kim uchun", "Для кого"], mark: ["Yozuvi", "Надпись"],
+  strap: ["Tasmasi", "Ремешок"], version: ["Izolyatsiyasi", "Изоляция"]
+};
+var VS_COLOR = /qora|(^|[^a-z'])oq|yashil|kulrang|ko'k|havorang|qizil|sariq|pushti|jigarrang|bej|moviy|binafsha|xaki|kumush|oltin|apelsin|sutrang|sutli|shaffof|shampan|krem/i;
+var VS_MEASURES = [
+  ["rows", /(\d+)\s*qatorli/i],
+  ["volume", /(\d+(?:[.,]\d+)?)\s*(ml|litr|l)(?![a-z'])/i],
+  ["size", /(\d+(?:[.,]\d+)?)\s*(sm|cm)(?![a-z'])/i]
+];
+function vsCap(x) { x = String(x || "").trim(); return x.charAt(0).toUpperCase() + x.slice(1); }
+
+/* Umumiy qoida: "rang, o'lchov + qo'shimcha". Aniq tushunilmasa null (tugmalar avvalgidek qoladi). */
+function vsParse(value) {
+  var s = String(value || "").trim(), extra = "", got = {}, keys = [];
+  if (/\d\s*[x×*]\s*\d/i.test(s)) return null;                       // "40*60 sm" bo'linmaydi
+  var plus = s.split("+");
+  if (plus.length > 2) return null;
+  if (plus.length === 2) { s = plus[0].trim(); extra = plus[1].trim(); }
+  for (var i = 0; i < VS_MEASURES.length; i++) {
+    var key = VS_MEASURES[i][0], re = VS_MEASURES[i][1], m = s.match(re);
+    if (extra && re.test(extra)) return null;                        // "30 sm + 50 sm"
+    if (!m) continue;
+    s = s.replace(re, " ");
+    if (re.test(s)) return null;
+    got[key] = key === "rows" ? m[1] + " qator" : m[1] + " " + (key === "volume" ? (m[2].toLowerCase() === "ml" ? "ml" : "l") : "sm");
+    keys.push(key);
+  }
+  if (!keys.length) return null;
+  return { name: vsCap(s.replace(/[,;]+/g, " ").replace(/\s+/g, " ")), got: got, keys: keys.join(), extra: extra };
+}
+function vsGeneric(list, hasSize) {
+  var ps = list.map(function (v) { return vsParse(v.value); });
+  if (ps.some(function (x) { return !x; })) return null;
+  if (ps.some(function (x) { return x.keys !== ps[0].keys || !x.name !== !ps[0].name; })) return null;
+  var axes = [], cols = [];
+  if (ps[0].name) {
+    axes.push(ps.every(function (x) { return VS_COLOR.test(x.name); }) ? "color" : "type");
+    cols.push(ps.map(function (x) { return x.name; }));
+  }
+  ps[0].keys.split(",").forEach(function (k) {
+    axes.push(k === "size" && hasSize ? "width" : k);
+    cols.push(ps.map(function (x) { return x.got[k]; }));
+  });
+  if (ps.some(function (x) { return x.extra; })) {
+    axes.push("extra");
+    cols.push(ps.map(function (x) { return x.extra ? vsCap(x.extra) : "Qo'shimchasiz"; }));
+  }
+  return { axes: axes, parts: ps.map(function (_, i) { return cols.map(function (c) { return c[i]; }); }) };
+}
+
+/* Umumiy qoidaga tushmaydigan tovarlar: id -> [qator nomlari, matnni bo'lish qoidasi] */
+function vsAt(re, fallback) {
+  return function (v) { var m = v.match(re); return m ? [vsCap(m[1]), vsCap(m[2])] : fallback ? fallback(v) : null; };
+}
+var VS_RULES = {
+  61: [["color", "extra"], function (v) {
+    if (/kumush/i.test(v) && /qora/i.test(v)) return ["Aralash", v];
+    var m = v.match(/^(\S+)\s+(.+)$/); return m ? [m[1], vsCap(m[2])] : null;
+  }],
+  63: [["type", "size"], vsAt(/^([^,]+),\s*(.+)$/, function (v) { return [v, ""]; })],
+  64: [["color", "size"], vsAt(/^([^,]+),\s*(.+)$/)],
+  66: [["color", "extra"], vsAt(/^(Mat qora|Sutli apelsin|Qora|Kumush|Oq|Sariq),?\s+(.+)$/)],
+  91: [["who", "color"], vsAt(/^(Ayollar|Erkaklar)(?: uchun)?\s+(.+)$/)],
+  144: [["design", "color"], vsAt(/^(Chiziqli kashta|Harf kashtasi),?\s+(.+)$/, function (v) { return ["Oddiy", v]; })],
+  157: [["design", "color"], function (v) { var m = v.match(/^([^,]+),\s*(.+)$/); return m ? [vsCap(m[2]), m[1]] : null; }],
+  195: [["color", "volume", "version"], function (v) {
+    var m = v.match(/^(\d)L\s+(\S+)\s+(.+)$/i);
+    return m ? [vsCap(m[2]), m[1] + " l", /qalinlashgan/i.test(m[3]) ? "Qalinlashtirilgan" : "Oddiy"] : null;
+  }],
+  198: [["color", "extra"], function (v) {
+    var c = /pushti/i.test(v) ? "Pushti" : /qor-oq/i.test(v) ? "Oq" : /qizil/i.test(v) ? "Qizil" : /archa/i.test(v) ? "Yashil" : "";
+    return c ? [c, /tozal/i.test(v) ? "Tozalash cho'tkasi bilan" : "Faqat termos"] : null;
+  }],
+  199: [["color", "size"], function (v) {
+    var big = / 2$/.test(v); return [v.replace(/ 2$/, ""), big ? "42×30×15 sm" : "37×25×12 sm"];
+  }],
+  201: [["color", "strap"], function (v) {
+    var strap = /velcro/i.test(v) ? "Velcro" : /neylon/i.test(v) ? "Neylon" : /to'lqinli/i.test(v) ? "To'lqinli silikon"
+      : /silikon/i.test(v) ? "Silikon" : "Standart";
+    return [/yashil/i.test(v) ? "Yashil" : "Qora", strap];
+  }],
+  218: [["color", "mark"], vsAt(/^([^,]+),\s*(kichik yozuvli)$/i, function (v) { return [v, "Oddiy"]; })],
+  219: [["color", "mark"], vsAt(/^([^,]+),\s*(.+)$/, function (v) { return [v, "Oddiy"]; })]
+};
+/* Taobao'da yo'q rang + o'lcham juftliklari (bazadagi "avail" eski nomlar bilan qolgan tovarlar) */
+var VS_AVAIL = {
+  154: { "Qizil": ["36", "38", "40"], "To'q jigarrang": ["41", "43", "45"] },
+  171: { "Qora, 3,2 sm": ["110cm", "125cm"], "Ko'k-oq, 3,2 sm": ["110cm", "125cm"] }
+};
+function vsSizes(p, colorValue) {
+  var fix = VS_AVAIL[p.id] && VS_AVAIL[p.id][colorValue];
+  if (fix) return fix;
+  return p.avail && Array.isArray(p.avail[colorValue]) ? p.avail[colorValue] : null;
+}
+
+/* Natija: { axes: [kalit], items: [{ v, parts }] } yoki null */
+function vsSplit(pid, list, hasSize) {
+  if (list.length < 2) return null;
+  var rule = VS_RULES[pid], axes, parts;
+  if (rule) {
+    axes = rule[0]; parts = list.map(function (v) { return rule[1](String(v.value).trim()); });
+    if (parts.some(function (x) { return !x; })) rule = null;
+  }
+  if (!rule) {
+    var g = vsGeneric(list, hasSize);
+    if (!g) return null;
+    axes = g.axes; parts = g.parts;
+  }
+  var keep = axes.map(function (_, i) { return parts.some(function (x) { return x[i] !== parts[0][i]; }); });
+  axes = axes.filter(function (_, i) { return keep[i]; });
+  parts = parts.map(function (x) { return x.filter(function (_, i) { return keep[i]; }); });
+  if (!axes.length || (!rule && axes.length < 2)) return null;
+  var seen = {};
+  for (var j = 0; j < parts.length; j++) { var k = parts[j].join("|"); if (seen[k]) return null; seen[k] = 1; }
+  return { axes: axes, items: list.map(function (v, i) { return { v: v, parts: parts[i] }; }) };
+}
+/* Shu qatorgacha tanlanganlarga mos keladigan variantlar */
+function vsMatching(sp, picks, upto) {
+  return sp.items.filter(function (it) {
+    for (var i = 0; i < upto; i++) if (picks[i] !== undefined && it.parts[i] !== picks[i]) return false;
+    return true;
+  });
+}
+function vsValues(items, i) {
+  var out = [];
+  items.forEach(function (it) { if (out.indexOf(it.parts[i]) < 0) out.push(it.parts[i]); });
+  return out;
+}
+/* i-qatorda val bosildi: keyingi qatorlarda mos kelgani qoladi, bitta imkoniyat bo'lsa o'zi tanlanadi */
+function vsPick(sp, picks, i, val) {
+  var next = picks.slice(0, i), j, vals;
+  next[i] = val;
+  for (j = 0; j < sp.axes.length; j++) {
+    if (next[j] !== undefined) continue;
+    vals = vsValues(vsMatching(sp, next, sp.axes.length), j);
+    if (vals.length === 1) next[j] = vals[0];
+    else if (j > i && vals.indexOf(picks[j]) >= 0) next[j] = picks[j];
+  }
+  var done = true;
+  for (j = 0; j < sp.axes.length; j++) if (next[j] === undefined) done = false;
+  var match = vsMatching(sp, next, sp.axes.length);
+  return { picks: next, variant: done && match[0] ? match[0].v : null, preview: match[0] ? match[0].v : null };
+}
+/* ---- VARIANT-QATORLARI oxiri ---- */
+
 /* ---- Variant Picker ---- */
-function VariantPicker({ variants, selected, onSelect, productImages, avail, t }) {
+function VariantGroup({ pid, type, items, sel, onSelect, avail, selColor, hasSize, label, lang }) {
+  const sp = type === "size" ? null : vsSplit(pid, items, hasSize);
+  const [part, setPart] = useState([]);
+  const thumb = (url) => (
+    <img src={thumbUrl(url, 160)} alt="" loading="lazy" onError={(e) => { if (e.currentTarget.src !== url) e.currentTarget.src = url; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+  );
+  const head = (name, value) => (
+    <div className="var-label">
+      {name}
+      {value && <span style={{ fontWeight: 800, color: "var(--ink)", textTransform: "none", letterSpacing: 0 }}> — {value}</span>}
+    </div>
+  );
+  const swatch = (key, isOn, url, title, onClick, hex) => (
+    <button
+      key={key}
+      onClick={onClick}
+      style={{
+        position: "relative", padding: 0, border: "2px solid " + (isOn ? "var(--brand)" : "var(--line-2)"),
+        borderRadius: 12, overflow: "hidden", cursor: "pointer", background: "var(--surface-2)",
+        transition: ".15s", flexShrink: 0, width: url ? 66 : 48, height: url ? 66 : 48,
+      }}
+      title={title}
+      aria-label={title}
+    >
+      {url ? thumb(url) : (
+        <div style={{ width: "100%", height: "100%", background: hex || "#ccc", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {isOn && <span style={{ color: "#fff", fontSize: 16, fontWeight: 800, textShadow: "0 1px 3px rgba(0,0,0,.4)" }}>✓</span>}
+        </div>
+      )}
+      {isOn && url && <span className="pick-ok">✓</span>}
+    </button>
+  );
+  const row = { display: "flex", flexWrap: "wrap", gap: 8 };
+
+  if (sp) {
+    const chosen = sel ? sp.items.filter((it) => it.v.id === sel.id)[0] : null;
+    // Bitta imkoniyatli birinchi qatorlar oldindan tanlangan turadi
+    let picks = chosen ? chosen.parts : part;
+    if (!picks.length) {
+      const first = vsValues(sp.items, 0);
+      if (first.length === 1) picks = vsPick(sp, [], 0, first[0]).picks;
+    }
+    return sp.axes.map((axis, i) => {
+      // Imkoni bor qiymatlar faqat yuqoridagi qatorlarga qarab aniqlanadi (rangni har doim almashtirsa bo'ladi)
+      const above = vsMatching(sp, picks, i);
+      const open = vsValues(above, i);
+      const all = vsValues(sp.items, i);
+      // O'lchov qiymatlari o'sish tartibida
+      if (all.every((x) => /^\d/.test(x))) all.sort((x, y) => parseFloat(x.replace(",", ".")) - parseFloat(y.replace(",", ".")));
+      if (open.length === 1 && open[0] === "") return null;
+      const shots = all.map((val) => {
+        const it = above.filter((x) => x.parts[i] === val)[0] || sp.items.filter((x) => x.parts[i] === val)[0];
+        return it.v.image_url || null;
+      });
+      const pictures = (axis === "color" || axis === "design") && shots.every(Boolean) && new Set(shots).size === shots.length;
+      const click = (val) => { const r = vsPick(sp, picks, i, val); setPart(r.picks); onSelect(type, r.variant, r.preview); };
+      return (
+        <div key={axis} style={{ marginBottom: 16 }}>
+          {head((VS_LABELS[axis] || [axis, axis])[lang === "ru" ? 1 : 0], picks[i])}
+          <div style={row}>
+            {all.map((val, n) => {
+              if (val === "") return null;
+              const off = open.indexOf(val) < 0;
+              const isOn = picks[i] === val;
+              if (pictures) return off ? null : swatch(val, isOn, shots[n], val, () => click(val));
+              return (
+                <button
+                  key={val}
+                  className={"var-chip" + (isOn ? " on" : "")}
+                  disabled={off}
+                  style={off ? { opacity: .35, textDecoration: "line-through", cursor: "not-allowed" } : undefined}
+                  onClick={() => { if (!off) click(val); }}
+                >
+                  {val}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    });
+  }
+
+  // Model tugmalarida har birining o'z rasmi bo'lsa, rasmi ham ko'rinadi
+  const own = type === "model" && items.length > 1 && items.every((v) => v.image_url) && new Set(items.map((v) => v.image_url)).size === items.length;
+  return (
+    <div style={{ marginBottom: 16 }}>
+      {head(label, sel && sel.value)}
+      {type === "color" ? (
+        /* Rang: kichik rasm kartochkalar (Taobao uslubi) */
+        <div style={row}>
+          {items.map((v) => swatch(v.id, sel && sel.id === v.id, v.image_url || null, v.value, () => onSelect(type, v, v), v.color_hex))}
+        </div>
+      ) : (
+        /* Razmer / Model: chip tugmalar */
+        <div style={row}>
+          {items.map(v => {
+            const isOn = sel && sel.id === v.id;
+            // Taobao'da bu rangda shu o'lcham yo'q bo'lsa — tanlab bo'lmaydi
+            const okList = type === "size" && selColor ? avail(selColor.value) : null;
+            const off = okList ? okList.indexOf(v.value) < 0 : false;
+            return (
+              <button
+                key={v.id}
+                className={"var-chip" + (isOn ? " on" : "")}
+                disabled={off}
+                style={off ? { opacity: .35, textDecoration: "line-through", cursor: "not-allowed" } : own ? { display: "flex", alignItems: "center", gap: 8, paddingLeft: 6 } : undefined}
+                onClick={() => { if (!off) onSelect(type, v, v); }}
+              >
+                {own && <span style={{ width: 36, height: 36, borderRadius: 8, overflow: "hidden", flexShrink: 0 }}>{thumb(v.image_url)}</span>}
+                {v.value}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VariantPicker({ pid, variants, selected, onSelect, avail, t, lang }) {
   if (!variants || variants.length === 0) return null;
 
   const groups = {};
@@ -3526,75 +3797,10 @@ function VariantPicker({ variants, selected, onSelect, productImages, avail, t }
 
   return (
     <div style={{ margin: "16px 0" }}>
-      {Object.entries(groups).map(([type, items]) => {
-        const sel = selected[type];
-        return (
-          <div key={type} style={{ marginBottom: 16 }}>
-            <div className="var-label">
-              {typeLabels[type] || type}
-              {sel && <span style={{ fontWeight: 800, color: "var(--ink)", textTransform: "none", letterSpacing: 0 }}> — {sel.value}</span>}
-            </div>
-
-            {type === "color" ? (
-              /* Rang: kichik rasm kartochkalar (Taobao uslubi) */
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {items.map((v, i) => {
-                  const isOn = sel && sel.id === v.id;
-                  /* Rang uchun: agar image_url bo'lsa — rasm, bo'lmasa color_hex doira */
-                  const imgSrc = v.image_url || null;
-                  return (
-                    <button
-                      key={v.id}
-                      onClick={() => onSelect(type, v)}
-                      style={{
-                        position: "relative", padding: 0, border: "2px solid " + (isOn ? "var(--brand)" : "var(--line-2)"),
-                        borderRadius: 12, overflow: "hidden", cursor: "pointer", background: "var(--surface-2)",
-                        transition: ".15s", flexShrink: 0,
-                        width: imgSrc ? 66 : 48, height: imgSrc ? 66 : 48,
-                      }}
-                      title={v.value}
-                    >
-                      {imgSrc ? (
-                        <img src={thumbUrl(imgSrc, 160)} alt={v.value} loading="lazy" onError={(e) => { if (e.currentTarget.src !== imgSrc) e.currentTarget.src = imgSrc; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                      ) : (
-                        <div style={{ width: "100%", height: "100%", background: v.color_hex || "#ccc",
-                          display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          {isOn && <span style={{ color: "#fff", fontSize: 16, fontWeight: 800, textShadow: "0 1px 3px rgba(0,0,0,.4)" }}>✓</span>}
-                        </div>
-                      )}
-                      {isOn && imgSrc && (
-                        <span className="pick-ok">✓</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              /* Razmer / Model: chip tugmalar */
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {items.map(v => {
-                  const isOn = sel && sel.id === v.id;
-                  // Taobao'da bu rangda shu o'lcham yo'q bo'lsa — tanlab bo'lmaydi
-                  const colSel = selected.color;
-                  const okList = type === "size" && colSel && avail && Array.isArray(avail[colSel.value]) ? avail[colSel.value] : null;
-                  const off = okList ? okList.indexOf(v.value) < 0 : false;
-                  return (
-                    <button
-                      key={v.id}
-                      className={"var-chip" + (isOn ? " on" : "")}
-                      disabled={off}
-                      style={off ? { opacity: .35, textDecoration: "line-through", cursor: "not-allowed" } : undefined}
-                      onClick={() => { if (!off) onSelect(type, v); }}
-                    >
-                      {v.value}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {["color", "model", "size"].concat(Object.keys(groups)).filter((x, i, a) => groups[x] && a.indexOf(x) === i).map((type) => (
+        <VariantGroup key={type} pid={pid} type={type} items={groups[type]} sel={selected[type]} onSelect={onSelect}
+          avail={avail} selColor={selected.color} hasSize={!!groups.size} label={typeLabels[type] || type} lang={lang} />
+      ))}
     </div>
   );
 }
@@ -3609,6 +3815,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const total = useCountUp(b.price, true);
   const [variants, setVariants] = useState([]);
   const [selVars, setSelVars] = useState({});
+  const [varImg, setVarImg] = useState(null);   // tanlanayotgan variantning o'z rasmi
   const [nudge, setNudge] = useState(false);
   const pickRef = useRef(null);
 
@@ -3637,19 +3844,22 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
   const qty = qtyFor(p.id, varLabel);
   const pdImgs = (p.image_urls && p.image_urls.length > 0) ? p.image_urls : (p.image_url ? [p.image_url] : []);
   // Kartadagi rasm galereyada bo'lmasa (rang variantining rasmi), boshiga qo'shiladi
-  const galP = React.useMemo(() => (p.lead && pdImgs.indexOf(p.lead) < 0 ? Object.assign({}, p, { image_urls: [p.lead].concat(pdImgs) }) : p), [p]);
-  const galStart = p._startImg ? 0 : Math.max(0, galP.image_urls.indexOf(p.lead));
-  // Rang tanlansa, rasm alohida so'ralmaydi — rangning o'z rasmi buyurtmaga yoziladi
-  const imgRequired = pdImgs.length > 1 && !types.includes("color");
-  const colorImg = selVars.color && selVars.color.image_url ? selVars.color.image_url : null;
-  const canOrder = allSelected && (!imgRequired || selImg !== null);
+  const galBase = React.useMemo(() => (p.lead && pdImgs.indexOf(p.lead) < 0 ? [p.lead].concat(pdImgs) : pdImgs), [p]);
+  // Variant rasmi galereyada bo'lmasa, boshiga qo'shiladi: tanlangan rang doim ko'rinib turadi
+  const galP = React.useMemo(() => Object.assign({}, p, { image_urls: varImg && galBase.indexOf(varImg) < 0 ? [varImg].concat(galBase) : galBase }), [p, varImg]);
+  const galStart = p._startImg ? 0 : Math.max(0, galBase.indexOf(p.lead));
+  // Variantlarda rasm bo'lsa, rang o'sha yerdan tanlanadi. Aks holda rasm belgilash mumkin, lekin shart emas
+  const showLook = pdImgs.length > 1 && !types.includes("color") && !variants.some(v => v.image_url) && !(p._hasVariants && !variants.length);
+  const pickedVar = selVars.color || selVars.model;
+  const variantImg = pickedVar && pickedVar.image_url ? pickedVar.image_url : null;
+  const canOrder = allSelected;
   // Tanlanmagan bo'lsa tugma jim turmaydi: tanlagichga olib boradi va ko'rsatadi
   const askPick = () => {
     setNudge(true);
     if (pickRef.current) pickRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(() => setNudge(false), 1600);
   };
-  const orderImg = (types.includes("color") && colorImg) || selImg || pdImgs[0] || null;
+  const orderImg = variantImg || selImg || pdImgs[0] || null;
   const doOrder = () => { if (!canOrder) { askPick(); return; } onOrder(p, varLabel, orderImg); };
   const doAdd = (e) => { if (!canOrder) { askPick(); return; } onAdd(p, e, varLabel, orderImg); };
   const under = p.weight < 1;
@@ -3669,7 +3879,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
       <div className="pd-grid">
         {/* gallery */}
         <div className="pd-gallery">
-          <ImageSwiper p={galP} start={galStart} lang={lang} onThumbChange={(i) => setThumb(i)} selectedImg={selImg} onImgSelect={(url, i) => { setSelImg(url); setThumb(i); }} imgRequired={imgRequired} />
+          <ImageSwiper p={galP} start={galStart} lang={lang} onThumbChange={(i) => setThumb(i)} selectedImg={selImg} onImgSelect={(url, i) => { setSelImg(url); setThumb(i); }} />
         </div>
 
         {/* info */}
@@ -3694,23 +3904,27 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
           <div ref={pickRef} className={"pd-pick" + (nudge ? " nudge" : "")}>
             <VariantPicker
               t={t}
+              lang={lang}
+              pid={p.id}
               variants={variants}
               selected={selVars}
-              onSelect={(type, v) => setSelVars(prev => {
-                const next = {...prev, [type]: v};
-                if (type === "color") {
-                  // Rang o'zgarsa: shu rangda yo'q o'lcham bekor qilinadi, galereya rang rasmiga o'tadi
-                  const ok = p.avail && Array.isArray(p.avail[v.value]) ? p.avail[v.value] : null;
-                  if (ok && next.size && ok.indexOf(next.size.value) < 0) delete next.size;
-                  const gi = v.image_url ? galP.image_urls.indexOf(v.image_url) : -1;
-                  if (gi >= 0) { setSelImg(v.image_url); setThumb(gi); }
-                }
-                return next;
-              })}
-              avail={p.avail}
-              productImages={p.image_urls || (p.image_url ? [p.image_url] : [])}
+              avail={(colorValue) => vsSizes(p, colorValue)}
+              onSelect={(type, v, preview) => {
+                setSelVars(prev => {
+                  const next = Object.assign({}, prev);
+                  if (v) next[type] = v; else delete next[type];
+                  if (type === "color") {
+                    // Rang o'zgarsa: shu rangda yo'q o'lcham bekor qilinadi
+                    const ok = v ? vsSizes(p, v.value) : null;
+                    if (ok && next.size && ok.indexOf(next.size.value) < 0) delete next.size;
+                  }
+                  return next;
+                });
+                // Galereya tanlangan rang rasmiga o'tadi
+                if (preview && preview.image_url) { setVarImg(preview.image_url); setSelImg(preview.image_url); }
+              }}
             />
-            {imgRequired && (
+            {showLook && (
               <div style={{ margin: "16px 0" }}>
                 <div className="var-label">
                   {t.var_look}
@@ -3718,7 +3932,7 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
                 </div>
                 <div className="look-pick">
                   {pdImgs.map((url, i) => (
-                    <button key={i} className={"look-opt" + (selImg === url ? " on" : "")} onClick={() => { setSelImg(url); setThumb(i); }} aria-label={"" + (i + 1)}>
+                    <button key={i} className={"look-opt" + (selImg === url ? " on" : "")} onClick={() => { setSelImg(url); setThumb(galP.image_urls.indexOf(url)); }} aria-label={"" + (i + 1)}>
                       <img src={thumbUrl(url, 160)} alt={"" + (i + 1)} loading="lazy" onError={(e) => { if (e.currentTarget.src !== url) e.currentTarget.src = url; }} />
                       {selImg === url && <span className="look-ok">✓</span>}
                     </button>
@@ -3728,9 +3942,6 @@ function ProductDetail({ p, t, lang, qtyFor, onBack, onAdd, onOrder, onInc, onDe
             )}
             {variants.length > 0 && !allSelected && (
               <div className="pick-warn"><Ico.alert style={{width:15,height:15,display:"inline-block",verticalAlign:"-3px",marginRight:5}} />{t.var_pick}</div>
-            )}
-            {imgRequired && selImg === null && (
-              <div className="pick-warn"><Ico.alert style={{width:15,height:15,display:"inline-block",verticalAlign:"-3px",marginRight:5}} />{t.var_pick_look}</div>
             )}
           </div>
           <div className="pd-cta">
