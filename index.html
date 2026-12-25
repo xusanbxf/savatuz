@@ -1701,8 +1701,8 @@ function PhotoSearch({ products, onSelect, lang }) {
   const fmt = window.SAVAT.fmt;
   const bd = window.SAVAT.breakdown;
   const fileRef = React.useRef(null);
-  const [res0, setRes] = React.useState(null), res = res0;
-  const seen = !res0 ? 0 : res0.items ? 2 : 1;
+  const [res, setRes] = React.useState(null);
+  const seen = !res ? 0 : res.items ? 2 : 1;
   React.useEffect(() => { if (seen) setTimeout(() => { const el = document.querySelector(".ps-panel"); if (el) el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * .6 ? "start" : "nearest", behavior: "smooth" }); }, 80); }, [seen]);   // natija ko'rinib tursin
   // null | {loading, preview} | {items, words, preview} | {error, preview}
   const L = lang === "ru"
