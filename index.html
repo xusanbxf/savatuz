@@ -3519,20 +3519,40 @@ var VS_LABELS = {
   color: ["Rangi", "Цвет"], type: ["Turi", "Тип"], size: ["O'lchami", "Размер"], volume: ["Hajmi", "Объём"],
   width: ["Eni", "Ширина"], rows: ["Qatorlar soni", "Количество ярусов"], extra: ["To'plam", "Комплект"],
   design: ["Naqshi", "Рисунок"], who: ["Kim uchun", "Для кого"], mark: ["Yozuvi", "Надпись"],
-  strap: ["Tasmasi", "Ремешок"], version: ["Izolyatsiyasi", "Изоляция"]
+  strap: ["Tasmasi", "Ремешок"], version: ["Izolyatsiyasi", "Изоляция"], count: ["Soni", "Количество"],
+  weight: ["Og'irligi", "Вес"], length: ["Uzunligi", "Длина"], memory: ["Xotirasi", "Память"], battery: ["Sig'imi", "Ёмкость"],
+  power: ["Quvvati", "Мощность"], tiers: ["Qavatlar soni", "Количество полок"], cells: ["Kataklar soni", "Количество ячеек"],
+  spokes: ["Spitsalar soni", "Количество спиц"], type2: ["Xili", "Вид"], type3: ["Varianti", "Вариант"]
 };
-var VS_COLOR = /qora|(^|[^a-z'])oq|yashil|kulrang|ko'k|havorang|qizil|sariq|pushti|jigarrang|bej|moviy|binafsha|xaki|kumush|oltin|apelsin|sutrang|sutli|shaffof|shampan|krem/i;
+var VS_COLOR = /qora|(^|[^a-z'])oq(?![a-z'])|bordo|karamel|qahvarang|o'rik|yashil|kulrang|ko'k|havorang|qizil|sariq|pushti|jigarrang|bej|moviy|binafsha|xaki|kumush|oltin|apelsin|sutrang|sutli|shaffof|shampan|krem/i;
+/* [kalit, namuna, ko'rinadigan matn]. Tartib muhim: "30×40 sm" oddiy "sm" dan oldin turadi. */
+var VS_NUM = "(\\d+(?:[.,]\\d+)?)";
+function vsUnit(key, units, shown) {
+  return [key, new RegExp(VS_NUM + "\\s*(" + units + ")(?![a-z'])", "i"), function (m) { return m[1] + " " + (shown || m[2].toLowerCase()); }];
+}
 var VS_MEASURES = [
-  ["rows", /(\d+)\s*qatorli/i],
-  ["volume", /(\d+(?:[.,]\d+)?)\s*(ml|litr|l)(?![a-z'])/i],
-  ["size", /(\d+(?:[.,]\d+)?)\s*(sm|cm)(?![a-z'])/i]
+  vsUnit("rows", "qatorli", "qator"),
+  vsUnit("tiers", "qavatli", "qavat"),
+  vsUnit("cells", "katakli|katak", "katak"),
+  vsUnit("spokes", "simli", "simli"),
+  ["size", /(\d+(?:[.,]\d+)?(?:\s*[x×*]\s*\d+(?:[.,]\d+)?)+)\s*(sm|cm|mm)(?![a-z'])/i,
+    function (m) { return m[1].replace(/\s*[x×*]\s*/g, "×") + " " + (m[2].toLowerCase() === "mm" ? "mm" : "sm"); }],
+  ["volume", /(\d+(?:[.,]\d+)?)\s*(ml|litr|l)(?![a-z'])/i, function (m) { return m[1] + " " + (m[2].toLowerCase() === "ml" ? "ml" : "l"); }],
+  ["memory", /(\d+)\s*(gb|tb)(?![a-z'])/i, function (m) { return m[1] + " " + m[2].toUpperCase(); }],
+  vsUnit("battery", "mah", "mAh"),
+  vsUnit("power", "vatt|vt|w", "Vt"),
+  vsUnit("weight", "kg|gr|g"),
+  vsUnit("length", "metr|m", "m"),
+  vsUnit("size", "sm|cm", "sm"),
+  vsUnit("count", "donali|dona", "dona")
 ];
 function vsCap(x) { x = String(x || "").trim(); return x.charAt(0).toUpperCase() + x.slice(1); }
+/* Ekranda ko'rsatiladigan nom: tarjimadan qolgan ma'nosiz izoh olib tashlanadi (buyurtmaga asl matn yoziladi) */
+function vsShow(x) { return String(x || "").replace(/,?\s*kattaroq yoki kichikroq/i, ""); }
 
 /* Umumiy qoida: "rang, o'lchov + qo'shimcha". Aniq tushunilmasa null (tugmalar avvalgidek qoladi). */
 function vsParse(value) {
   var s = String(value || "").trim(), extra = "", got = {}, keys = [];
-  if (/\d\s*[x×*]\s*\d/i.test(s)) return null;                       // "40*60 sm" bo'linmaydi
   var plus = s.split("+");
   if (plus.length > 2) return null;
   if (plus.length === 2) { s = plus[0].trim(); extra = plus[1].trim(); }
@@ -3540,13 +3560,15 @@ function vsParse(value) {
     var key = VS_MEASURES[i][0], re = VS_MEASURES[i][1], m = s.match(re);
     if (extra && re.test(extra)) return null;                        // "30 sm + 50 sm"
     if (!m) continue;
+    if (got[key]) return null;                                       // bitta o'lchov ikki marta
     s = s.replace(re, " ");
     if (re.test(s)) return null;
-    got[key] = key === "rows" ? m[1] + " qator" : m[1] + " " + (key === "volume" ? (m[2].toLowerCase() === "ml" ? "ml" : "l") : "sm");
+    got[key] = VS_MEASURES[i][2](m);
     keys.push(key);
   }
-  if (!keys.length) return null;
-  return { name: vsCap(s.replace(/[,;]+/g, " ").replace(/\s+/g, " ")), got: got, keys: keys.join(), extra: extra };
+  // o'lchovsiz qo'shimcha faqat aniq bo'lsa: "Qora + kabel" (ha), "Qora + kulrang" (ikki rang, yo'q)
+  if (!keys.length && extra && (VS_COLOR.test(extra) || /\d/.test(extra))) return null;
+  return { name: vsCap(s.replace(/[,;]+(?!\d)/g, " ").replace(/\s+/g, " ")), got: got, keys: keys.join(), extra: extra };
 }
 function vsGeneric(list, hasSize) {
   var ps = list.map(function (v) { return vsParse(v.value); });
@@ -3557,8 +3579,9 @@ function vsGeneric(list, hasSize) {
     axes.push(ps.every(function (x) { return VS_COLOR.test(x.name); }) ? "color" : "type");
     cols.push(ps.map(function (x) { return x.name; }));
   }
-  ps[0].keys.split(",").forEach(function (k) {
-    axes.push(k === "size" && hasSize ? "width" : k);
+  ps[0].keys.split(",").filter(Boolean).forEach(function (k) {
+    var flat = ps.every(function (x) { return x.got[k].indexOf("×") < 0; });
+    axes.push(k === "size" && hasSize && flat ? "width" : k);
     cols.push(ps.map(function (x) { return x.got[k]; }));
   });
   if (ps.some(function (x) { return x.extra; })) {
@@ -3566,6 +3589,18 @@ function vsGeneric(list, hasSize) {
     cols.push(ps.map(function (x) { return x.extra ? vsCap(x.extra) : "Qo'shimchasiz"; }));
   }
   return { axes: axes, parts: ps.map(function (_, i) { return cols.map(function (c) { return c[i]; }); }) };
+}
+/* Vergulli jadval: "4 ta quti, qopqoqli" — har bir o'rin alohida qator bo'ladi */
+function vsGrid(list) {
+  if (list.length < 4) return null;                  // 2-3 ta tugma o'zi tushunarli, rasmlari bilan qoladi
+  var ps = list.map(function (v) { return String(v.value || "").indexOf("+") < 0 ? String(v.value || "").trim().split(/,\s+/).map(vsCap) : []; });
+  if (ps.some(function (x) { return x.length < 2 || x.length !== ps[0].length || x.indexOf("") >= 0; })) return null;
+  var colored = false, n = 0;
+  var axes = ps[0].map(function (_, i) {
+    if (!colored && ps.every(function (x) { return VS_COLOR.test(x[i]); })) { colored = true; return "color"; }
+    n++; return n === 1 ? "type" : "type" + n;
+  });
+  return { axes: axes, parts: ps };
 }
 
 /* Umumiy qoidaga tushmaydigan tovarlar: id -> [qator nomlari, matnni bo'lish qoidasi] */
@@ -3575,7 +3610,7 @@ function vsAt(re, fallback) {
 var VS_RULES = {
   61: [["color", "extra"], function (v) {
     if (/kumush/i.test(v) && /qora/i.test(v)) return ["Aralash", v];
-    var m = v.match(/^(\S+)\s+(.+)$/); return m ? [m[1], vsCap(m[2])] : null;
+    var m = v.match(/^(\S+)\s+(.+)$/); return m ? [m[1], /^\d/.test(m[2]) ? v : vsCap(m[2])] : null;
   }],
   63: [["type", "size"], vsAt(/^([^,]+),\s*(.+)$/, function (v) { return [v, ""]; })],
   64: [["color", "size"], vsAt(/^([^,]+),\s*(.+)$/)],
@@ -3613,26 +3648,29 @@ function vsSizes(p, colorValue) {
   return p.avail && Array.isArray(p.avail[colorValue]) ? p.avail[colorValue] : null;
 }
 
-/* Natija: { axes: [kalit], items: [{ v, parts }] } yoki null */
-function vsSplit(pid, list, hasSize) {
-  if (list.length < 2) return null;
-  var rule = VS_RULES[pid], axes, parts;
-  if (rule) {
-    axes = rule[0]; parts = list.map(function (v) { return rule[1](String(v.value).trim()); });
-    if (parts.some(function (x) { return !x; })) rule = null;
-  }
-  if (!rule) {
-    var g = vsGeneric(list, hasSize);
-    if (!g) return null;
-    axes = g.axes; parts = g.parts;
-  }
-  var keep = axes.map(function (_, i) { return parts.some(function (x) { return x[i] !== parts[0][i]; }); });
-  axes = axes.filter(function (_, i) { return keep[i]; });
+/* Bir xil qiymatli qatorlar olib tashlanadi; har bir variant o'z kombinatsiyasiga ega bo'lishi shart */
+function vsTable(list, got, strict) {
+  if (!got || got.parts.some(function (x) { return !x; })) return null;
+  var parts = got.parts;
+  var keep = got.axes.map(function (_, i) { return parts.some(function (x) { return x[i] !== parts[0][i]; }); });
+  var axes = got.axes.filter(function (_, i) { return keep[i]; });
   parts = parts.map(function (x) { return x.filter(function (_, i) { return keep[i]; }); });
-  if (!axes.length || (!rule && axes.length < 2)) return null;
+  if (!axes.length) return null;
+  if (strict) {
+    // Kamida ikki qator, va hech bir qatorda har variantga alohida qiymat bo'lmasin (aks holda bo'lishdan foyda yo'q)
+    if (axes.length < 2) return null;
+    if (axes.some(function (_, i) { var u = {}; parts.forEach(function (x) { u[x[i]] = 1; }); return Object.keys(u).length >= list.length; })) return null;
+  }
   var seen = {};
   for (var j = 0; j < parts.length; j++) { var k = parts[j].join("|"); if (seen[k]) return null; seen[k] = 1; }
   return { axes: axes, items: list.map(function (v, i) { return { v: v, parts: parts[i] }; }) };
+}
+/* Natija: { axes: [kalit], items: [{ v, parts }] } yoki null */
+function vsSplit(pid, list, hasSize) {
+  if (list.length < 2) return null;
+  var rule = VS_RULES[pid];
+  var fixed = rule && vsTable(list, { axes: rule[0], parts: list.map(function (v) { return rule[1](String(v.value).trim()); }) }, false);
+  return fixed || vsTable(list, vsGeneric(list, hasSize), true) || vsTable(list, vsGrid(list), true);
 }
 /* Shu qatorgacha tanlanganlarga mos keladigan variantlar */
 function vsMatching(sp, picks, upto) {
@@ -3710,9 +3748,10 @@ function VariantGroup({ pid, type, items, sel, onSelect, avail, selColor, hasSiz
       // Imkoni bor qiymatlar faqat yuqoridagi qatorlarga qarab aniqlanadi (rangni har doim almashtirsa bo'ladi)
       const above = vsMatching(sp, picks, i);
       const open = vsValues(above, i);
-      const all = vsValues(sp.items, i);
-      // O'lchov qiymatlari o'sish tartibida
-      if (all.every((x) => /^\d/.test(x))) all.sort((x, y) => parseFloat(x.replace(",", ".")) - parseFloat(y.replace(",", ".")));
+      const found = vsValues(sp.items, i);
+      // O'lchov qiymatlari o'sish tartibida, raqamsizlari ("Narvon shakli") oxirida
+      const nums = found.filter((x) => /^\d/.test(x)).sort((x, y) => parseFloat(x.replace(",", ".")) - parseFloat(y.replace(",", ".")));
+      const all = nums.length > 1 ? nums.concat(found.filter((x) => !/^\d/.test(x))) : found;
       if (open.length === 1 && open[0] === "") return null;
       const shots = all.map((val) => {
         const it = above.filter((x) => x.parts[i] === val)[0] || sp.items.filter((x) => x.parts[i] === val)[0];
@@ -3749,13 +3788,17 @@ function VariantGroup({ pid, type, items, sel, onSelect, avail, selColor, hasSiz
 
   // Model tugmalarida har birining o'z rasmi bo'lsa, rasmi ham ko'rinadi
   const own = type === "model" && items.length > 1 && items.every((v) => v.image_url) && new Set(items.map((v) => v.image_url)).size === items.length;
+  // Rang nomi bor-u, rasmi ham rang kodi ham yo'q bo'lsa, bo'sh kvadrat emas, nomli tugma chiqadi
+  const swatches = type === "color" && items.every((v) => v.image_url || v.color_hex);
+  // Ichida birorta ham rang nomi yo'q "rang"lar (soyabon turlari, rasmli naqshlar) "Turi" deb ataladi
+  const flatLabel = type === "color" && !items.some((v) => VS_COLOR.test(v.value)) ? VS_LABELS.type[lang === "ru" ? 1 : 0] : label;
   return (
     <div style={{ marginBottom: 16 }}>
-      {head(label, sel && sel.value)}
-      {type === "color" ? (
+      {head(flatLabel, sel && vsShow(sel.value))}
+      {swatches ? (
         /* Rang: kichik rasm kartochkalar (Taobao uslubi) */
         <div style={row}>
-          {items.map((v) => swatch(v.id, sel && sel.id === v.id, v.image_url || null, v.value, () => onSelect(type, v, v), v.color_hex))}
+          {items.map((v) => swatch(v.id, sel && sel.id === v.id, v.image_url || null, vsShow(v.value), () => onSelect(type, v, v), v.color_hex))}
         </div>
       ) : (
         /* Razmer / Model: chip tugmalar */
@@ -3774,7 +3817,7 @@ function VariantGroup({ pid, type, items, sel, onSelect, avail, selColor, hasSiz
                 onClick={() => { if (!off) onSelect(type, v, v); }}
               >
                 {own && <span style={{ width: 36, height: 36, borderRadius: 8, overflow: "hidden", flexShrink: 0 }}>{thumb(v.image_url)}</span>}
-                {v.value}
+                {vsShow(v.value)}
               </button>
             );
           })}
