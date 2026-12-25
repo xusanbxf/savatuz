@@ -795,6 +795,12 @@
   @media (max-width: 560px) { .crow b { font-size: min(12px, 3.05vw); letter-spacing: -.03em; } }
   @media (max-width: 380px) { .low-row { grid-auto-columns: 40%; } .low-row .buy { font-size: 14px; } .ps-s { font-size: 12px; letter-spacing: -.01em; } }
   @media (max-width: 350px) { .b1 img { right: 4px; bottom: 2px; width: 40px; } }
+
+  /* Tezlik: har kartadagi soya filtri aylantirishni qotirar edi, olib tashlandi */
+  .cut-box, .b-hero .cut-box, .crow img, .b0 img, .b1 img, .b2 img { filter: none; }
+  .card-media, .swiper-wrap { isolation: isolate; }
+  @keyframes kutish { 50% { opacity: .55; } }
+  .skeleton { background: #ECE8F7; animation: kutish 1.4s ease-in-out infinite; }
 </style>
 </head>
 <body>
@@ -1993,25 +1999,27 @@ function Cats({ cats, lang, active, onPick }) {
 }
 
 /* ---- Karta rasmi: fondan ajratilgan, oq fonli yoki oddiy rasm ---- */
+// kompyuterning oddiy ekraniga kichik rasm yetadi
+const cardSet = (u, size) => size > 600 || thumbUrl(u, 400) === u || /[,\s]/.test(u) ? undefined : thumbUrl(u, 400) + " 1x, " + thumbUrl(u, size) + " 2x";
 function CardPic({ p, lang, size = 600, r = 1.18 }) {
   const c = p.cut, url = p.lead;
   const alt = p.name[lang];
-  const back = (u) => (e) => { if (e.currentTarget.src !== u) e.currentTarget.src = u; };
-  if (url && c && c[1] === "w") return <img className="white" style={{ clipPath: "inset(1.2% 1.2% " + (c[2] || 1.2) + "% 1.2%)", transform: c[2] ? "translateY(" + c[2] / 2 + "%)" : "none" }} src={thumbUrl(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)} />;
+  const back = (u) => (e) => { if (e.currentTarget.src !== u) { e.currentTarget.removeAttribute("srcset"); e.currentTarget.src = u; } };
+  if (url && c && c[1] === "w") return <img className="white" style={{ clipPath: "inset(1.2% 1.2% " + (c[2] || 1.2) + "% 1.2%)", transform: c[2] ? "translateY(" + c[2] / 2 + "%)" : "none" }} src={thumbUrl(url, size)} srcSet={cardSet(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)} />;
   if (url && c) {
     const [, x, y, w, h] = c, m = "url(/img/kesma/" + p.id + ".webp)";
     const wd = Math.min(88, 86 * r * w / h, 80 * Math.sqrt(r * w / h));
     return (
       <div className="cut-box">
         <div className="cut" style={{ width: wd + "%", aspectRatio: w + " / " + h, WebkitMaskImage: m, maskImage: m }}>
-          <img src={thumbUrl(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)}
+          <img src={thumbUrl(url, size)} srcSet={cardSet(url, size)} alt={alt} loading={size > 600 ? "eager" : "lazy"} decoding="async" onError={back(url)}
             style={{ left: (-x / w * 100) + "%", top: (-y / h * 100) + "%", width: (38000 / w) + "%", height: (38000 / h) + "%" }} />
         </div>
       </div>
     );
   }
   const first = (p.image_urls && p.image_urls[0]) || p.image_url;
-  return first ? <img className="scene" src={thumbUrl(first, 600)} alt={alt} loading="lazy" decoding="async" onError={back(first)} /> : <Media p={p} />;
+  return first ? <img className="scene" src={thumbUrl(first, 600)} srcSet={cardSet(first, 600)} alt={alt} loading="lazy" decoding="async" onError={back(first)} /> : <Media p={p} />;
 }
 
 /* ---- Mahsulot kartasi: rasm, nom, narx tugmaning o'zida ---- */
