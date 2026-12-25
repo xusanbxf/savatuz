@@ -1878,14 +1878,14 @@ function CatRow({ cats, lang, active, onPick }) {
 }
 /* ---- Arzon narxlar tokchasi: 50 000 so'mgacha, rasmi toza va har xil mahsulotlar ---- */
 const LOW = { id: "@low", max: 50000, uz: "50 000 so'mgacha", ru: "До 50 000 сум" };
-const LOW_FIRST = [];
+const LOW_FIRST = [130, 121, 159, 179, 87, 169, 117, 163];
 function lowList(products, n) {
   const ok = products.filter((p) => p.cut && p.cut[1] !== "w" && breakdown(p).price <= LOW.max);
   const a = LOW_FIRST.map((id) => ok.find((p) => p.id === id)).filter(Boolean);
   return a.concat(topSold(ok, n * 3, true).filter((p) => a.indexOf(p) < 0)).slice(0, n);
 }
 function Low({ products, t, lang, qtyFor, onView, onAdd, onInc, onDec, onAll }) {
-  const items = lowList(products, 12);
+  const items = lowList(products, 8);
   if (items.length < 4) return null;
   return (
     <div className="wrap">
